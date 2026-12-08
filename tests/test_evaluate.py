@@ -1,0 +1,78 @@
+"""The measure for search (rule 3): golden questions, and is the expected document in the top k?
+
+These numbers were measured on 2026-12-04. A change that makes search worse fails here.
+The 5 long documents (datagen/long_docs.py) were added the same day. The normal numbers stayed. N14
+"client dinner" is only at place 5 for vector search, behind "7. Meals while travelling" of the travel
+policies: close in meaning.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+
+from lab.rag.cache import CachedEmbedder
+from lab.rag.crack import load_documents
+from lab.rag.embed import MODEL_NAME
+from lab.rag.evaluate import build_index, evaluate, evaluate_long
+from lab.rag.pipeline import build
+
+GOLDEN = Path(__file__).resolve().parents[1] / "eval" / "golden.yaml"
+
+
+@pytest.fixture(scope="module")
+def index(data_dir, local_model):
+    return build_index(data_dir, tokenizer=local_model, embedder=local_model)
+
+
+def hits(index, k: int) -> dict[str, int]:
+    rows = evaluate(index, yaml.safe_load(GOLDEN.read_text(encoding="utf-8")), k)
+    assert len(rows) == 15  # the 15 normal questions
+    return {mode: sum(row[mode] is not None for row in rows) for mode in ("keyword", "vector", "hybrid")}
+
+
+def test_expected_document_is_first(index):
+    assert hits(index, k=1) == {"keyword": 13, "vector": 11, "hybrid": 14}
+
+
+def test_expected_document_is_in_top_5(index):
+    assert hits(index, k=5) == {"keyword": 15, "vector": 14, "hybrid": 15}
+
+
+def test_keyword_wins_on_an_exact_date_and_name(index):
+    question = "What did the CEO of Zarvik Route say about net revenue churn on the call of 26 April 2025?"
+    assert index.keyword(question, 1)[0][0] == "call-2025-04-26-c21#0000"
+    assert "call-2025-04-26-c21#0000" not in [chunk_id for chunk_id, _ in index.vector(question, 5)]
+    assert index.hybrid(question, 1)[0][0] == "call-2025-04-26-c21#0000"  # hybrid keeps the keyword hit
+
+
+# --- long questions: is the CHUNK that holds the answer in the top 5? ---
+
+
+@pytest.fixture(scope="module")
+def docs(data_dir):
+    return load_documents(data_dir)
+
+
+@pytest.fixture(scope="module")
+def cached(local_model):
+    """The real model behind the vector cache in .cache/vectors: same model + same text = same vector."""
+    return CachedEmbedder(local_model, MODEL_NAME)
+
+
+def long_hits(pipe) -> dict[str, int]:
+    rows = evaluate_long(pipe, yaml.safe_load(GOLDEN.read_text(encoding="utf-8")), 5)
+    assert len(rows) == 8
+    return {mode: sum(row[mode] is not None for row in rows) for mode in ("keyword", "vector", "hybrid")}
+
+
+def test_long_questions_without_context(docs, local_model, cached):
+    pipe = build(docs, local_model, cached)  # fixed 510 / 128, no context: the default
+    assert long_hits(pipe) == {"keyword": 6, "vector": 6, "hybrid": 7}
+
+
+def test_prefix_context_finds_every_long_answer(docs, local_model, cached):
+    pipe = build(docs, local_model, cached, context="prefix")  # title, source, section before each chunk
+    assert long_hits(pipe) == {"keyword": 8, "vector": 8, "hybrid": 8}

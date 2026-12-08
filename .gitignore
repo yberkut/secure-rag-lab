@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.pytest_cache/
+*.m4a
+data/generated/
+.cache/
+
+.idea/
+
+data/tables-demo/
+data/generated-large/
+
+# Private notes and local agent rules: never public
+private/
+CLAUDE.md

@@ -1,0 +1,243 @@
+"""The agent loop by hand ("custom orchestration"), and narrow tools for questions that count.
+
+The loop:
+    messages = [the user's question]
+    repeat at most `max_steps` times:
+        ask the model: it returns EITHER a tool call (name + arguments) OR a final answer
+        final answer -> stop
+        tool call    -> our code runs the tool, appends the call and the result to messages, and loops
+    out of steps -> "I don't have an answer"
+
+The model only CHOOSES a tool and its arguments. Our code runs it, with the user's rights. The model never
+sees the user id and cannot pass one: the tools are made for one user before the loop starts.
+
+Why tools for counting (lesson 13, requirement F3): search gives the top k chunks, not every row. "How much
+did we invest in 2024?" needs ALL deals of 2024. So the deal ledger goes into SQL (sqlite in memory), and the
+model gets a few NARROW tools: fixed SQL with parameters. The model never writes SQL.
+
+    uv run python -m lab.rag.agent "How much did we invest in total in 2024?" --user ruth
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sqlite3
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any, Protocol
+
+from openpyxl import load_workbook
+
+from .access import User, allowed_for, has_right, user
+from .answer import NO_ANSWER
+from .bm25 import terms
+from .search import SearchIndex
+
+LEDGER_ID = "deal-ledger"  # the document id of the ledger in manifest.jsonl
+MAX_STEPS = 5
+
+
+# ---------- the ledger in SQL ----------
+
+class Ledger:
+    """The deal ledger xlsx, loaded into sqlite in memory. One table: deals."""
+
+    def __init__(self, xlsx: Path):
+        self.db = sqlite3.connect(":memory:")
+        self.db.execute("CREATE TABLE deals (deal_id TEXT, company TEXT, sector TEXT, date TEXT, round TEXT, "
+                        "amount_musd REAL, lead_partner TEXT, status TEXT, follow_on TEXT)")
+        rows = list(load_workbook(xlsx, read_only=True).worksheets[0].iter_rows(values_only=True))
+        self.db.executemany("INSERT INTO deals VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows[1:])  # row 0: header
+
+    @staticmethod
+    def _where(year: int | None, sector: str | None, date_from: str | None) -> tuple[str, list]:
+        """Build "WHERE ..." from the filters that are set. Values go in as parameters, never as text."""
+        parts, values = ["1 = 1"], []
+        if year is not None:
+            parts.append("substr(date, 1, 4) = ?")
+            values.append(str(year))
+        if sector is not None:
+            parts.append("sector = ?")
+            values.append(sector)
+        if date_from is not None:
+            parts.append("date >= ?")
+            values.append(date_from)
+        return " AND ".join(parts), values
+
+    def count_deals(self, year: int | None = None, sector: str | None = None, date_from: str | None = None) -> dict:
+        where, values = self._where(year, sector, date_from)
+        return {"deals": self.db.execute(f"SELECT COUNT(*) FROM deals WHERE {where}", values).fetchone()[0]}
+
+    def sum_deal_amounts(self, year: int | None = None, sector: str | None = None,
+                         date_from: str | None = None) -> dict:
+        where, values = self._where(year, sector, date_from)
+        total = self.db.execute(f"SELECT SUM(amount_musd) FROM deals WHERE {where}", values).fetchone()[0]
+        return {"total_musd": round(total or 0.0, 1)}
+
+    def companies(self, status: str | None = None, date_from: str | None = None, date_to: str | None = None,
+                  min_total_musd: float | None = None) -> dict:
+        """Companies (not deals: a company can have a follow-on round), with what we put in."""
+        sql = ("SELECT company, SUM(amount_musd) FROM deals WHERE (? IS NULL OR status = ?) "
+               "AND (? IS NULL OR date >= ?) AND (? IS NULL OR date <= ?) GROUP BY company "
+               "HAVING (? IS NULL OR SUM(amount_musd) > ?) ORDER BY company")
+        rows = self.db.execute(sql, [status, status, date_from, date_from, date_to, date_to,
+                                     min_total_musd, min_total_musd]).fetchall()
+        return {"count": len(rows), "companies": [name for name, _ in rows]}
+
+    def deals_per_lead_partner(self) -> dict:
+        rows = self.db.execute("SELECT lead_partner, COUNT(*) AS n FROM deals GROUP BY lead_partner "
+                               "ORDER BY n DESC, lead_partner").fetchall()
+        return {"leads": [[name, n] for name, n in rows]}
+
+
+# ---------- tools for one user ----------
+
+def make_tools(who: User, index: SearchIndex, ledger: Ledger, ledger_acl: dict) -> dict[str, Callable[..., Any]]:
+    """The tools the model may call, made for ONE user. Each one checks that user's rights."""
+
+    def search_documents(question: str) -> dict:
+        """Search the documents this user may see (pre-filter). Returns the top 3 chunks."""
+        hits = index.hybrid(question, 3, allowed=allowed_for(index, who))
+        return {"chunks": [{"id": cid, "title": index.chunks[cid].title, "text": index.chunks[cid].text}
+                           for cid, _ in hits]}
+
+    def ledger_tool(method: Callable[..., dict]) -> Callable[..., dict]:
+        def run(**args: Any) -> dict:
+            if not has_right(ledger_acl["groups"], ledger_acl["users"], who):
+                raise PermissionError(f"{who.id} may not read the deal ledger")
+            return method(**args)
+        return run
+
+    return {
+        "search_documents": search_documents,
+        "count_deals": ledger_tool(ledger.count_deals),
+        "sum_deal_amounts": ledger_tool(ledger.sum_deal_amounts),
+        "companies": ledger_tool(ledger.companies),
+        "deals_per_lead_partner": ledger_tool(ledger.deals_per_lead_partner),
+    }
+
+
+# ---------- the model and the loop ----------
+
+@dataclass
+class ToolCall:
+    name: str
+    args: dict = field(default_factory=dict)
+
+
+@dataclass
+class Final:
+    text: str
+
+
+class AgentModel(Protocol):
+    def next_step(self, messages: list[dict], tool_names: list[str]) -> ToolCall | Final:
+        """Read the conversation so far; ask for one tool, or give the final answer."""
+
+
+def run_agent(question: str, tools: dict[str, Callable[..., Any]], model: AgentModel, max_steps: int = MAX_STEPS,
+              log: Callable[[str], None] = print) -> tuple[str, list[dict]]:
+    messages: list[dict] = [{"role": "user", "content": question}]
+    for step in range(1, max_steps + 1):
+        reply = model.next_step(messages, list(tools))
+        if isinstance(reply, Final):
+            messages.append({"role": "assistant", "content": reply.text})
+            return reply.text, messages
+        started = time.perf_counter()
+        try:
+            result = tools[reply.name](**reply.args)
+        except PermissionError:
+            result = {"error": "no access"}  # the model learns only that it got nothing
+        except (KeyError, TypeError) as error:  # unknown tool or wrong arguments: tell the model
+            result = {"error": f"bad tool call: {error}"}
+        log(json.dumps({"step": step, "tool": reply.name, "args": reply.args,
+                        "ms": round(1000 * (time.perf_counter() - started), 1),
+                        "result": result if len(json.dumps(result)) < 200 else "(long)"}))
+        messages.append({"role": "assistant", "tool_call": {"name": reply.name, "args": reply.args}})
+        messages.append({"role": "tool", "name": reply.name, "content": json.dumps(result)})
+    return NO_ANSWER, messages  # out of steps
+
+
+class FakeModel:
+    """TEST FAKE: picks a tool with simple rules on the question, then turns the tool result into words.
+    A real LLM does the same job from the tool descriptions; this one only knows these patterns."""
+
+    def next_step(self, messages: list[dict], tool_names: list[str]) -> ToolCall | Final:
+        last = messages[-1]
+        if last["role"] == "tool":
+            return Final(self.words(last["name"], json.loads(last["content"]), messages[0]["content"]))
+        return self.choose(messages[0]["content"])
+
+    @staticmethod
+    def choose(question: str) -> ToolCall:
+        q = question.lower()
+        if m := re.search(r"how many companies .*past year \(to (\d+ \w+ \d{4})\).*more than usd ([\d.]+) million", q):
+            until = datetime.strptime(m[1], "%d %B %Y").date()
+            return ToolCall("companies", {"date_from": str(until - timedelta(days=364)), "date_to": str(until),
+                                          "min_total_musd": float(m[2])})  # the 365 days that end on `until`
+        if m := re.search(r"how much did we invest in total in (\d{4})", q):
+            return ToolCall("sum_deal_amounts", {"year": int(m[1])})
+        if m := re.search(r"how many (\w+) deals .*since (\d+ \w+ \d{4})", q):
+            since = datetime.strptime(m[2], "%d %B %Y").date()
+            return ToolCall("count_deals", {"sector": m[1], "date_from": str(since)})
+        if "which partner led the most deals" in q:
+            return ToolCall("deals_per_lead_partner")
+        if re.search(r"how many .*companies .*written off", q):
+            return ToolCall("companies", {"status": "written-off"})
+        return ToolCall("search_documents", {"question": question})
+
+    @staticmethod
+    def words(tool: str, result: dict, question: str) -> str:
+        if "error" in result:
+            return NO_ANSWER
+        if tool == "sum_deal_amounts":
+            return f"USD {result['total_musd']:.1f} million [{LEDGER_ID}]"
+        if tool == "count_deals":
+            return f"{result['deals']} deals [{LEDGER_ID}]"
+        if tool == "companies":
+            return f"{result['count']}: {', '.join(result['companies'])} [{LEDGER_ID}]"
+        if tool == "deals_per_lead_partner":
+            name, n = result["leads"][0]
+            return f"{name}, {n} deals [{LEDGER_ID}]"
+        if not result["chunks"]:
+            return NO_ANSWER
+        top = result["chunks"][0]
+        words = set(terms(question))
+        line = max(top["text"].splitlines(), key=lambda line: len(words & set(terms(line))))
+        return f"{line.strip()} [{top['id']}]"
+
+
+def ledger_acl(data_dir: Path) -> dict:
+    for line in (data_dir / "manifest.jsonl").read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        if row["id"] == LEDGER_ID:
+            return row["acl"]
+    raise LookupError(LEDGER_ID)
+
+
+def ledger_path(data_dir: Path) -> Path:
+    return data_dir / "sharepoint" / "finance" / "deal-ledger.xlsx"
+
+
+def main() -> None:
+    from .ingest import DATA, open_index
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("question")
+    ap.add_argument("--user", default="ruth")
+    ap.add_argument("--max-steps", type=int, default=MAX_STEPS)
+    args = ap.parse_args()
+
+    tools = make_tools(user(args.user), open_index(), Ledger(ledger_path(DATA)), ledger_acl(DATA))
+    final, messages = run_agent(args.question, tools, FakeModel(), args.max_steps)
+    print(f"answer: {final}")
+    print(f"messages: {len(messages)} ({', '.join(m['role'] for m in messages)})")
+
+
+if __name__ == "__main__":
+    main()
