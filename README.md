@@ -53,3 +53,7 @@ uv run python -m lab.rag.mcp_server
 ```
 
 The first search or evaluation embeds all chunks. It takes about 25-30 seconds. The vectors are cached in `.cache/`.
+
+## License
+
+MIT. See `LICENSE`.
