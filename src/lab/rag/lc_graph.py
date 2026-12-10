@@ -27,7 +27,7 @@ from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, StateGraph
 
 from .agent import AgentModel, Final, MAX_STEPS
-from .answer import NO_ANSWER
+from .gate import NO_ANSWER, leave_conversation
 
 
 class State(TypedDict):
@@ -70,7 +70,9 @@ def run_graph(question: str, tools: dict[str, Callable[..., Any]], model: AgentM
                              config={"recursion_limit": 2 * max_steps + 1})
     except GraphRecursionError:
         return NO_ANSWER, []
-    return state["messages"][-1]["content"], state["messages"]
+    # The same exit gate as the hand-made loop (gate.py, decision 0012).
+    return leave_conversation("graph", question, state["messages"][-1]["content"], state["messages"]), \
+        state["messages"]
 
 
 def main() -> None:

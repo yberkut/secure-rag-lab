@@ -7,6 +7,11 @@ The loop:
         final answer -> stop
         tool call    -> our code runs the tool, appends the call and the result to messages, and loops
     out of steps -> "I don't have an answer"
+    the final answer leaves through the one exit gate (gate.py, decision 0012): every citation must be in the
+    evidence that the tools returned in THIS run. Otherwise "I don't have an answer".
+
+Every tool marks its proof as "evidence" in its result: search_documents gives the chunk ids it found (none
+when nothing relevant, the same threshold as answer.py), a ledger tool gives "deal-ledger".
 
 The model only CHOOSES a tool and its arguments. Our code runs it, with the user's rights. The model never
 sees the user id and cannot pass one: the tools are made for one user before the loop starts.
@@ -34,8 +39,8 @@ from typing import Any, Protocol
 from openpyxl import load_workbook
 
 from .access import User, allowed_for, has_right, user
-from .answer import NO_ANSWER
 from .bm25 import terms
+from .gate import NO_ANSWER, TRACE, leave_conversation
 from .search import SearchIndex
 
 LEDGER_ID = "deal-ledger"  # the document id of the ledger in manifest.jsonl
@@ -101,16 +106,18 @@ def make_tools(who: User, index: SearchIndex, ledger: Ledger, ledger_acl: dict) 
     """The tools the model may call, made for ONE user. Each one checks that user's rights."""
 
     def search_documents(question: str) -> dict:
-        """Search the documents this user may see (pre-filter). Returns the top 3 chunks."""
-        hits = index.hybrid(question, 3, allowed=allowed_for(index, who))
+        """Search the documents this user may see (pre-filter). Returns the top 3 chunks, or none when nothing
+        is relevant. The chunk ids are the evidence the final answer may cite."""
+        ids = index.relevant(question, 3, allowed=allowed_for(index, who))
         return {"chunks": [{"id": cid, "title": index.chunks[cid].title, "text": index.chunks[cid].text}
-                           for cid, _ in hits]}
+                           for cid in ids],
+                "evidence": ids}
 
     def ledger_tool(method: Callable[..., dict]) -> Callable[..., dict]:
         def run(**args: Any) -> dict:
             if not has_right(ledger_acl["groups"], ledger_acl["users"], who):
                 raise PermissionError(f"{who.id} may not read the deal ledger")
-            return method(**args)
+            return {**method(**args), "evidence": [LEDGER_ID]}
         return run
 
     return {
@@ -141,13 +148,15 @@ class AgentModel(Protocol):
 
 
 def run_agent(question: str, tools: dict[str, Callable[..., Any]], model: AgentModel, max_steps: int = MAX_STEPS,
-              log: Callable[[str], None] = print) -> tuple[str, list[dict]]:
+              log: Callable[[str], None] = print, who: str | None = None,
+              trace: Path | None = None) -> tuple[str, list[dict]]:
+    """Returns (what the user sees, the whole conversation). The conversation keeps the model's raw text."""
     messages: list[dict] = [{"role": "user", "content": question}]
     for step in range(1, max_steps + 1):
         reply = model.next_step(messages, list(tools))
         if isinstance(reply, Final):
             messages.append({"role": "assistant", "content": reply.text})
-            return reply.text, messages
+            return leave_conversation("agent", question, reply.text, messages, who, trace), messages
         started = time.perf_counter()
         try:
             result = tools[reply.name](**reply.args)
@@ -160,7 +169,7 @@ def run_agent(question: str, tools: dict[str, Callable[..., Any]], model: AgentM
                         "result": result if len(json.dumps(result)) < 200 else "(long)"}))
         messages.append({"role": "assistant", "tool_call": {"name": reply.name, "args": reply.args}})
         messages.append({"role": "tool", "name": reply.name, "content": json.dumps(result)})
-    return NO_ANSWER, messages  # out of steps
+    return leave_conversation("agent", question, None, messages, who, trace), messages  # out of steps
 
 
 class FakeModel:
@@ -234,7 +243,7 @@ def main() -> None:
     args = ap.parse_args()
 
     tools = make_tools(user(args.user), open_index(), Ledger(ledger_path(DATA)), ledger_acl(DATA))
-    final, messages = run_agent(args.question, tools, FakeModel(), args.max_steps)
+    final, messages = run_agent(args.question, tools, FakeModel(), args.max_steps, who=args.user, trace=TRACE)
     print(f"answer: {final}")
     print(f"messages: {len(messages)} ({', '.join(m['role'] for m in messages)})")
 

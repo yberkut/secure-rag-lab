@@ -86,4 +86,7 @@ class WrongToolModel:
 def test_an_unknown_tool_is_an_error_result_not_a_crash(index, ledger, data_dir):
     final, messages = run_agent("x", tools_for("ruth", index, ledger, data_dir), WrongToolModel(),
                                 log=lambda line: None)
-    assert final == "gave up" and "bad tool call" in messages[2]["content"]
+    assert "bad tool call" in messages[2]["content"]
+    # "gave up" has no citation: the exit gate (decision 0012) gives the user "I don't have an answer".
+    # The conversation keeps the model's raw words.
+    assert final == NO_ANSWER and messages[-1]["content"] == "gave up"

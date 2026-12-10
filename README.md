@@ -12,7 +12,7 @@ All documents belong to a made-up investment fund, "Varnholt Capital". The peopl
 
 - An AI coding agent writes the code.
 - I design the system, set the requirements, make each decision and check the result.
-- Each step ends with a short decision record in `decisions/`: two options, the choice, why, and what is lost. There are 11 records now.
+- Each step ends with a short decision record in `decisions/`: two options, the choice, why, and what is lost. There are 12 records now.
 - The rule of the project: first build a part by hand in its simplest form, then compare it with a ready tool. Measure first, then tune.
 
 ## What is built
@@ -23,12 +23,13 @@ All documents belong to a made-up investment fund, "Varnholt Capital". The peopl
 - **HNSW measurement** (`hnsw_demo.py`). faiss HNSW against exact (flat) search on 50,000 synthetic vectors blended from the real chunk vectors. It reports time per question and recall@10 at different efSearch and M.
 - **Access rights** (`access.py`). The permission filter runs inside the search (pre-filter). It is compared with filtering after the search and with no filter. Tests prove that a new analyst never gets the salary document (`tests/test_access.py`). A forbidden question gets the same answer as a question with no answer.
 - **Answer step** (`answer.py`). The checks are in code around the model. Every cited chunk must be one the user may see and one that was retrieved. If not, the answer is replaced with "I don't have an answer".
+- **One exit gate** (`gate.py`). The answer step, the agent loop and the LangGraph loop all pass the same check before the text reaches the user: every citation must be in the evidence that this request really found. The same "nothing relevant" threshold sits in the search, so every path refuses the same questions. One trace line per request on every path.
 - **Agent loop** (`agent.py`), written by hand. At most 5 steps. The model only picks a tool. Narrow tools run fixed SQL over the deal ledger (sqlite in memory) for counting questions. The tools are bound to one user before the loop starts.
 - **MCP server** (`mcp_server.py`) with one tool, `search_documents`. It calls the same answer function as the command line. The user comes from the `LAB_USER` environment variable over stdio, and the server fails closed without it. There is also a small MCP client (`mcp_client.py`).
 - **LangChain and LangGraph** versions (`lc.py`, `lc_graph.py`) next to the hand-built ones, for comparison.
 - **Cost estimate** command (`cost.py`).
 - **Evaluation** (`evaluate.py`, `eval/golden.yaml`). A golden set of 38 questions: 30 core (15 normal, 5 with no answer, 5 forbidden for the asker's role, 5 counting) plus 8 on long documents. It reports hit rate@k and MRR for keyword, vector and hybrid search.
-- **Tests.** 159 tests pass (`uv run pytest`).
+- **Tests.** 177 tests pass, 4 skip (`uv run pytest`).
 
 ## Limits
 

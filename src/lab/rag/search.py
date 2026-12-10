@@ -16,6 +16,8 @@ from .rrf import rrf
 from .vector import VectorIndex
 
 DEPTH = 50  # how many results each search gives to RRF
+MIN_KEYWORD_SCORE = 4.0  # weaker best keyword match = "nothing relevant". Measured on the golden set:
+# the weakest normal question scored 4.57; U01, U02, U04, U05, F01, F04 scored below 4. U03 scored 7.24.
 
 
 class SearchIndex:
@@ -41,3 +43,12 @@ class SearchIndex:
         by_keyword = [chunk_id for chunk_id, _ in self.bm25.search(query, DEPTH, allowed)]
         by_vector = [chunk_id for chunk_id, _ in self.vectors.search(query, DEPTH, allowed)]
         return rrf([by_keyword, by_vector])[:k]
+
+    def relevant(self, query: str, k: int = 10, allowed: Allowed = None,
+                 min_keyword_score: float = MIN_KEYWORD_SCORE) -> list[str]:
+        """Hybrid top k chunk ids, or NOTHING when even the best keyword match is weak ("nothing relevant").
+        The answer pipeline and the agent's search tool both use it, so both refuse the same questions."""
+        best = self.keyword(query, 1, allowed)
+        if not best or best[0][1] < min_keyword_score:
+            return []
+        return [chunk_id for chunk_id, _ in self.hybrid(query, k, allowed)]
