@@ -110,7 +110,7 @@ class Answer:
 
 
 def answer(question: str, who: User, index: SearchIndex, model: Model, k: int = K,
-           min_keyword_score: float = MIN_KEYWORD_SCORE,
+           min_keyword_score: float | None = MIN_KEYWORD_SCORE,
            count_tokens: Callable[[str], int] = lambda text: len(text.split()),
            trace: Path | None = TRACE) -> Answer:
     retrieved = index.relevant(question, k, allowed_for(index, who), min_keyword_score)

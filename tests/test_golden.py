@@ -12,9 +12,9 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
-import yaml
 
 from lab.datagen.__main__ import generate
+from lab.rag.golden import load_golden
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,7 +27,7 @@ def data(tmp_path_factory):
     docs = {d["id"]: d for d in map(json.loads, (out / "manifest.jsonl").read_text(encoding="utf-8").splitlines())}
     people = {p["id"]: p for p in json.loads((out / "people.json").read_text(encoding="utf-8"))}
     deals = json.loads((out / "deals.json").read_text(encoding="utf-8"))
-    golden = yaml.safe_load(golden_path.read_text(encoding="utf-8"))
+    golden = load_golden(golden_path)
     return {"out": out, "stats": stats, "docs": docs, "people": people, "deals": deals, "golden": golden,
             "golden_text": golden_path.read_text(encoding="utf-8")}
 

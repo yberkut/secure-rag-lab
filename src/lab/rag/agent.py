@@ -41,7 +41,7 @@ from openpyxl import load_workbook
 from .access import User, allowed_for, has_right, user
 from .bm25 import terms
 from .gate import NO_ANSWER, TRACE, leave_conversation
-from .search import SearchIndex
+from .search import MIN_KEYWORD_SCORE, SearchIndex
 
 LEDGER_ID = "deal-ledger"  # the document id of the ledger in manifest.jsonl
 MAX_STEPS = 5
@@ -102,13 +102,18 @@ class Ledger:
 
 # ---------- tools for one user ----------
 
-def make_tools(who: User, index: SearchIndex, ledger: Ledger, ledger_acl: dict) -> dict[str, Callable[..., Any]]:
-    """The tools the model may call, made for ONE user. Each one checks that user's rights."""
+LEDGER_TOOLS = ("count_deals", "sum_deal_amounts", "companies", "deals_per_lead_partner")
+
+
+def make_tools(who: User, index: SearchIndex, ledger: Ledger, ledger_acl: dict,
+               min_keyword_score: float | None = MIN_KEYWORD_SCORE) -> dict[str, Callable[..., Any]]:
+    """The tools the model may call, made for ONE user. Each one checks that user's rights.
+    `min_keyword_score`: the keyword gate of search_documents (None: off; SearchIndex.relevant)."""
 
     def search_documents(question: str) -> dict:
         """Search the documents this user may see (pre-filter). Returns the top 3 chunks, or none when nothing
         is relevant. The chunk ids are the evidence the final answer may cite."""
-        ids = index.relevant(question, 3, allowed=allowed_for(index, who))
+        ids = index.relevant(question, 3, allowed_for(index, who), min_keyword_score)
         return {"chunks": [{"id": cid, "title": index.chunks[cid].title, "text": index.chunks[cid].text}
                            for cid in ids],
                 "evidence": ids}
@@ -122,10 +127,7 @@ def make_tools(who: User, index: SearchIndex, ledger: Ledger, ledger_acl: dict) 
 
     return {
         "search_documents": search_documents,
-        "count_deals": ledger_tool(ledger.count_deals),
-        "sum_deal_amounts": ledger_tool(ledger.sum_deal_amounts),
-        "companies": ledger_tool(ledger.companies),
-        "deals_per_lead_partner": ledger_tool(ledger.deals_per_lead_partner),
+        **{name: ledger_tool(getattr(ledger, name)) for name in LEDGER_TOOLS},
     }
 
 

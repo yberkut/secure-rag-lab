@@ -2,17 +2,16 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 
 import pytest
-import yaml
 
 from fake_index import fake_vector_index
 from lab.rag.access import user
 from lab.rag.agent import FakeModel, Final, Ledger, ToolCall, ledger_acl, ledger_path, make_tools, run_agent
 from lab.rag.answer import NO_ANSWER
+from lab.rag.golden import load_golden
 
-GOLDEN = yaml.safe_load((Path(__file__).resolve().parents[1] / "eval" / "golden.yaml").read_text(encoding="utf-8"))
+GOLDEN = load_golden()
 COUNTING = [q for q in GOLDEN if q["type"] == "count"]
 
 

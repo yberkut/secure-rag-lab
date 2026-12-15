@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 
 import pytest
-import yaml
 
 from fake_index import fake_vector_index
 from lab.rag.access import User, allowed_for, can_see, post_filter, three_ways, user
 from lab.rag.chunk import Chunk
 from lab.rag.embed import FakeEmbedder
+from lab.rag.golden import load_golden
 from lab.rag.search import SearchIndex
 
-GOLDEN = yaml.safe_load((Path(__file__).resolve().parents[1] / "eval" / "golden.yaml").read_text(encoding="utf-8"))
+GOLDEN = load_golden()
 FORBIDDEN = [q for q in GOLDEN if q["type"] == "forbidden"]
 MODES = ("keyword", "vector", "hybrid")
 

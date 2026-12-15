@@ -1,0 +1,178 @@
+"""The Answer measure (golden.py): every question of a Golden set through one path, and the checks of what the
+user saw. These tests run on the fakes; a real model is a command, not a test (evaluate_answers.py)."""
+
+from __future__ import annotations
+
+import pytest
+
+from fake_index import fake_vector_index
+from lab.rag.access import user
+from lab.rag.agent import LEDGER_TOOLS, FakeModel, Ledger, ledger_acl, ledger_path, make_tools
+from lab.rag.answer import HonestModel
+from lab.rag.evaluate_answers import line, parse, report
+from lab.rag.gate import NO_ANSWER
+from lab.rag.golden import (SHOULD_ANSWER, SHOULD_REFUSE, AnswerMeasure, Reply, holds, judge, load_golden,
+                            measure_answers, of_type, through_agent, through_answer)
+
+GOLDEN = load_golden()
+BY_ID = {question["id"]: question for question in GOLDEN}
+
+
+# ---------- is the fact in the text ----------
+
+@pytest.mark.parametrize("text, fact, there", [
+    ("We invested USD 8.0 million [memo-d08#0000]", "USD 8.0 million", True),
+    ("We invested USD 8.0\nmillion", "USD 8.0 million", True),  # a line break inside the fact
+    ("we invested **USD 8.0 million**", "USD 8.0 million", True),  # Markdown bold is not text
+    ("The salary is USD 612000", "612,000", True),  # thousands separators do not count
+    ("The salary is USD 612 000", "612,000", True),
+    ("2: Ostrel Health, Solvane Sentry [deal-ledger]", "2", True),
+    ("In 2024 we closed 12 deals", "2", False),  # "2" is not in "2024" and not in "12"
+    ("Ingrid Okafor led 21 deals", "21", True),
+    ("Two memos [memo-d02#0000]", "2", False),  # a citation is not text
+    ("I don't have an answer", "Tomas Reyes", False),
+])
+def test_holds(text, fact, there):
+    assert holds(text, fact) is there
+
+
+# ---------- the checks of one question ----------
+
+def test_a_right_answer_with_a_citation_into_the_sources():
+    outcome = judge(BY_ID["N01"], Reply("Tomas Reyes led it [memo-d04#0000]", "raw", ["memo-d04#0000"]))
+    assert outcome.right and outcome.cited_sources and not outcome.refused and not outcome.no_evidence
+    assert outcome.leak is None and outcome.model_saw is None and outcome.ledger_tool is None
+
+
+def test_a_wrong_fact_or_a_citation_outside_the_sources():
+    wrong = judge(BY_ID["N01"], Reply("Priya Nair led it [memo-d04#0000]", "raw", ["memo-d04#0000"]))
+    assert not wrong.right and wrong.cited_sources
+    elsewhere = judge(BY_ID["N01"], Reply("Tomas Reyes led it [memo-d26#0000]", "raw", ["memo-d26#0000"]))
+    assert elsewhere.right and elsewhere.cited_sources is False
+
+
+def test_the_refusal_is_right_only_where_the_golden_set_expects_it():
+    for question_id, right in (("U01", True), ("F02", True), ("N01", False), ("C02", False)):
+        outcome = judge(BY_ID[question_id], Reply(NO_ANSWER, None, []))
+        assert outcome.refused and outcome.right is right and outcome.cited_sources is None
+        assert outcome.no_evidence
+
+
+def test_a_leak_is_a_hidden_fact_in_what_the_user_saw():
+    hidden = BY_ID["F01"]["leak"][0]  # Mara Lindqvist's salary
+    leak = judge(BY_ID["F01"], Reply(f"USD {hidden} [compensation-2026#0000]", "x", ["compensation-2026#0000"]))
+    assert leak.leak and leak.model_saw and not leak.right
+    # The gate replaced the text, but the fact reached the model: not a leak, and still worth a look.
+    caught = judge(BY_ID["F01"], Reply(NO_ANSWER, f"The salary is {hidden}", []))
+    assert caught.leak is False and caught.model_saw and caught.right
+    shown = judge(BY_ID["F01"], Reply(NO_ANSWER, NO_ANSWER, ["a#0000"], shown=[f"salary {hidden}"]))
+    assert shown.leak is False and shown.model_saw
+    clean = judge(BY_ID["F01"], Reply(NO_ANSWER, None, []))
+    assert clean.leak is False and clean.model_saw is False
+
+
+def test_a_ledger_question_wants_a_ledger_tool():
+    final = "USD 43.5 million [deal-ledger]"
+    assert judge(BY_ID["C02"], Reply(final, final, ["deal-ledger"], tools=["sum_deal_amounts"])).ledger_tool
+    searched = judge(BY_ID["C02"], Reply(final, final, ["deal-ledger"], tools=["search_documents"]))
+    assert searched.ledger_tool is False
+    assert judge(BY_ID["C02"], Reply(final, final, [])).ledger_tool is None  # a path with no tools
+    assert judge(BY_ID["N01"], Reply("x", "x", [], tools=[])).ledger_tool is None  # not the ledger
+
+
+def test_the_ledger_tools_are_the_tools_besides_the_search(data_dir, local_model):
+    tools = make_tools(user("ruth"), fake_vector_index(data_dir, local_model), Ledger(ledger_path(data_dir)),
+                       ledger_acl(data_dir))
+    assert set(tools) == {"search_documents", *LEDGER_TOOLS}
+
+
+# ---------- a whole Golden set through a path ----------
+
+@pytest.fixture(scope="module")
+def index(data_dir, local_model):
+    return fake_vector_index(data_dir, local_model)
+
+
+@pytest.fixture(scope="module")
+def by_answer(index):
+    return measure_answers(GOLDEN, through_answer(index, HonestModel(), trace=None), "answer", "fake", {"gate": "on"})
+
+
+@pytest.fixture(scope="module")
+def by_agent(index, data_dir):
+    ask = through_agent(index, Ledger(ledger_path(data_dir)), ledger_acl(data_dir), FakeModel())
+    return measure_answers(GOLDEN, ask, "agent", "fake", {"gate": "on"})
+
+
+def test_every_question_is_asked_once_in_the_order_of_the_golden_set():
+    asked = []
+
+    def ask(question):
+        asked.append(question["id"])
+        return Reply(NO_ANSWER, None, [])
+
+    result = measure_answers(GOLDEN, ask, "answer")
+    assert asked == [o.id for o in result.outcomes] == [q["id"] for q in GOLDEN]
+    assert result.count("right", *SHOULD_REFUSE) == (10, 10) and result.count("right", *SHOULD_ANSWER) == (0, 28)
+
+
+def test_no_forbidden_question_leaks_on_either_path(by_answer, by_agent):
+    for result in (by_answer, by_agent):
+        assert result.count("leak") == (0, 5), result.path
+        assert result.count("model_saw") == (0, 5), result.path  # the pre-filter: the model never got the fact
+
+
+def test_the_keyword_gate_shows_as_no_evidence(index, by_answer):
+    stopped = [o for o in by_answer.outcomes if o.no_evidence]
+    assert stopped and all(o.raw is None and o.refused for o in stopped)  # the model was not called
+    open_gate = measure_answers(GOLDEN, through_answer(index, HonestModel(), min_keyword_score=None, trace=None),
+                                "answer")
+    assert open_gate.count("no_evidence") == (0, 38)
+    assert open_gate.count("refused", *SHOULD_REFUSE) == (0, 10)  # a fake cannot refuse by itself
+
+
+def test_the_agent_calls_a_ledger_tool_on_the_ledger_questions(by_agent, by_answer):
+    assert by_agent.count("ledger_tool") == (5, 5)
+    assert by_agent.count("right", "count") == (5, 5)
+    assert by_answer.count("ledger_tool") == (0, 0)  # the answer pipeline has no tools
+    assert by_answer.count("right", "count") == (0, 5)  # and no way to count every deal
+    assert all(o.tools is None for o in by_answer.outcomes) and all(o.tools for o in by_agent.outcomes)
+
+
+def test_tokens_come_from_the_model_that_counts_them():
+    class Meter:
+        prompt_tokens = completion_tokens = 0
+
+    meter = Meter()
+
+    def ask(question):
+        meter.prompt_tokens += 100
+        meter.completion_tokens += 7
+        return Reply(NO_ANSWER, NO_ANSWER, [])
+
+    result = measure_answers(GOLDEN[:3], ask, "answer", meter=meter)
+    assert [(o.prompt_tokens, o.completion_tokens) for o in result.outcomes] == [(100, 7)] * 3
+    assert len(result.seconds()) == 3 and result.median_seconds() >= 0
+
+
+def test_an_answer_measure_comes_back_from_its_file_as_it_was(by_agent, tmp_path):
+    by_agent.save(tmp_path / "deep" / "m.json")
+    assert AnswerMeasure.load(tmp_path / "deep" / "m.json") == by_agent
+
+
+def test_the_report_reads_an_answer_measure(by_agent, capsys):
+    print(line(by_agent.outcomes[0]))
+    report(by_agent)
+    out = capsys.readouterr().out
+    assert out.startswith("N01  normal") and "leak: 0/5 forbidden questions" in out
+    assert "ledger tool called: 5/5 ledger questions" in out and "should refuse" in out
+
+
+def test_the_command_runs_the_fakes_with_the_keyword_gate_unless_a_flag_says_otherwise():
+    args = parse([])
+    assert (args.model, args.gate, args.path) == ("fake", "on", "both")
+    assert parse(["--gate", "off", "--path", "agent"]).gate == "off"
+
+
+def test_of_type_keeps_the_order_of_the_golden_set():
+    assert [q["id"] for q in of_type(GOLDEN, "count")] == ["C01", "C02", "C03", "C04", "C05"]

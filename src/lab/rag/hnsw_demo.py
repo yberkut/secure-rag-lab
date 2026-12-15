@@ -96,18 +96,17 @@ def main() -> None:
 def large_vectors() -> tuple[np.ndarray, np.ndarray]:
     """The large corpus (decision 0011): its real chunks (fixed, 510 / 128) and its golden questions, as
     vectors of length 1. The vectors come from the same cache as `evaluate --large`."""
-    import yaml
-
     from .cache import CACHE_DIR_LARGE, BatchedEmbedder, CachedEmbedder
     from .chunk import chunk_all
     from .crack import load_documents
     from .embed import MODEL_NAME, LocalModel
-    from .pipeline import DATA_LARGE, GOLDEN_LARGE
+    from .golden import GOLDEN_LARGE, load_golden
+    from .pipeline import DATA_LARGE
 
     model = LocalModel()
     embedder = BatchedEmbedder(CachedEmbedder(model, MODEL_NAME, CACHE_DIR_LARGE))
     chunks = chunk_all(load_documents(DATA_LARGE), model)
-    golden = yaml.safe_load(GOLDEN_LARGE.read_text(encoding="utf-8"))
+    golden = load_golden(GOLDEN_LARGE)
     questions = np.array([embedder.embed_query(q["question"]) for q in golden])
     return unit(embedder.embed_documents([c.text for c in chunks])), unit(questions)
 

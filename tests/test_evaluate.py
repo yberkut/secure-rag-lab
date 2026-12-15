@@ -8,18 +8,16 @@ policies: close in meaning.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
-import yaml
 
 from lab.rag.cache import CachedEmbedder
 from lab.rag.crack import load_documents
 from lab.rag.embed import MODEL_NAME
-from lab.rag.evaluate import build_index, evaluate, evaluate_long
+from lab.rag.evaluate import build_index
+from lab.rag.golden import MODES, Measure, load_golden, measure
 from lab.rag.pipeline import build
 
-GOLDEN = Path(__file__).resolve().parents[1] / "eval" / "golden.yaml"
+GOLDEN = load_golden()
 
 
 @pytest.fixture(scope="module")
@@ -28,9 +26,9 @@ def index(data_dir, local_model):
 
 
 def hits(index, k: int) -> dict[str, int]:
-    rows = evaluate(index, yaml.safe_load(GOLDEN.read_text(encoding="utf-8")), k)
-    assert len(rows) == 15  # the 15 normal questions
-    return {mode: sum(row[mode] is not None for row in rows) for mode in ("keyword", "vector", "hybrid")}
+    result = measure(index, GOLDEN, k, types=("normal",))
+    assert len(result.ids("normal")) == 15  # the 15 normal questions
+    return {mode: result.hits(mode, "normal") for mode in MODES}
 
 
 def test_expected_document_is_first(index):
@@ -63,9 +61,9 @@ def cached(local_model):
 
 
 def long_hits(pipe) -> dict[str, int]:
-    rows = evaluate_long(pipe, yaml.safe_load(GOLDEN.read_text(encoding="utf-8")), 5)
-    assert len(rows) == 8
-    return {mode: sum(row[mode] is not None for row in rows) for mode in ("keyword", "vector", "hybrid")}
+    result = measure(pipe.index, GOLDEN, 5, chunks=pipe.chunks, types=("long",))
+    assert len(result.ids("long")) == 8
+    return {mode: result.hits(mode, "long") for mode in MODES}
 
 
 def test_long_questions_without_context(docs, local_model, cached):
@@ -76,3 +74,10 @@ def test_long_questions_without_context(docs, local_model, cached):
 def test_prefix_context_finds_every_long_answer(docs, local_model, cached):
     pipe = build(docs, local_model, cached, context="prefix")  # title, source, section before each chunk
     assert long_hits(pipe) == {"keyword": 8, "vector": 8, "hybrid": 8}
+
+
+def test_a_measure_comes_back_from_its_file_as_it_was(index, tmp_path):
+    result = measure(index, GOLDEN, 5, types=("normal",))
+    result.save(tmp_path / "deep" / "search.json")
+    assert Measure.load(tmp_path / "deep" / "search.json") == result
+    assert result.hit_rate("keyword", "normal") == 1.0  # 15 of 15 (test_expected_document_is_in_top_5)

@@ -14,12 +14,12 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-import yaml
 
 from lab.datagen.large import generate
 from lab.rag.cache import BatchedEmbedder, CachedEmbedder
 from lab.rag.chunk import Chunk
 from lab.rag.embed import FakeEmbedder
+from lab.rag.golden import load_golden
 from lab.rag.vector import VectorIndex
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +33,7 @@ def large(tmp_path_factory):
     docs = {d["id"]: d for d in map(json.loads, (out / "manifest.jsonl").read_text(encoding="utf-8").splitlines())}
     people = {p["id"]: p for p in json.loads((out / "people.json").read_text(encoding="utf-8"))}
     return {"out": out, "stats": stats, "docs": docs, "people": people,
-            "golden": yaml.safe_load(golden_path.read_text(encoding="utf-8")),
+            "golden": load_golden(golden_path),
             "golden_text": golden_path.read_text(encoding="utf-8")}
 
 

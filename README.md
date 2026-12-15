@@ -28,12 +28,14 @@ All documents belong to a made-up investment fund, "Varnholt Capital". The peopl
 - **MCP server** (`mcp_server.py`) with one tool, `search_documents`. It calls the same answer function as the command line. The user comes from the `LAB_USER` environment variable over stdio, and the server fails closed without it. There is also a small MCP client (`mcp_client.py`).
 - **LangChain and LangGraph** versions (`lc.py`, `lc_graph.py`) next to the hand-built ones, for comparison.
 - **Cost estimate** command (`cost.py`).
-- **Evaluation** (`evaluate.py`, `eval/golden.yaml`). A golden set of 38 questions: 30 core (15 normal, 5 with no answer, 5 forbidden for the asker's role, 5 counting) plus 8 on long documents. It reports hit rate@k and MRR for keyword, vector and hybrid search.
-- **Tests.** 177 tests pass, 4 skip (`uv run pytest`).
+- **Evaluation of the search** (`evaluate.py`, `eval/golden.yaml`). A golden set of 38 questions: 30 core (15 normal, 5 with no answer, 5 forbidden for the asker's role, 5 counting) plus 8 on long documents. It reports hit rate@k and MRR for keyword, vector and hybrid search.
+- **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, time and tokens. Every answer is saved to a file, so a person can read what the checks cannot judge. The golden set, both measures and their files live in one module (`golden.py`).
+- **Tests.** 203 tests pass, 4 skip (`uv run pytest`).
 
 ## Limits
 
-- There is no real LLM in the lab yet. The answer and agent steps run against test fakes behind a model interface. Only the embeddings use a real local model.
+- There is no real LLM in the lab yet. The answer and agent steps run against test fakes behind a model interface. Only the embeddings use a real local model. So the answer measure on the fakes measures the search and the gates, not a model: a fake cannot read, and without the keyword gate it never refuses.
+- The answer measure compares words. A right fact in other words counts as wrong.
 - Identity is simplified. `LAB_USER` is a name, not a credential. Anyone who can set it can act as that user.
 - No cloud deployment.
 - Work in progress.
@@ -47,6 +49,7 @@ uv sync
 uv run python -m lab.datagen
 uv run pytest
 uv run python -m lab.rag.evaluate
+uv run python -m lab.rag.evaluate_answers --save .cache/measures/answers-fake.json
 uv run python -m lab.rag.access "What is Mara Lindqvist's salary?" --user kim
 uv run python -m lab.rag.agent "How much did we invest in total in 2024?" --user ruth
 uv run python -m lab.rag.hnsw_demo

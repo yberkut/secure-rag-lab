@@ -45,10 +45,13 @@ class SearchIndex:
         return rrf([by_keyword, by_vector])[:k]
 
     def relevant(self, query: str, k: int = 10, allowed: Allowed = None,
-                 min_keyword_score: float = MIN_KEYWORD_SCORE) -> list[str]:
+                 min_keyword_score: float | None = MIN_KEYWORD_SCORE) -> list[str]:
         """Hybrid top k chunk ids, or NOTHING when even the best keyword match is weak ("nothing relevant").
-        The answer pipeline and the agent's search tool both use it, so both refuse the same questions."""
-        best = self.keyword(query, 1, allowed)
-        if not best or best[0][1] < min_keyword_score:
-            return []
+        The answer pipeline and the agent's search tool both use it, so both refuse the same questions.
+        `min_keyword_score` None: no keyword gate, the model reads the top k of every question (the Answer
+        measure switches it off to see what the model does without it)."""
+        if min_keyword_score is not None:
+            best = self.keyword(query, 1, allowed)
+            if not best or best[0][1] < min_keyword_score:
+                return []
         return [chunk_id for chunk_id, _ in self.hybrid(query, k, allowed)]
