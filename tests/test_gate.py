@@ -43,7 +43,7 @@ class SearchThenSay:
     def __init__(self, text: str):
         self.text = text
 
-    def next_step(self, messages, tool_names):
+    def next_step(self, messages, tools):
         if messages[-1]["role"] == "tool":
             return Final(self.text)
         return ToolCall("search_documents", {"question": messages[0]["content"]})

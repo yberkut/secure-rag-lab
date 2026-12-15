@@ -36,7 +36,7 @@ class State(TypedDict):
 
 def build_graph(tools: dict[str, Callable[..., Any]], model: AgentModel):
     def model_node(state: State) -> dict:
-        reply = model.next_step(state["messages"], list(tools))
+        reply = model.next_step(state["messages"], list(tools.values()))
         if isinstance(reply, Final):
             return {"messages": [{"role": "assistant", "content": reply.text}]}
         return {"messages": [{"role": "assistant", "tool_call": {"name": reply.name, "args": reply.args}}]}

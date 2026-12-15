@@ -62,7 +62,7 @@ def test_other_questions_go_to_the_document_search(index, ledger, data_dir):
 class StubbornModel:
     """TEST FAKE: never gives a final answer, it only calls tools."""
 
-    def next_step(self, messages, tool_names):
+    def next_step(self, messages, tools):
         return ToolCall("count_deals", {"year": 2024})
 
 
@@ -78,7 +78,7 @@ def test_the_loop_stops_after_max_steps(index, ledger, data_dir):
 class WrongToolModel:
     """TEST FAKE: calls a tool that does not exist, then gives up."""
 
-    def next_step(self, messages, tool_names):
+    def next_step(self, messages, tools):
         return Final("gave up") if messages[-1]["role"] == "tool" else ToolCall("delete_everything")
 
 

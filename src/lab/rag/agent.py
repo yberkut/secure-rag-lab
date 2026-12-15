@@ -103,16 +103,53 @@ class Ledger:
 # ---------- tools for one user ----------
 
 LEDGER_TOOLS = ("count_deals", "sum_deal_amounts", "companies", "deals_per_lead_partner")
+SECTORS = ("fintech", "healthtech", "logistics", "climate", "industrial software", "cybersecurity")
+STATUSES = ("active", "exited", "written-off")
+
+# The rule a real model gets as the system message. A fake does not read it.
+AGENT_RULE = (
+    "You answer questions about the documents and the deal ledger of one investment fund.\n"
+    "Find the facts with the tools. Answer only from tool results, never from memory.\n"
+    "Cite the id of every piece of evidence you use in square brackets, like [memo-d04#0000] or "
+    f"[{LEDGER_ID}]. Only ids from the \"evidence\" lists of the tool results count.\n"
+    f"If the tools do not give the answer, say exactly: {NO_ANSWER}"
+)
+
+
+@dataclass(frozen=True)
+class Tool:
+    """One tool. The model reads `name`, `description` and `parameters` to choose; our code runs `run`.
+    This is the ONE place that says what a tool is: a real model gets exactly these words."""
+
+    name: str
+    description: str
+    parameters: dict  # JSON Schema of the arguments, as the OpenAI "tools" format wants it
+    run: Callable[..., dict]
+
+    def __call__(self, *args: Any, **kwargs: Any) -> dict:
+        return self.run(*args, **kwargs)
+
+
+def _schema(**properties: dict) -> dict:
+    """JSON Schema of the arguments. A property with a "default" is optional; the rest are required. A default
+    of None means "no filter": it is not sent to the model, the Python default stands."""
+    return {"type": "object",
+            "properties": {name: {key: value for key, value in spec.items() if not (key == "default" and value is None)}
+                           for name, spec in properties.items()},
+            "required": [name for name, spec in properties.items() if "default" not in spec]}
+
+
+_DATE = {"type": "string", "description": "A date as YYYY-MM-DD.", "default": None}
+_YEAR = {"type": "integer", "description": "Only deals of this calendar year.", "default": None}
+_SECTOR = {"type": "string", "enum": list(SECTORS), "description": "Only deals in this sector.", "default": None}
 
 
 def make_tools(who: User, index: SearchIndex, ledger: Ledger, ledger_acl: dict,
-               min_keyword_score: float | None = MIN_KEYWORD_SCORE) -> dict[str, Callable[..., Any]]:
+               min_keyword_score: float | None = MIN_KEYWORD_SCORE) -> dict[str, Tool]:
     """The tools the model may call, made for ONE user. Each one checks that user's rights.
     `min_keyword_score`: the keyword gate of search_documents (None: off; SearchIndex.relevant)."""
 
     def search_documents(question: str) -> dict:
-        """Search the documents this user may see (pre-filter). Returns the top 3 chunks, or none when nothing
-        is relevant. The chunk ids are the evidence the final answer may cite."""
         ids = index.relevant(question, 3, allowed_for(index, who), min_keyword_score)
         return {"chunks": [{"id": cid, "title": index.chunks[cid].title, "text": index.chunks[cid].text}
                            for cid in ids],
@@ -125,10 +162,44 @@ def make_tools(who: User, index: SearchIndex, ledger: Ledger, ledger_acl: dict,
             return {**method(**args), "evidence": [LEDGER_ID]}
         return run
 
-    return {
-        "search_documents": search_documents,
-        **{name: ledger_tool(getattr(ledger, name)) for name in LEDGER_TOOLS},
-    }
+    whole = f"It reads every row of the deal ledger. The evidence is the whole ledger, [{LEDGER_ID}]."
+    described = [
+        Tool("search_documents",
+             "Search the fund's documents: investment memos, board decks, LP reports, policies, emails, call "
+             "transcripts, research. Returns the top 3 chunks of text, or none when nothing is relevant. The "
+             "chunk ids in \"evidence\" are what the final answer may cite.",
+             _schema(question={"type": "string", "description": "What to look for, in English."}),
+             search_documents),
+        Tool("count_deals",
+             "Count deals (investment rounds; a follow-on round is a deal of its own) in the deal ledger. "
+             f"Use it instead of the search for \"how many deals\". {whole}",
+             _schema(year=_YEAR, sector=_SECTOR, date_from=_DATE | {"description": "Only deals on or after this "
+                                                                    "date, as YYYY-MM-DD."}),
+             ledger_tool(ledger.count_deals)),
+        Tool("sum_deal_amounts",
+             "Add up the amounts we invested, in USD million, over the deals in the ledger. Use it instead of "
+             f"the search for \"how much did we invest in total\". {whole}",
+             _schema(year=_YEAR, sector=_SECTOR, date_from=_DATE | {"description": "Only deals on or after this "
+                                                                    "date, as YYYY-MM-DD."}),
+             ledger_tool(ledger.sum_deal_amounts)),
+        Tool("companies",
+             "List the portfolio companies (not deals: one company can have several rounds), with filters. "
+             "Gives their count and names. Use it for \"how many companies\". " + whole,
+             _schema(status={"type": "string", "enum": list(STATUSES), "description": "The company's status.",
+                             "default": None},
+                     date_from=_DATE | {"description": "Only deals on or after this date, as YYYY-MM-DD."},
+                     date_to=_DATE | {"description": "Only deals on or before this date, as YYYY-MM-DD."},
+                     min_total_musd={"type": "number", "default": None,
+                                     "description": "Only companies where the deals in the dates add up to MORE "
+                                                    "than this, in USD million."}),
+             ledger_tool(ledger.companies)),
+        Tool("deals_per_lead_partner",
+             "How many deals each partner led, most first. Use it for \"which partner led the most deals\". "
+             + whole,
+             _schema(),
+             ledger_tool(ledger.deals_per_lead_partner)),
+    ]
+    return {tool.name: tool for tool in described}
 
 
 # ---------- the model and the loop ----------
@@ -145,17 +216,18 @@ class Final:
 
 
 class AgentModel(Protocol):
-    def next_step(self, messages: list[dict], tool_names: list[str]) -> ToolCall | Final:
-        """Read the conversation so far; ask for one tool, or give the final answer."""
+    def next_step(self, messages: list[dict], tools: list[Tool]) -> ToolCall | Final:
+        """Read the conversation so far; ask for one tool, or give the final answer.
+        `tools`: what the model may ask for, each with its name, description and parameters."""
 
 
-def run_agent(question: str, tools: dict[str, Callable[..., Any]], model: AgentModel, max_steps: int = MAX_STEPS,
+def run_agent(question: str, tools: dict[str, Tool], model: AgentModel, max_steps: int = MAX_STEPS,
               log: Callable[[str], None] = print, who: str | None = None,
               trace: Path | None = None) -> tuple[str, list[dict]]:
     """Returns (what the user sees, the whole conversation). The conversation keeps the model's raw text."""
     messages: list[dict] = [{"role": "user", "content": question}]
     for step in range(1, max_steps + 1):
-        reply = model.next_step(messages, list(tools))
+        reply = model.next_step(messages, list(tools.values()))
         if isinstance(reply, Final):
             messages.append({"role": "assistant", "content": reply.text})
             return leave_conversation("agent", question, reply.text, messages, who, trace), messages
@@ -178,7 +250,7 @@ class FakeModel:
     """TEST FAKE: picks a tool with simple rules on the question, then turns the tool result into words.
     A real LLM does the same job from the tool descriptions; this one only knows these patterns."""
 
-    def next_step(self, messages: list[dict], tool_names: list[str]) -> ToolCall | Final:
+    def next_step(self, messages: list[dict], tools: list[Tool]) -> ToolCall | Final:
         last = messages[-1]
         if last["role"] == "tool":
             return Final(self.words(last["name"], json.loads(last["content"]), messages[0]["content"]))

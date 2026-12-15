@@ -55,7 +55,7 @@ def test_the_graph_gives_the_same_answer_and_messages_as_the_hand_made_loop(tool
 class StubbornModel:
     """TEST FAKE: only calls tools, never answers."""
 
-    def next_step(self, messages, tool_names):
+    def next_step(self, messages, tools):
         return ToolCall("count_deals", {"year": 2024})
 
 

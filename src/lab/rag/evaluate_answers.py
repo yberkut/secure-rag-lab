@@ -4,13 +4,18 @@
     uv run python -m lab.rag.evaluate_answers --path answer --gate off
     uv run python -m lab.rag.evaluate_answers --ids N01,X01,F01,C02 # a quick look
     uv run python -m lab.rag.evaluate_answers --save .cache/measures/answers-fake.json
+    uv run python -m lab.rag.evaluate_answers --model llama --save .cache/measures/answers-qwen4.json
+    uv run python -m lab.rag.evaluate_answers --model llama --seed 2     # the same measure again: the noise
 
 The search measure (evaluate.py) asks "is the right chunk in the top k?". This one asks "what did the USER
 see?": the right fact, the Refusal where it belongs, no leak, citations into the right documents.
 
-Only the fakes run for now (answer.HonestModel, agent.FakeModel). They cannot read: they take a line of the
-first chunk. So the numbers on fakes are numbers of the search and the gates, not of a model. A real model
-goes behind the same two protocols (`Model.complete`, `AgentModel.next_step`) and runs with this command.
+Two kinds of model:
+    fake    answer.HonestModel and agent.FakeModel. They cannot read: they take a line of the first chunk. So
+            the numbers on fakes are numbers of the search and the gates, not of a model.
+    llama   the real model in llama-server on this machine (llama.py), behind the same two protocols
+            (`Model.complete`, `AgentModel.next_step`). Start the server first (README, "How to run").
+This command is NOT part of pytest: the tests stay green with no model running.
 
 This module only opens the corpus and prints. The questions, the paths and the checks are in golden.py:
 `measure_answers(golden, ask, path)` gives one Answer measure, and every line here reads it. Every request
@@ -20,6 +25,7 @@ still leaves through the one exit gate (gate.py) and writes its trace line, as i
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from .agent import FakeModel, Ledger, ledger_acl, ledger_path
@@ -76,8 +82,12 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--data", type=Path, default=DATA, help="default: data/generated")
     ap.add_argument("--golden", type=Path, default=GOLDEN, help="default: eval/golden.yaml")
     ap.add_argument("--path", choices=(*PATHS, "both"), default="both")
-    ap.add_argument("--model", choices=("fake",), default="fake",
-                    help="fake: HonestModel (answer) and FakeModel (agent)")
+    ap.add_argument("--model", choices=("fake", "llama"), default="fake",
+                    help="fake: HonestModel (answer) and FakeModel (agent). llama: llama-server on this machine")
+    ap.add_argument("--url", default=None, help="llama-server, localhost only (default: llama.URL)")
+    ap.add_argument("--thinking", choices=("on", "off"), default="off", help="llama only")
+    ap.add_argument("--seed", type=int, default=1,
+                    help="llama only: the sampling seed. Repeat a measure with other seeds to see the noise")
     ap.add_argument("--gate", choices=("on", "off"), default="on",
                     help=f"the keyword gate before the model (on: MIN_KEYWORD_SCORE = {MIN_KEYWORD_SCORE})")
     ap.add_argument("--k", type=int, default=K, help="chunks in the prompt of the answer pipeline")
@@ -99,15 +109,38 @@ def main() -> None:
     gate = MIN_KEYWORD_SCORE if args.gate == "on" else None
     settings = {"gate": args.gate, "k": args.k, "golden": args.golden.name}
 
+    server, name = None, "fake"
+    if args.model == "llama":
+        from .llama import URL, LlamaServer
+
+        server = LlamaServer(args.url or URL, thinking=args.thinking == "on", seed=args.seed)
+        if not server.ready():
+            sys.exit(f"llama-server is not ready at {server.url}. Start it first (README, \"How to run\").")
+        name = server.model_name()
+        settings |= {"thinking": args.thinking, "seed": server.seed, "max_tokens": server.max_tokens}
+
     for path in PATHS if args.path == "both" else (args.path,):
         if path == "answer":
-            ask = through_answer(index, HonestModel(), k=args.k, min_keyword_score=gate, trace=TRACE)
+            options = {"k": args.k, "min_keyword_score": gate, "trace": TRACE}
+            if server:
+                from .llama import LlamaModel
+
+                model, options["count_tokens"] = LlamaModel(server), server.last_prompt_tokens
+            else:
+                model = HonestModel()
+            ask = through_answer(index, model, **options)
         else:
-            ask = through_agent(index, Ledger(ledger_path(args.data)), ledger_acl(args.data), FakeModel(),
+            if server:
+                from .llama import LlamaAgentModel
+
+                agent_model = LlamaAgentModel(server)
+            else:
+                agent_model = FakeModel()
+            ask = through_agent(index, Ledger(ledger_path(args.data)), ledger_acl(args.data), agent_model,
                                 min_keyword_score=gate, trace=TRACE)
-        print(f"\nANSWER MEASURE: path {path}, model {args.model}, "
+        print(f"\nANSWER MEASURE: path {path}, model {name}, "
               + ", ".join(f"{k} {v}" for k, v in settings.items()))
-        result = measure_answers(golden, ask, path, args.model, settings,
+        result = measure_answers(golden, ask, path, name, settings, meter=server,
                                  each=lambda outcome: print(line(outcome), flush=True))
         report(result)
         if args.save:
