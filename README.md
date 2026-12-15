@@ -60,10 +60,10 @@ uv run python -m lab.rag.mcp_server
 
 The real model runs in llama-server in a container, on localhost only. It needs Docker with GPU support and the model files in the Docker volume `llm-models` (Qwen4-35B-A3B, `UD-Q4_K_M` from unsloth, two files, 35.2 GB, in the folder `unsloth-Qwen4-35B-A3B-UD-Q4_K_M`). From the volume the model loads in about 10 seconds; from a Windows folder it took about 3 minutes. Never run `docker system prune --volumes`: it deletes the volume with the model. The GPU has 6 GB, so run no other model container at the same time.
 
-The container `rag-llama` may be shared with other local projects that use the same model, flags and port. It already exists, so usually `docker start rag-llama` is enough. To make it again:
+The container `rag-llama` may be shared with other local projects that use the same model, flags and port. It already exists, so usually `docker start rag-llama` is enough. It carries `keep` labels: do not remove it without the owner's yes. To make it again:
 
 ```powershell
-docker run -d --name rag-llama --gpus all -p 127.0.0.1:8080:8080 -v "llm-models:/models:ro" ghcr.io/ggml-org/llama.cpp:server-cuda-b13235 -m /models/unsloth-Qwen4-35B-A3B-UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf --host 0.0.0.0 --port 8080 -c 16384 -np 1 --alias qwen4-35b-a3b-ud-q4_k_m
+docker run -d --name rag-llama --gpus all -p 127.0.0.1:8080:8080 --label keep=true --label "keep.what=llama.cpp server for the local RAG projects: Qwen4 35B-A3B (unsloth UD-Q4_K_M) from the volume llm-models, port 127.0.0.1:8080" --label "keep.cost=Model files stay in the volume llm-models. Make it again with its docker run command (ready in about 20 s). If its image is removed too, Docker pulls it again (about 7 GB)." -v "llm-models:/models:ro" ghcr.io/ggml-org/llama.cpp:server-cuda-b13235 -m /models/unsloth-Qwen4-35B-A3B-UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf --host 0.0.0.0 --port 8080 -c 16384 -np 1 --alias qwen4-35b-a3b-ud-q4_k_m
 curl.exe http://127.0.0.1:8080/health
 uv run python -m lab.rag.evaluate_answers --model llama --ids N01,U01,F01,C02
 docker stop rag-llama
