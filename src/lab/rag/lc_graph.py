@@ -26,7 +26,7 @@ from typing import Annotated, Any, TypedDict
 from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, StateGraph
 
-from .agent import AgentModel, Final, MAX_STEPS
+from .agent import MAX_STEPS, AgentModel, Final
 from .gate import NO_ANSWER, leave_conversation
 
 

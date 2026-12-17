@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-
 import pytest
-
 from fake_index import fake_vector_index
+
 from lab.rag.access import User, allowed_for, can_see, post_filter, three_ways, user
 from lab.rag.chunk import Chunk
 from lab.rag.embed import FakeEmbedder

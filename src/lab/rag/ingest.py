@@ -38,7 +38,6 @@ import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import TypeVar
 
 import numpy as np
 
@@ -55,8 +54,6 @@ BATCH = 16  # chunks per embedding call
 ATTEMPTS = 4  # tries per call, the first one included
 BASE_DELAY = 0.5  # seconds; the longest wait before try n is BASE_DELAY * 2 ** (n - 1)
 
-T = TypeVar("T")
-
 
 # ---------- retries ----------
 
@@ -71,7 +68,7 @@ class RateLimited(RetryableError):
 RETRYABLE = (RetryableError, TimeoutError)
 
 
-def with_retry(call: Callable[[], T], attempts: int = ATTEMPTS, base: float = BASE_DELAY,
+def with_retry[T](call: Callable[[], T], attempts: int = ATTEMPTS, base: float = BASE_DELAY,
                sleep: Callable[[float], None] = time.sleep, jitter: Callable[[], float] = random.random,
                on_retry: Callable[[int, Exception, float], None] | None = None) -> T:
     """Call `call()`. On a retryable error wait and try again, at most `attempts` times in all.
@@ -141,7 +138,7 @@ def embed_in_batches(texts: list[str], embedder: Embedder, counters: Counters, b
     for start in range(0, len(texts), batch):
         part = texts[start:start + batch]
 
-        def one_call() -> np.ndarray:
+        def one_call(part: list[str] = part) -> np.ndarray:  # bind this batch, not the loop's last one
             counters.embedding_calls += 1
             return embedder.embed_documents(part)
 
@@ -172,7 +169,7 @@ def run_pass(data_dir: Path, store: Path, tokenizer: Tokenizer, embedder: Embedd
                            tuple(row["acl"]["users"]), crack(path))
             chunks = chunk_document(doc, tokenizer, size, overlap)
             vectors = embed_in_batches([c.text for c in chunks], embedder, counters, batch, sleep, attempts)
-        except Exception as error:  # out of retries, or not retryable at all: park it, go on
+        except Exception as error:  # noqa: BLE001 - out of retries, or not retryable at all: park it, go on
             counters.failed_documents += 1
             counters.dead_letter.append({"doc_id": doc_id, "path": row["path"], "error": repr(error)})
             if before:

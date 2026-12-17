@@ -62,8 +62,8 @@ def memo_sections(f: dict) -> list[tuple[str, list[str]]]:
     """Thirteen numbered sections. Only section 1 names the company; the rest say "the Company"."""
     facts = [
         ("1. Executive summary", "the round", [
-            f"{FUND} proposes to lead the {f['round']} round of {f['name']}, a {f['sector']} company based in "
-            f"{f['city']}.",
+            (f"{FUND} proposes to lead the {f['round']} round of {f['name']}, a {f['sector']} company based in "
+            f"{f['city']}."),
             f"{f['name']} asks for USD {f['raise']} million of new money in this round.",
         ]),
         ("2. Market", "the market", [
@@ -161,8 +161,8 @@ def policy_sections(year: int, f: dict) -> list[tuple[str, list[str]]]:
             f"Rail is the first choice for any journey shorter than {f['rail']} hours.",
         ]),
         ("7. Meals while travelling", "meals while travelling", [
-            f"The daily meal allowance is USD {f['meal_abroad']} on trips abroad and USD {f['meal_home']} "
-            "on trips at home.",
+            (f"The daily meal allowance is USD {f['meal_abroad']} on trips abroad and USD {f['meal_home']} "
+            "on trips at home."),
         ]),
         ("8. Private cars", "private cars", [
             f"Use of a private car for work is paid at USD {f['km']} per kilometre.",

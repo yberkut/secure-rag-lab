@@ -5,14 +5,20 @@ The files are small and built here, with the same writers as `lab.datagen.tables
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from docx import Document as DocxFile
 
-from lab.datagen.tables_demo import AFTER, BEFORE, HEADER, TITLE, write_docx, write_pdf
+from lab.datagen.tables_demo import AFTER, BEFORE, TITLE, write_docx, write_pdf
 from lab.rag import show
 from lab.rag.chunk import chunk_by_structure
-from lab.rag.crack import _docx, _docx_paragraphs_only, _pdf, _pdf_plain, crack_units, join, load_file
+from lab.rag.crack import (
+    _docx,
+    _docx_paragraphs_only,
+    _pdf,
+    _pdf_plain,
+    crack_units,
+    join,
+    load_file,
+)
 
 ROWS = [(f"Company {i}", "fintech", "Seed", str(2010 + i), f"{i}.5", "Mara Lindqvist") for i in range(1, 9)]
 HEAD_MD = "| Company | Sector | Round | Year | Amount (USD m) | Lead partner |\n|---|---|---|---|---|---|"

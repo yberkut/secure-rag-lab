@@ -432,7 +432,7 @@ def meeting(rng: random.Random, people: list[str], companies: list[dict], target
             Fact(f"For them the condition is {rng.choice(CONDITIONS)}.", "", ""),
         ]))
     watch = companies[2]
-    items.append((f"the watch list", ("the watch list", "their runway", "the bridge", "their burn"), [
+    items.append(("the watch list", ("the watch list", "their runway", "the bridge", "their burn"), [
         Fact(f"Next is the watch list. {watch['name']} is the company that worries me most.", "", ""),
         Fact(f"They have {r(4, 11)} months of cash left at the current burn.", "",
              f"At {{doc}}, how many months of cash did {watch['name']} have left?"),

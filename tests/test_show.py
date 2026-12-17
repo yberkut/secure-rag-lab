@@ -7,7 +7,6 @@ import pytest
 from lab.rag import show
 from lab.rag.crack import Document, Unit
 
-
 DOC = Document("memo-x", "A memo", "sharepoint/deals/x/memo-x.docx", (), (), "A memo\nSummary\nWe invest.",
                (Unit("", "A memo"), Unit("Summary", "Summary\nWe invest.")))
 

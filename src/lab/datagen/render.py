@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from email.message import EmailMessage
 from email.utils import format_datetime
-from datetime import datetime, timezone
 from pathlib import Path
 
 from docx import Document
@@ -105,7 +105,7 @@ def _eml(doc: Doc, path: Path) -> None:
     msg["To"] = ", ".join(m["to"])
     msg["Subject"] = doc.title
     msg["Message-ID"] = m["message_id"]
-    when = datetime.fromisoformat(m["date"]).replace(hour=9, tzinfo=timezone.utc)
+    when = datetime.fromisoformat(m["date"]).replace(hour=9, tzinfo=UTC)
     msg["Date"] = format_datetime(when)
     msg.set_content("\n".join(p for _, paras in doc.sections for p in paras) + "\n")
     path.write_bytes(bytes(msg))

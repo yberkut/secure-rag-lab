@@ -32,9 +32,27 @@ from pathlib import Path
 import yaml
 
 from .docs import Doc, fmt_date, name, usd_m
-from .large_long import POLICY_KINDS, Long, diligence, meeting, memo, review, side_letter, policy
+from .large_long import (
+    POLICY_KINDS,
+    Long,
+    diligence,
+    meeting,
+    memo,
+    policy,
+    review,
+    side_letter,
+)
 from .render import render
-from .world import CEO_FIRST, CEO_LAST, CITIES, FUND, PEOPLE, PEOPLE_BY_ID, ROUNDS, SECTORS, SUFFIXES
+from .world import (
+    CEO_FIRST,
+    CEO_LAST,
+    CITIES,
+    FUND,
+    PEOPLE,
+    ROUNDS,
+    SECTORS,
+    SUFFIXES,
+)
 
 SEED = 20261205
 ROOT = Path(__file__).resolve().parents[3]
@@ -125,11 +143,11 @@ def short_docs(rng: random.Random, companies: list[dict], deals: list[dict]) -> 
             kind="investment-memo", title=f"Investment memo: {c['name']}, {d['round']}",
             created=d["date"] - timedelta(days=7), acl_groups=acl(c),
             sections=[
-                ("Summary", [f"{FUND} proposes to invest {usd_m(d['amount'])} in {c['name']}, a {c['sector']} company "
-                             f"based in {c['city']}, in its {d['round']} round{follow}.",
+                ("Summary", [(f"{FUND} proposes to invest {usd_m(d['amount'])} in {c['name']}, a {c['sector']} company "
+                             f"based in {c['city']}, in its {d['round']} round{follow}."),
                              f"The pre-money valuation is {usd_m(d['pre'])}.",
-                             f"Lead partner: {name(d['lead'])}. Deal analyst: {name(d['analyst'])}. "
-                             f"Investment committee date: {fmt_date(d['date'])}."]),
+                             (f"Lead partner: {name(d['lead'])}. Deal analyst: {name(d['analyst'])}. "
+                             f"Investment committee date: {fmt_date(d['date'])}.")]),
                 ("Thesis", [f"We believe that {t}." for t in rng.sample(THESIS, 2)]),
                 ("Key risks", [f"Key risk: {r}." for r in risks]),
                 ("Team", [f"The company is led by its CEO, {c['ceo']}."]),

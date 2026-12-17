@@ -26,10 +26,10 @@ from .world import FUND, PEOPLE_BY_ID, SEED, build_world
 TITLE = f"{FUND} portfolio review: the last 30 deals"
 HEADER = ("Company", "Sector", "Round", "Year", "Amount (USD m)", "Lead partner")
 BEFORE = (
-    "This memo reviews the thirty most recent deals of the fund for the partners meeting. The table below "
-    "lists each deal with its round, year, amount and the partner who led it.",
-    "Amounts are the fund's own cheque in millions of US dollars, not the size of the whole round. "
-    "Follow-on rounds appear as separate rows.",
+    ("This memo reviews the thirty most recent deals of the fund for the partners meeting. The table below "
+    "lists each deal with its round, year, amount and the partner who led it."),
+    ("Amounts are the fund's own cheque in millions of US dollars, not the size of the whole round. "
+    "Follow-on rounds appear as separate rows."),
 )
 AFTER = ("The partners will discuss the reserve for follow-on rounds at the next meeting. "
          "Questions about single deals go to the lead partner named in the table.")

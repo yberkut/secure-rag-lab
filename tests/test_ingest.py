@@ -7,7 +7,14 @@ import json
 import pytest
 
 from lab.rag.embed import FakeEmbedder
-from lab.rag.ingest import FlakyEmbedder, RateLimited, load_chunks, load_index, run_pass, with_retry
+from lab.rag.ingest import (
+    FlakyEmbedder,
+    RateLimited,
+    load_chunks,
+    load_index,
+    run_pass,
+    with_retry,
+)
 
 SIZE, OVERLAP = 8, 2  # small chunks, so one call has many words and a change moves chunk counts
 
@@ -48,7 +55,7 @@ def test_second_pass_with_no_changes_skips_everything(source, tmp_path, word_tok
 
 
 def test_a_changed_file_replaces_only_its_own_chunks(source, tmp_path, word_tokenizer):
-    folder, rows = source
+    folder, _rows = source
     store = tmp_path / "store"
     ingest(folder, store, word_tokenizer)
     before = {c.chunk_id: c.text for c in load_chunks(store)[0]}

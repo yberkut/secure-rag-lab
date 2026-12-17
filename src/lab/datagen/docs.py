@@ -10,7 +10,16 @@ import random
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from .long_docs import MEETING_DATE, MEETING_ID, MEETING_PEOPLE, MEMOS, POLICIES, meeting_turns, memo_sections, policy_sections
+from .long_docs import (
+    MEETING_DATE,
+    MEETING_ID,
+    MEETING_PEOPLE,
+    MEMOS,
+    POLICIES,
+    meeting_turns,
+    memo_sections,
+    policy_sections,
+)
 from .world import (
     AS_OF,
     FUND,
@@ -19,7 +28,6 @@ from .world import (
     SALARIES_2026,
     SECTORS,
     Company,
-    Deal,
     World,
     code_name,
 )
@@ -122,11 +130,11 @@ def _memos(world: World, rng: random.Random) -> list[Doc]:
                     (
                         "Summary",
                         [
-                            f"{FUND} proposes to invest {usd_m(d.amount_musd)} in {c.name}, a {c.sector} "
-                            f"company based in {c.city}, in its {d.round} round{follow}.",
+                            (f"{FUND} proposes to invest {usd_m(d.amount_musd)} in {c.name}, a {c.sector} "
+                            f"company based in {c.city}, in its {d.round} round{follow}."),
                             f"The pre-money valuation is {usd_m(d.pre_money_musd)}.",
-                            f"Lead partner: {name(d.lead_partner)}. Deal analyst: {name(d.analyst)}. "
-                            f"Investment committee date: {fmt_date(d.date)}.",
+                            (f"Lead partner: {name(d.lead_partner)}. Deal analyst: {name(d.analyst)}. "
+                            f"Investment committee date: {fmt_date(d.date)}."),
                         ],
                     ),
                     ("Thesis", [f"We believe that {t}." for t in theses]),

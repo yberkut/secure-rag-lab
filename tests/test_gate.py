@@ -9,10 +9,19 @@ from __future__ import annotations
 import json
 
 import pytest
-
 from fake_index import fake_vector_index
+
 from lab.rag.access import user
-from lab.rag.agent import FakeModel, Final, Ledger, ToolCall, ledger_acl, ledger_path, make_tools, run_agent
+from lab.rag.agent import (
+    FakeModel,
+    Final,
+    Ledger,
+    ToolCall,
+    ledger_acl,
+    ledger_path,
+    make_tools,
+    run_agent,
+)
 from lab.rag.answer import HonestModel, answer
 from lab.rag.gate import NO_ANSWER, check, evidence_in
 from lab.rag.golden import load_golden

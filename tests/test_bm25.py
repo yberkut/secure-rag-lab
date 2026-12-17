@@ -36,9 +36,9 @@ def test_idea_1_a_rare_word_weighs_more():
 
 def test_idea_2_a_repeat_helps_but_with_saturation():
     filler = " x" * 20  # the same length for all, so only the repeats differ
-    chunks = [chunk(f"t{n}", "dividend " * n + "y " * (10 - n) + filler) for n in range(0, 11)]
+    chunks = [chunk(f"t{n}", "dividend " * n + "y " * (10 - n) + filler) for n in range(11)]
     index = BM25Index(chunks, b=0)
-    s = [score(index, "dividend", f"t{n}") for n in range(0, 11)]
+    s = [score(index, "dividend", f"t{n}") for n in range(11)]
     assert s[0] == 0  # the word is not there: no score at all
     assert s[1] - s[0] > 5 * (s[10] - s[9])  # the first time is worth much more than the tenth
     assert s == sorted(s) and s[10] < index.idf("dividend")  # it grows, but it never passes idf

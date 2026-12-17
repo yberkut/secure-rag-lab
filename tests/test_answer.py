@@ -5,11 +5,18 @@ from __future__ import annotations
 import json
 
 import pytest
-
 from fake_index import fake_vector_index
+
 from lab.rag.access import allowed_for, user
-from lab.rag.answer import (NO_ANSWER, BadCitationModel, HonestModel, NoCitationModel, answer, build_prompt,
-                            cited_ids)
+from lab.rag.answer import (
+    NO_ANSWER,
+    BadCitationModel,
+    HonestModel,
+    NoCitationModel,
+    answer,
+    build_prompt,
+    cited_ids,
+)
 from lab.rag.embed import FakeEmbedder
 from lab.rag.golden import load_golden
 from lab.rag.search import SearchIndex

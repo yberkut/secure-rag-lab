@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import anyio
 import pytest
+from fake_index import fake_vector_index
 from mcp import Client
 
-from fake_index import fake_vector_index
 from lab.rag import mcp_server
 from lab.rag.answer import NO_ANSWER
 

@@ -59,7 +59,7 @@ def build_prompt(question: str, index: SearchIndex, chunk_ids: list[str]) -> str
 
 def _chunks_in(prompt: str) -> list[tuple[str, str]]:
     """Read (chunk id, text) back out of a prompt made by build_prompt."""
-    parts = re.split(r"^\[([^\[\]\s]+#\d{4})\] ", prompt.split("\n\nQuestion: ")[0], flags=re.M)
+    parts = re.split(r"^\[([^\[\]\s]+#\d{4})\] ", prompt.split("\n\nQuestion: ")[0], flags=re.MULTILINE)
     return list(zip(parts[1::2], parts[2::2]))
 
 

@@ -3,11 +3,19 @@
 from __future__ import annotations
 
 import pytest
+from fake_index import fake_vector_index
 from langchain_core.documents import Document
 
-from fake_index import fake_vector_index
 from lab.rag.access import allowed_for, user
-from lab.rag.agent import FakeModel, Ledger, ToolCall, ledger_acl, ledger_path, make_tools, run_agent
+from lab.rag.agent import (
+    FakeModel,
+    Ledger,
+    ToolCall,
+    ledger_acl,
+    ledger_path,
+    make_tools,
+    run_agent,
+)
 from lab.rag.answer import NO_ANSWER
 from lab.rag.lc import OurRetriever, make_chain
 from lab.rag.lc_graph import run_graph
