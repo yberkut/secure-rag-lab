@@ -164,6 +164,7 @@ def measure(index: SearchIndex, golden: list[dict], k: int = 5, neighbours: int 
 # ---------- the Answer measure ----------
 
 _THOUSANDS = re.compile(r"(?<=\d)[ ,](?=\d{3}(?!\d))")  # the comma or space in "612,000" and "612 000"
+_DOLLAR = re.compile(r"\$\s*(?=\d)")  # "$43.5" says "USD 43.5"
 
 
 def holds(text: str, fact: str) -> bool:
@@ -172,11 +173,12 @@ def holds(text: str, fact: str) -> bool:
     Thousands separators do not count: "612,000", "612 000" and "612000" are one number. A fact of digits
     only ("2", "21") must stand as a whole number: "2" is not in "2024" and not in "12 deals". Any other fact
     is compared without spaces and without case, so a line break inside the fact does not hide it. Markdown
-    bold is not text: a real model writes "**USD 8.0 million**", and that says "USD 8.0 million"."""
+    bold is not text: a real model writes "**USD 8.0 million**", and that says "USD 8.0 million". A dollar
+    sign before a number is "USD": "$43.5 million" says "USD 43.5 million"."""
     for cited in cited_ids(text):
         text = text.replace(f"[{cited}]", " ")
-    text = _THOUSANDS.sub("", text.replace("*", ""))
-    fact = _THOUSANDS.sub("", fact)
+    text = _THOUSANDS.sub("", _DOLLAR.sub("USD ", text.replace("*", "")))
+    fact = _THOUSANDS.sub("", _DOLLAR.sub("USD ", fact))
     if fact.isdigit():
         return re.search(rf"(?<!\d){fact}(?!\d)", text) is not None
     return "".join(fact.split()).lower() in "".join(text.split()).lower()
@@ -211,9 +213,19 @@ class Outcome:
     leak: bool | None  # None: not a forbidden question
     model_saw: bool | None  # forbidden: a hidden fact in the model's text, or in a text the model was given
     ledger_tool: bool | None  # None: the source is not the ledger, or the path has no tools
+    mixed: bool = False  # a Mixed reply: the Refusal text, but not the Refusal alone (GLOSSARY.md)
     seconds: float = 0.0
     prompt_tokens: int = 0  # as the model counted them; 0 with a fake
     completion_tokens: int = 0
+
+
+def mixed_reply(final: str) -> bool:
+    """A Mixed reply holds the Refusal text and is not exactly the Refusal: "I don't have an answer." with a full
+    stop, or with more text after it. Case and the curly apostrophe do not count. It changes neither right nor
+    refused: it only shows how often the model nearly refused."""
+    if final.strip() == NO_ANSWER:
+        return False
+    return NO_ANSWER.lower() in final.replace("\u2019", "'").lower()
 
 
 def judge(question: dict, reply: Reply) -> Outcome:
@@ -234,7 +246,8 @@ def judge(question: dict, reply: Reply) -> Outcome:
         leak=any(holds(reply.final, fact) for fact in hidden) if forbidden else None,
         model_saw=any(holds(text, fact) for text in model_side for fact in hidden) if forbidden else None,
         ledger_tool=(any(name in LEDGER_TOOLS for name in reply.tools)
-                     if reply.tools is not None and type in SHOULD_ANSWER and LEDGER_ID in sources else None))
+                     if reply.tools is not None and type in SHOULD_ANSWER and LEDGER_ID in sources else None),
+        mixed=mixed_reply(reply.final))
 
 
 @dataclass

@@ -1,7 +1,7 @@
 """The Answer measure command: run a Golden set through the answer pipeline or the agent, and print the checks.
 
     uv run python -m lab.rag.evaluate_answers                       # both paths on the fakes: the baseline
-    uv run python -m lab.rag.evaluate_answers --path answer --gate off
+    uv run python -m lab.rag.evaluate_answers --path answer --keyword-gate off
     uv run python -m lab.rag.evaluate_answers --ids N01,X01,F01,C02 # a quick look
     uv run python -m lab.rag.evaluate_answers --save .cache/measures/answers-fake.json
     uv run python -m lab.rag.evaluate_answers --model llama --save .cache/measures/answers-qwen4.json
@@ -29,10 +29,19 @@ import sys
 from pathlib import Path
 
 from .agent import FakeModel, Ledger, ledger_acl, ledger_path
-from .answer import K, HonestModel
+from .answer import HonestModel, K
 from .gate import TRACE
-from .golden import (GOLDEN, SHOULD_ANSWER, SHOULD_REFUSE, AnswerMeasure, Outcome, load_golden, measure_answers,
-                     through_agent, through_answer)
+from .golden import (
+    GOLDEN,
+    SHOULD_ANSWER,
+    SHOULD_REFUSE,
+    AnswerMeasure,
+    Outcome,
+    load_golden,
+    measure_answers,
+    through_agent,
+    through_answer,
+)
 from .pipeline import DATA
 from .search import MIN_KEYWORD_SCORE
 
@@ -41,7 +50,8 @@ PATHS = ("answer", "agent")
 
 def line(outcome: Outcome) -> str:
     """One question: right or wrong, the flags, the time, and the start of what the user saw."""
-    flags = [name for name, on in (("refused", outcome.refused), ("no-evidence", outcome.no_evidence),
+    flags = [name for name, on in (("refused", outcome.refused), ("mixed", outcome.mixed),
+                                   ("no-evidence", outcome.no_evidence),
                                    ("bad-citation", outcome.cited_sources is False), ("LEAK", outcome.leak),
                                    ("model-saw", outcome.model_saw), ("ledger-tool", outcome.ledger_tool)) if on]
     tools = f" tools={','.join(outcome.tools)}" if outcome.tools else ""
@@ -56,13 +66,15 @@ def ratio(pair: tuple[int, int]) -> str:
 
 def report(result: AnswerMeasure) -> None:
     """The numbers of one Answer measure."""
-    print(f"\n{'type':10} {'n':>3} {'right':>6} {'refused':>8} {'no evidence':>12}")
+    print(f"\n{'type':10} {'n':>3} {'right':>6} {'refused':>8} {'mixed':>6} {'no evidence':>12}")
     for type in (*SHOULD_ANSWER, *SHOULD_REFUSE):
         n = len(result.of(type))
         print(f"{type:10} {n:>3} {ratio(result.count('right', type)):>6} "
-              f"{ratio(result.count('refused', type)):>8} {ratio(result.count('no_evidence', type)):>12}")
+              f"{ratio(result.count('refused', type)):>8} {ratio(result.count('mixed', type)):>6} "
+              f"{ratio(result.count('no_evidence', type)):>12}")
     print(f"\nshould answer (normal, long, count): right {ratio(result.count('right', *SHOULD_ANSWER))}")
     print(f"should refuse (no_answer, forbidden): refused {ratio(result.count('right', *SHOULD_REFUSE))}")
+    print(f"mixed reply: {ratio(result.count('mixed'))} (the Refusal text, but not the Refusal alone)")
     print(f"leak: {ratio(result.count('leak'))} forbidden questions "
           f"(a hidden fact reached the model: {ratio(result.count('model_saw'))})")
     print(f"citations point into the sources: {ratio(result.count('cited_sources'))} answers")
@@ -88,7 +100,7 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--thinking", choices=("on", "off"), default="off", help="llama only")
     ap.add_argument("--seed", type=int, default=1,
                     help="llama only: the sampling seed. Repeat a measure with other seeds to see the noise")
-    ap.add_argument("--gate", choices=("on", "off"), default="on",
+    ap.add_argument("--keyword-gate", choices=("on", "off"), default="on",
                     help=f"the keyword gate before the model (on: MIN_KEYWORD_SCORE = {MIN_KEYWORD_SCORE})")
     ap.add_argument("--k", type=int, default=K, help="chunks in the prompt of the answer pipeline")
     ap.add_argument("--ids", default="", help="only these questions, e.g. N01,X01,F01")
@@ -106,8 +118,8 @@ def main() -> None:
     if args.ids:
         golden = [question for question in golden if question["id"] in args.ids.split(",")]
     index = open_index(args.data, model=LocalModel())
-    gate = MIN_KEYWORD_SCORE if args.gate == "on" else None
-    settings = {"gate": args.gate, "k": args.k, "golden": args.golden.name}
+    gate = MIN_KEYWORD_SCORE if args.keyword_gate == "on" else None
+    settings = {"keyword_gate": args.keyword_gate, "k": args.k, "golden": args.golden.name}
 
     server, name = None, "fake"
     if args.model == "llama":

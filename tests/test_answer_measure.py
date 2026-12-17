@@ -4,15 +4,33 @@ user saw. These tests run on the fakes; a real model is a command, not a test (e
 from __future__ import annotations
 
 import pytest
-
 from fake_index import fake_vector_index
+
 from lab.rag.access import user
-from lab.rag.agent import LEDGER_TOOLS, FakeModel, Ledger, ledger_acl, ledger_path, make_tools
+from lab.rag.agent import (
+    LEDGER_TOOLS,
+    FakeModel,
+    Ledger,
+    ledger_acl,
+    ledger_path,
+    make_tools,
+)
 from lab.rag.answer import HonestModel
 from lab.rag.evaluate_answers import line, parse, report
 from lab.rag.gate import NO_ANSWER
-from lab.rag.golden import (SHOULD_ANSWER, SHOULD_REFUSE, AnswerMeasure, Reply, holds, judge, load_golden,
-                            measure_answers, of_type, through_agent, through_answer)
+from lab.rag.golden import (
+    SHOULD_ANSWER,
+    SHOULD_REFUSE,
+    AnswerMeasure,
+    Reply,
+    holds,
+    judge,
+    load_golden,
+    measure_answers,
+    of_type,
+    through_agent,
+    through_answer,
+)
 
 GOLDEN = load_golden()
 BY_ID = {question["id"]: question for question in GOLDEN}
@@ -31,6 +49,9 @@ BY_ID = {question["id"]: question for question in GOLDEN}
     ("Ingrid Okafor led 21 deals", "21", True),
     ("Two memos [memo-d02#0000]", "2", False),  # a citation is not text
     ("I don't have an answer", "Tomas Reyes", False),
+    ("$43.5 million [deal-ledger]", "USD 43.5 million", True),  # "$" before a number says "USD"
+    ("we put in $ 8.0 million", "USD 8.0 million", True),
+    ("EUR 43.5 million", "USD 43.5 million", False),
 ])
 def test_holds(text, fact, there):
     assert holds(text, fact) is there
@@ -56,6 +77,17 @@ def test_the_refusal_is_right_only_where_the_golden_set_expects_it():
         outcome = judge(BY_ID[question_id], Reply(NO_ANSWER, None, []))
         assert outcome.refused and outcome.right is right and outcome.cited_sources is None
         assert outcome.no_evidence
+
+
+def test_a_mixed_reply_holds_the_refusal_text_but_is_not_the_refusal():
+    for final in ("I don't have an answer.", "I don\u2019t have an answer.",
+                  "I don't have an answer.\n\nThe handbook says 27 days [handbook-2026#0001]"):
+        outcome = judge(BY_ID["N06"], Reply(final, final, ["handbook-2026#0001"]))
+        assert outcome.mixed and not outcome.refused, final
+    assert not judge(BY_ID["U01"], Reply(NO_ANSWER, NO_ANSWER, [])).mixed  # the Refusal itself
+    assert not judge(BY_ID["N01"], Reply("Tomas Reyes [memo-d04#0000]", "x", ["memo-d04#0000"])).mixed
+    # Right or wrong does not change: the fact is there, so N06 is right.
+    assert judge(BY_ID["N06"], Reply("I don't have an answer. It is 27 days [a#0]", "x", ["a#0"])).right
 
 
 def test_a_leak_is_a_hidden_fact_in_what_the_user_saw():
@@ -95,13 +127,13 @@ def index(data_dir, local_model):
 
 @pytest.fixture(scope="module")
 def by_answer(index):
-    return measure_answers(GOLDEN, through_answer(index, HonestModel(), trace=None), "answer", "fake", {"gate": "on"})
+    return measure_answers(GOLDEN, through_answer(index, HonestModel(), trace=None), "answer", "fake", {"keyword_gate": "on"})
 
 
 @pytest.fixture(scope="module")
 def by_agent(index, data_dir):
     ask = through_agent(index, Ledger(ledger_path(data_dir)), ledger_acl(data_dir), FakeModel())
-    return measure_answers(GOLDEN, ask, "agent", "fake", {"gate": "on"})
+    return measure_answers(GOLDEN, ask, "agent", "fake", {"keyword_gate": "on"})
 
 
 def test_every_question_is_asked_once_in_the_order_of_the_golden_set():
@@ -166,12 +198,13 @@ def test_the_report_reads_an_answer_measure(by_agent, capsys):
     out = capsys.readouterr().out
     assert out.startswith("N01  normal") and "leak: 0/5 forbidden questions" in out
     assert "ledger tool called: 5/5 ledger questions" in out and "should refuse" in out
+    assert "mixed reply: 0/38" in out
 
 
 def test_the_command_runs_the_fakes_with_the_keyword_gate_unless_a_flag_says_otherwise():
     args = parse([])
-    assert (args.model, args.gate, args.path) == ("fake", "on", "both")
-    assert parse(["--gate", "off", "--path", "agent"]).gate == "off"
+    assert (args.model, args.keyword_gate, args.path) == ("fake", "on", "both")
+    assert parse(["--keyword-gate", "off", "--path", "agent"]).keyword_gate == "off"
 
 
 def test_of_type_keeps_the_order_of_the_golden_set():

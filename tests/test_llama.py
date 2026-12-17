@@ -9,14 +9,29 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
-
 from fake_index import fake_vector_index
+
 from lab.rag.access import user
-from lab.rag.agent import AGENT_RULE, Final, Ledger, ToolCall, ledger_acl, ledger_path, make_tools, run_agent
+from lab.rag.agent import (
+    AGENT_RULE,
+    Final,
+    Ledger,
+    ToolCall,
+    ledger_acl,
+    ledger_path,
+    make_tools,
+    run_agent,
+)
 from lab.rag.answer import answer
 from lab.rag.evaluate_answers import parse
 from lab.rag.gate import NO_ANSWER
-from lab.rag.llama import SAMPLING, LlamaAgentModel, LlamaModel, LlamaServer, chat_messages
+from lab.rag.llama import (
+    SAMPLING,
+    LlamaAgentModel,
+    LlamaModel,
+    LlamaServer,
+    chat_messages,
+)
 
 PTO = "How many days of paid time off do I get per year?"  # N06
 TOTAL_2024 = "How much did we invest in total in 2024?"  # C02
@@ -234,5 +249,5 @@ def test_every_tool_says_what_it_is(tools_for):
 
 def test_the_measure_command_takes_the_real_model_with_a_seed():
     args = parse(["--model", "llama"])
-    assert (args.model, args.thinking, args.seed, args.gate) == ("llama", "off", 1, "on")
+    assert (args.model, args.thinking, args.seed, args.keyword_gate) == ("llama", "off", 1, "on")
     assert parse(["--model", "llama", "--seed", "3", "--thinking", "on"]).seed == 3
