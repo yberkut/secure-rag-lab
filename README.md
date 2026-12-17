@@ -12,7 +12,7 @@ All documents belong to a made-up investment fund, "Varnholt Capital". The peopl
 
 - An AI coding agent writes the code.
 - I design the system, set the requirements, make each decision and check the result.
-- Each step ends with a short decision record in `decisions/`: two options, the choice, why, and what is lost. There are 12 records now.
+- Each step ends with a short decision record in `docs/adr/`: two options, the choice, why, and what is lost. There are 12 records now.
 - The rule of the project: first build a part by hand in its simplest form, then compare it with a ready tool. Measure first, then tune.
 
 ## What is built
