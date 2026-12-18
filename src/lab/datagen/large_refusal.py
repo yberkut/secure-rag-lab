@@ -39,6 +39,11 @@ def squash(text: str) -> str:
     return "".join(_THOUSANDS.sub("", text).split()).lower()
 
 
+def two_digit_day(when: str) -> bool:
+    """A date fact such as "2 April 2025" also stands inside "22 April 2025"; a two-digit day cannot."""
+    return len(when.split()[0]) == 2
+
+
 class Askers:
     """Each question goes to the eligible person who has asked the fewest questions of this part so far."""
 
@@ -297,7 +302,7 @@ def forbidden(world: LargeWorld, rng: random.Random, askers: Askers, new: list[D
         amount = re.search(r"of (USD [\d.]+ million)", mail.text()).group(1)
         call_candidates.append((f"How much money did capital call {n} ask for?", [amount], EVERYONE))
     for n, mail in calls:
-        if n != 3:  # the main golden set asks for the due date of call 3 already
+        if n != 3 and two_digit_day(mail.meta["due"]):  # the main golden set asks for the due date of call 3
             call_candidates.append((f"When was capital call {n} due?", [mail.meta["due"]], EVERYONE))
     mails = [d for d in world.short if d.kind == "email" and "deal" in d.meta]
     deals = {d.id: d for d in w.deals}
@@ -308,6 +313,8 @@ def forbidden(world: LargeWorld, rng: random.Random, askers: Askers, new: list[D
         if c.restricted:
             continue
         when = re.search(r"Closing is planned for (\d+ \w+ \d{4})", mail.text()).group(1)
+        if not two_digit_day(when):
+            continue
         closing.append((f"When was the closing of the {c.name} {deal.round} round planned?", [when], EVERYONE))
     take("mail", [*call_candidates[:4], *closing], want=10)
 
