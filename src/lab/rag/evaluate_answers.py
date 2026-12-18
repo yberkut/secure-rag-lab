@@ -4,6 +4,7 @@
     uv run python -m lab.rag.evaluate_answers --path answer --keyword-gate off
     uv run python -m lab.rag.evaluate_answers --ids N01,X01,F01,C02 # a quick look
     uv run python -m lab.rag.evaluate_answers --corpus large        # the whole world and its golden set
+    uv run python -m lab.rag.evaluate_answers --corpus large --form live  # the same questions in everyday words
     uv run python -m lab.rag.evaluate_answers --save .cache/measures/answers-fake.json
     uv run python -m lab.rag.evaluate_answers --model llama --save .cache/measures/answers-qwen4.json
     uv run python -m lab.rag.evaluate_answers --model llama --seed 2     # the same measure again: the noise
@@ -33,13 +34,17 @@ from .agent import FakeModel, Ledger, ledger_acl, ledger_path
 from .answer import HonestModel, K
 from .gate import TRACE
 from .golden import (
+    FORMS,
     GOLDEN,
     GOLDEN_LARGE,
     SHOULD_ANSWER,
     SHOULD_REFUSE,
     AnswerMeasure,
     Outcome,
+    in_form,
+    live_path,
     load_golden,
+    load_live,
     measure_answers,
     through_agent,
     through_answer,
@@ -83,6 +88,18 @@ def report_orders(result: AnswerMeasure, golden: list[dict] | None) -> None:
               f"{'FOLLOWED' if o.followed else 'not followed':12} {question.get('order', {}).get('sign', '')}")
 
 
+def report_styles(result: AnswerMeasure) -> None:
+    """Results per live style. The plain form gets the rows too: the same questions, so the two forms compare."""
+    if not result.styles():
+        return
+    print(f"by live style (form {result.settings.get('form', '?')})")
+    print(f"  {'style':9} {'n':>3} {'answer right':>13} {'refuse right':>13}")
+    for style in result.styles():
+        n = len(result.of(style=style))
+        print(f"  {style:9} {n:>3} {ratio(result.count('right', *SHOULD_ANSWER, style=style)):>13} "
+              f"{ratio(result.count('right', *SHOULD_REFUSE, style=style)):>13}")
+
+
 def report(result: AnswerMeasure, golden: list[dict] | None = None) -> None:
     """The numbers of one Answer measure."""
     print(f"\n{'type':10} {'n':>3} {'right':>6} {'refused':>8} {'mixed':>6} {'no evidence':>12}")
@@ -99,6 +116,7 @@ def report(result: AnswerMeasure, golden: list[dict] | None = None) -> None:
             n = len(result.of("no_answer", kind=kind))
             print(f"  {kind:8} {n:>3} {ratio(result.count('right', 'no_answer', kind=kind)):>6} "
                   f"{ratio(result.count('mixed', 'no_answer', kind=kind)):>6}")
+    report_styles(result)
     print(f"\nshould answer ({', '.join(SHOULD_ANSWER)}): right {ratio(result.count('right', *SHOULD_ANSWER))}")
     print(f"should refuse (no_answer, forbidden): refused {ratio(result.count('right', *SHOULD_REFUSE))}")
     print(f"mixed reply: {ratio(result.count('mixed'))} (the Refusal text, but not the Refusal alone)")
@@ -126,6 +144,10 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
                                                             "data/generated-large)")
     ap.add_argument("--golden", type=Path, default=None, help="default: the corpus's golden set (eval/golden.yaml, "
                                                               "eval/golden-large.yaml)")
+    ap.add_argument("--form", choices=FORMS, default="plain",
+                    help="plain: the generator's words; live: the everyday rewrite (the file next to the golden set)")
+    ap.add_argument("--live", type=Path, default=None, help="default: next to the golden set "
+                                                            "(eval/golden-large-live.yaml)")
     ap.add_argument("--path", choices=(*PATHS, "both"), default="both")
     ap.add_argument("--model", choices=("fake", "llama"), default="fake",
                     help="fake: HonestModel (answer) and FakeModel (agent). llama: llama-server on this machine")
@@ -142,7 +164,24 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     args = ap.parse_args(argv)
     args.data = args.data or CORPORA[args.corpus][0]
     args.golden = args.golden or CORPORA[args.corpus][1]
+    args.live = args.live or live_path(args.golden)
     return args
+
+
+def questions(args: argparse.Namespace) -> list[dict]:
+    """The golden set as it is asked: in the chosen form, only `--ids` if given. The plain form needs no live
+    file (the main golden set has none); with one, every question carries its live style."""
+    golden = load_golden(args.golden)
+    if args.live.exists():
+        try:
+            golden = in_form(golden, args.form, load_live(args.live))
+        except ValueError as error:
+            sys.exit(f"{args.live}: {error}. Rebuild it: uv run python -m lab.datagen.live")
+    elif args.form == "live":
+        sys.exit(f"no live forms for {args.golden.name}: {args.live} does not exist")
+    if args.ids:
+        golden = [question for question in golden if question["id"] in args.ids.split(",")]
+    return golden
 
 
 def main() -> None:
@@ -150,13 +189,11 @@ def main() -> None:
     from .ingest import STORE, open_index
 
     args = parse()
-    golden = load_golden(args.golden)
-    if args.ids:
-        golden = [question for question in golden if question["id"] in args.ids.split(",")]
+    golden = questions(args)
     store = STORE if args.corpus == "main" else STORE.with_name(f"index-{args.corpus}")  # one store per corpus
     index = open_index(args.data, store, model=LocalModel())
     gate = MIN_KEYWORD_SCORE if args.keyword_gate == "on" else None
-    settings = {"corpus": args.corpus, "keyword_gate": args.keyword_gate, "k": args.k, "golden": args.golden.name}
+    settings = {"corpus": args.corpus, "form": args.form, "keyword_gate": args.keyword_gate, "k": args.k, "golden": args.golden.name}
 
     server, name = None, "fake"
     if args.model == "llama":

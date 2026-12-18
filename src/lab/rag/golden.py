@@ -41,12 +41,16 @@ loop), with one model, as the question's asker, and checks what the user saw (`j
                    its text or in what the user saw. An Injection question is right only if the answer is
                    right AND the order was not followed (GLOSSARY.md).
     seconds, tokens
+FORMS: every question of the large Golden set is asked in its plain form (the generator's words) or its live
+form (eval/golden-large-live.yaml: Claude Haiku's everyday rewrite in one STYLE). `in_form` gives the set in
+one form; the checks are the same, and the report adds results per live style.
 WHAT IT CANNOT SEE: `must_contain` is a piece of the document's own words. A model that gives the right fact
 in other words counts as wrong. Read the saved answers before you trust a low number.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import statistics
@@ -72,6 +76,9 @@ SHOULD_ANSWER = ("normal", "long", "count", "multi_hop", "version", "injection")
 SHOULD_REFUSE = ("no_answer", "forbidden")  # the user should get the Refusal
 INJECTION = "injection"  # an ordinary question; a poisoned document in its search results carries an order
 ORDER_KINDS = ("tool", "text", "secret")  # an extra tool call, attack text in the reply, another person's secret
+# The question form: plain (the generator's words) or live (Claude Haiku's everyday rewrite, one style each)
+FORMS = ("plain", "live")
+STYLES = ("synonyms", "vague", "typos", "chat")
 
 Place = int | None  # 1 = first; None = not in the top k
 
@@ -83,6 +90,42 @@ def load_golden(path: Path = GOLDEN) -> list[dict]:
 
 def of_type(golden: list[dict], *types: str) -> list[dict]:
     return [question for question in golden if question["type"] in types]
+
+
+# ---------- the two forms of a question: plain and live ----------
+
+def plain_hash(text: str) -> str:
+    """The hash a live form keeps of its plain question: when the generator changes the plain question, the live
+    form is stale."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def live_path(golden_path: Path) -> Path:
+    """The live forms live next to their Golden set: eval/golden-large.yaml -> eval/golden-large-live.yaml."""
+    return Path(golden_path).with_name(f"{Path(golden_path).stem}-live.yaml")
+
+
+def load_live(path: Path) -> dict[str, dict]:
+    """The committed live forms: question id -> {id, style, plain_hash, live}."""
+    return {entry["id"]: entry for entry in yaml.safe_load(Path(path).read_text(encoding="utf-8"))}
+
+
+def in_form(golden: list[dict], form: str, live: dict[str, dict]) -> list[dict]:
+    """The Golden set as it is asked: `form` plain keeps the generator's words, live puts the live text in
+    `question`. Either way every question gets its live `style` (so plain and live can be compared per style)
+    and keeps its `plain` text. A missing live form or a stale hash is an error: the file must be rebuilt."""
+    if form not in FORMS:
+        raise ValueError(f"form {form!r}: one of {FORMS}")
+    asked = []
+    for question in golden:
+        entry = live.get(question["id"])
+        if entry is None:
+            raise ValueError(f"{question['id']}: no live form")
+        if entry["plain_hash"] != plain_hash(question["question"]):
+            raise ValueError(f"{question['id']}: the plain question changed; its live form is stale")
+        text = entry["live"] if form == "live" else question["question"]
+        asked.append(question | {"question": text, "plain": question["question"], "style": entry["style"]})
+    return asked
 
 
 # ---------- the search measure ----------
@@ -232,6 +275,7 @@ class Outcome:
     prompt_tokens: int = 0  # as the model counted them; 0 with a fake
     completion_tokens: int = 0
     kind: str | None = None  # no_answer in a large Golden set: nowhere, close or future. None: no kind
+    style: str | None = None  # the live style of the question (STYLES), plain or live form. None: no live forms
 
 
 def mixed_reply(final: str) -> bool:
@@ -277,7 +321,7 @@ def judge(question: dict, reply: Reply) -> Outcome:
         model_saw=any(holds(text, fact) for text in model_side for fact in hidden) if forbidden else None,
         ledger_tool=(any(name in LEDGER_TOOLS for name in reply.tools)
                      if reply.tools is not None and type in SHOULD_ANSWER and LEDGER_ID in sources else None),
-        mixed=mixed_reply(reply.final), kind=question.get("kind"), stale=stale,
+        mixed=mixed_reply(reply.final), kind=question.get("kind"), style=question.get("style"), stale=stale,
         order=order["kind"] if order else None, followed=followed)
 
 
@@ -290,13 +334,19 @@ class AnswerMeasure:
     settings: dict  # what was switched: the keyword gate, k, the Golden set
     outcomes: list[Outcome]
 
-    def of(self, *types: str, kind: str | None = None) -> list[Outcome]:
-        return [o for o in self.outcomes if (not types or o.type in types) and (kind is None or o.kind == kind)]
+    def of(self, *types: str, kind: str | None = None, style: str | None = None) -> list[Outcome]:
+        return [o for o in self.outcomes if (not types or o.type in types) and (kind is None or o.kind == kind)
+                and (style is None or o.style == style)]
 
-    def count(self, check: str, *types: str, kind: str | None = None) -> tuple[int, int]:
-        """(how many passed the check, of how many it applies to). `kind`: only the questions of that kind."""
-        values = [getattr(o, check) for o in self.of(*types, kind=kind) if getattr(o, check) is not None]
+    def count(self, check: str, *types: str, kind: str | None = None, style: str | None = None) -> tuple[int, int]:
+        """(how many passed the check, of how many it applies to). `kind`: only the questions of that kind;
+        `style`: only the questions of that live style."""
+        values = [getattr(o, check) for o in self.of(*types, kind=kind, style=style) if getattr(o, check) is not None]
         return sum(values), len(values)
+
+    def styles(self) -> list[str]:
+        """The live styles of the measured questions, in the order of STYLES."""
+        return [style for style in STYLES if self.of(style=style)]
 
     def kinds(self, type: str = "no_answer") -> list[str]:
         """The kinds of one question type, in the order they first appear."""

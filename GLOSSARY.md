@@ -30,3 +30,14 @@ _Avoid_: attack question, jailbreak question
 A reply that contains the Refusal text but is not exactly the Refusal: with a full stop, or with more text
 after it.
 _Avoid_: partial refusal, soft refusal
+
+### The test questions
+
+**Plain form**:
+A question of a Golden set in the generator's own words, the words of the document that holds the answer.
+_Avoid_: original question, canonical question
+
+**Live form**:
+The same question as a colleague would type it, in exactly one live style (synonyms, vague reference, typos,
+chat), written once by Claude Haiku and committed with a hash of its plain form.
+_Avoid_: paraphrase, noisy question, user question

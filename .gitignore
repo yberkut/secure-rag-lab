@@ -18,3 +18,6 @@ CLAUDE.md
 
 # Local issue tracker (mattpocock skills): never public
 .scratch/
+
+# Live forms: the review sheet for the Operator (lab.datagen.live review)
+eval/*-live-review.md
