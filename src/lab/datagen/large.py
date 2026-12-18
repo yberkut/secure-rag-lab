@@ -438,11 +438,12 @@ def generate(out: Path = OUT, golden_path: Path | None = GOLDEN, seed: int = SEE
         shutil.rmtree(out)
     out.mkdir(parents=True)
     write_corpus(docs, out)
-    (out / "companies.json").write_text(json.dumps(companies_record(core), indent=2), encoding="utf-8")
+    (out / "companies.json").write_text(json.dumps(companies_record(core), indent=2), encoding="utf-8",
+                                       newline="\n")
     for _, part in parts:
         for rel, text in part.files.items():
             (out / rel).parent.mkdir(parents=True, exist_ok=True)
-            (out / rel).write_text(text, encoding="utf-8")
+            (out / rel).write_text(text, encoding="utf-8", newline="\n")
 
     if golden_path:
         golden_path.parent.mkdir(parents=True, exist_ok=True)

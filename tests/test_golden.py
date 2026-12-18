@@ -72,11 +72,29 @@ MAIN_SLICE_SHA256 = {
 }
 
 
+# One hash over EVERY file of the main corpus, all bytes (docx, pptx, xlsx, pdf too): sha256 of the sorted lines
+# "<path> <sha256 of the file>". The renderers stamp each file with its document's date, not the time of
+# writing, and write "\n" line ends, so the bytes are the same on every run and every machine.
+MAIN_CORPUS_SHA256 = "6c6458e08065707e32ea5b6079dd38c1215b6db34e13b74bebacc7c8e04c68f7"
+
+
+def corpus_digest(out: Path, skip: tuple[str, ...] = ()) -> str:
+    files = sorted(p for p in out.rglob("*") if p.is_file() and p.name not in skip)
+    lines = [f"{p.relative_to(out).as_posix()} {hashlib.sha256(p.read_bytes()).hexdigest()}" for p in files]
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
+
+
 def test_main_slice_is_byte_for_byte_today(data):
     for file, digest in MAIN_SLICE_SHA256.items():
         text = (data["out"] / file).read_text(encoding="utf-8")
         assert hashlib.sha256(text.encode("utf-8")).hexdigest() == digest, file
     assert len(data["deals"]) == 44
+
+
+def test_every_file_of_the_main_corpus_is_byte_for_byte_today(data):
+    files = [p for p in data["out"].rglob("*") if p.is_file() and p.name != "golden.yaml"]
+    assert len(files) == len(data["docs"]) + 3  # every document, manifest.jsonl, people.json, deals.json
+    assert corpus_digest(data["out"], skip=("golden.yaml",)) == MAIN_CORPUS_SHA256
 
 
 def test_golden_shape(data):

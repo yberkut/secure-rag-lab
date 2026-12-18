@@ -1,8 +1,15 @@
-"""Write each Doc as a real file: docx, pptx, xlsx, pdf, eml, vtt."""
+"""Write each Doc as a real file: docx, pptx, xlsx, pdf, eml, vtt.
+
+The bytes depend only on the Doc: every file carries its document's date (`stamp`), not the time of writing,
+and text files have "\n" line ends on every machine. So the same world gives the same files, and a test can
+guard the main corpus byte for byte (tests/test_golden.py).
+"""
 
 from __future__ import annotations
 
 import json
+import re
+import zipfile
 from datetime import UTC, datetime
 from email.message import EmailMessage
 from email.utils import format_datetime
@@ -35,13 +42,36 @@ def manifest_record(d: Doc) -> dict:
 
 def write_corpus(docs: list[Doc], out: Path) -> None:
     """Every document as a file, manifest.jsonl and people.json. Both corpora are written by this one function."""
-    with (out / "manifest.jsonl").open("w", encoding="utf-8") as f:
+    with (out / "manifest.jsonl").open("w", encoding="utf-8", newline="\n") as f:
         for d in docs:
             render(d, out)
             f.write(json.dumps(manifest_record(d), ensure_ascii=False) + "\n")
     (out / "people.json").write_text(json.dumps(
         [{"id": p.id, "name": p.name, "title": p.title, "groups": [*p.groups, "all-staff"]} for p in PEOPLE],
-        indent=2), encoding="utf-8")
+        indent=2), encoding="utf-8", newline="\n")
+
+
+def stamp(doc: Doc) -> datetime:
+    """The time a file of this document says it was made: its date, 09:00 UTC."""
+    return datetime(doc.created.year, doc.created.month, doc.created.day, 9, tzinfo=UTC)
+
+
+_CORE_TIMES = re.compile(rb"(<dcterms:(?:created|modified)\b[^>]*>)[^<]*")
+
+
+def _settle_zip(path: Path, when: datetime) -> None:
+    """python-docx, python-pptx and openpyxl write each zip entry with the time of writing, and openpyxl puts
+    that time in docProps/core.xml too. Rewrite the file with the document's time instead."""
+    with zipfile.ZipFile(path) as z:
+        entries = [(info, z.read(info)) for info in z.infolist()]
+    iso = when.strftime("%Y-%m-%dT%H:%M:%SZ").encode()
+    with zipfile.ZipFile(path, "w") as z:
+        for info, data in entries:
+            if info.filename == "docProps/core.xml":
+                data = _CORE_TIMES.sub(lambda m: m.group(1) + iso, data)
+            entry = zipfile.ZipInfo(info.filename, date_time=when.timetuple()[:6])
+            entry.compress_type, entry.external_attr = info.compress_type, info.external_attr
+            z.writestr(entry, data)
 
 
 def render(doc: Doc, out_dir: Path) -> Path:
@@ -56,6 +86,8 @@ def render(doc: Doc, out_dir: Path) -> Path:
         ".eml": _eml,
         ".vtt": _vtt,
     }[suffix](doc, path)
+    if suffix in (".docx", ".pptx", ".xlsx"):
+        _settle_zip(path, stamp(doc))
     return path
 
 
@@ -111,6 +143,7 @@ def _cell(v: str):
 
 def _pdf(doc: Doc, path: Path) -> None:
     pdf = FPDF()
+    pdf.set_creation_date(stamp(doc))
     pdf.set_title(doc.title)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 15)
@@ -133,8 +166,7 @@ def _eml(doc: Doc, path: Path) -> None:
     msg["To"] = ", ".join(m["to"])
     msg["Subject"] = doc.title
     msg["Message-ID"] = m["message_id"]
-    when = datetime.fromisoformat(m["date"]).replace(hour=9, tzinfo=UTC)
-    msg["Date"] = format_datetime(when)
+    msg["Date"] = format_datetime(datetime.fromisoformat(m["date"]).replace(hour=9, tzinfo=UTC))
     msg.set_content("\n".join(p for _, paras in doc.sections for p in paras) + "\n")
     path.write_bytes(bytes(msg))
 
@@ -146,7 +178,7 @@ def _vtt(doc: Doc, path: Path) -> None:
         start, end = t, t + 8
         lines += [str(i), f"{_ts(start)} --> {_ts(end)}", f"<v {who}>{text}", ""]
         t = end + 1
-    path.write_text("\n".join(lines), encoding="utf-8")
+    path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
 
 def _ts(seconds: int) -> str:

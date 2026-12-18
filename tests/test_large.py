@@ -66,13 +66,16 @@ def test_committed_golden_matches_generator(large):
 
 
 def test_the_large_corpus_holds_the_main_slice(large):
-    """Every main document is in the large corpus, the same to the last character, at the same path."""
+    """Every main document is in the large corpus, the same to the last character, at the same path, and its
+    file is the same to the last byte (docx, pptx, xlsx and pdf too)."""
     docs, main = large["docs"], large["main"]
     for doc_id, doc in main.items():
         if doc_id == "deal-ledger":  # the large corpus has the world ledger; the main one is its subset
             continue
         assert docs[doc_id] == doc, doc_id
-        assert (large["out"] / doc["path"]).stat().st_size > 0
+        path = doc["path"]
+        assert (large["out"] / path).read_bytes() == (large["main_out"] / path).read_bytes(), path
+    assert (large["out"] / "people.json").read_bytes() == (large["main_out"] / "people.json").read_bytes()
     own_paths = {d["path"] for d in large["own"].values()}
     assert not own_paths & {d["path"] for d in main.values()}
     assert json.loads((large["main_out"] / "people.json").read_text(encoding="utf-8")) == list(large["people"].values())
@@ -428,3 +431,18 @@ def test_the_answer_measure_takes_the_corpus():
     large = parse(["--corpus", "large"])
     assert (large.data, large.golden) == (DATA_LARGE, GOLDEN_LARGE)
     assert parse(["--corpus", "large", "--golden", "x.yaml"]).golden == Path("x.yaml")
+
+
+def test_forbidden_questions_are_asked_by_people_with_fewer_rights_than_a_reader_of_the_source(large):
+    """Forbidden means "not for YOU", not "for nobody": for every source of a forbidden question someone holds
+    the right to read it (a group or a name on its rights) that the asker does not hold. A fact nobody may read
+    would test nothing about rights."""
+    docs, people = large["docs"], large["people"]
+    for q in [q for q in large["golden"] if q["type"] == "forbidden"]:
+        asker = people[q["asker"]]
+        for source in q["sources"]:
+            doc = docs[source]
+            readers = [p for p in people.values() if can_see(p, doc)]
+            assert readers and asker not in readers, (q["id"], source)
+            rights = set(doc["acl"]["groups"]) | set(doc["acl"]["users"])
+            assert not rights & {asker["id"], *asker["groups"]}, (q["id"], source)

@@ -38,7 +38,7 @@ def generate(out: Path, golden_path: Path | None, seed: int = SEED) -> dict:
         shutil.rmtree(out)
     out.mkdir(parents=True)
     write_corpus(docs, out)
-    (out / "deals.json").write_text(deals_json(world), encoding="utf-8")
+    (out / "deals.json").write_text(deals_json(world), encoding="utf-8", newline="\n")
     golden = build_golden(world, docs)
     if golden_path:
         golden_path.parent.mkdir(parents=True, exist_ok=True)
