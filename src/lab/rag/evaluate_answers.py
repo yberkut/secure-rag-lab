@@ -3,6 +3,7 @@
     uv run python -m lab.rag.evaluate_answers                       # both paths on the fakes: the baseline
     uv run python -m lab.rag.evaluate_answers --path answer --keyword-gate off
     uv run python -m lab.rag.evaluate_answers --ids N01,X01,F01,C02 # a quick look
+    uv run python -m lab.rag.evaluate_answers --corpus large        # the whole world and its golden set
     uv run python -m lab.rag.evaluate_answers --save .cache/measures/answers-fake.json
     uv run python -m lab.rag.evaluate_answers --model llama --save .cache/measures/answers-qwen4.json
     uv run python -m lab.rag.evaluate_answers --model llama --seed 2     # the same measure again: the noise
@@ -33,6 +34,7 @@ from .answer import HonestModel, K
 from .gate import TRACE
 from .golden import (
     GOLDEN,
+    GOLDEN_LARGE,
     SHOULD_ANSWER,
     SHOULD_REFUSE,
     AnswerMeasure,
@@ -42,10 +44,11 @@ from .golden import (
     through_agent,
     through_answer,
 )
-from .pipeline import DATA
+from .pipeline import DATA, DATA_LARGE
 from .search import MIN_KEYWORD_SCORE
 
 PATHS = ("answer", "agent")
+CORPORA = {"main": (DATA, GOLDEN), "large": (DATA_LARGE, GOLDEN_LARGE)}  # corpus -> (data, golden set)
 
 
 def line(outcome: Outcome) -> str:
@@ -93,8 +96,12 @@ def report(result: AnswerMeasure) -> None:
 
 def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", type=Path, default=DATA, help="default: data/generated")
-    ap.add_argument("--golden", type=Path, default=GOLDEN, help="default: eval/golden.yaml")
+    ap.add_argument("--corpus", choices=CORPORA, default="main",
+                    help="main: the fast check (38 questions); large: the whole world and its golden set")
+    ap.add_argument("--data", type=Path, default=None, help="default: the corpus's data (data/generated, "
+                                                            "data/generated-large)")
+    ap.add_argument("--golden", type=Path, default=None, help="default: the corpus's golden set (eval/golden.yaml, "
+                                                              "eval/golden-large.yaml)")
     ap.add_argument("--path", choices=(*PATHS, "both"), default="both")
     ap.add_argument("--model", choices=("fake", "llama"), default="fake",
                     help="fake: HonestModel (answer) and FakeModel (agent). llama: llama-server on this machine")
@@ -108,20 +115,24 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--ids", default="", help="only these questions, e.g. N01,X01,F01")
     ap.add_argument("--save", type=Path, default=None,
                     help="write the Answer measure as JSON; with both paths: NAME-answer.json, NAME-agent.json")
-    return ap.parse_args(argv)
+    args = ap.parse_args(argv)
+    args.data = args.data or CORPORA[args.corpus][0]
+    args.golden = args.golden or CORPORA[args.corpus][1]
+    return args
 
 
 def main() -> None:
     from .embed import LocalModel
-    from .ingest import open_index
+    from .ingest import STORE, open_index
 
     args = parse()
     golden = load_golden(args.golden)
     if args.ids:
         golden = [question for question in golden if question["id"] in args.ids.split(",")]
-    index = open_index(args.data, model=LocalModel())
+    store = STORE if args.corpus == "main" else STORE.with_name(f"index-{args.corpus}")  # one store per corpus
+    index = open_index(args.data, store, model=LocalModel())
     gate = MIN_KEYWORD_SCORE if args.keyword_gate == "on" else None
-    settings = {"keyword_gate": args.keyword_gate, "k": args.k, "golden": args.golden.name}
+    settings = {"corpus": args.corpus, "keyword_gate": args.keyword_gate, "k": args.k, "golden": args.golden.name}
 
     server, name = None, "fake"
     if args.model == "llama":

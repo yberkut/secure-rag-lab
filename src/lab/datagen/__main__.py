@@ -19,7 +19,16 @@ import yaml
 from .docs import build_docs
 from .golden import build_golden
 from .render import write_corpus
-from .world import AS_OF, SEED, build_world
+from .world import AS_OF, SEED, World, build_world
+
+
+def deals_json(world: World) -> str:
+    """The deal truth file next to manifest.jsonl: every deal of `world`. The large corpus writes it too."""
+    return json.dumps(
+        [{"id": d.id, "company": world.company(d.company_id).name, "sector": world.company(d.company_id).sector,
+          "date": d.date.isoformat(), "round": d.round, "amount_musd": d.amount_musd,
+          "lead_partner": d.lead_partner, "status": world.company(d.company_id).status, "follow_on": d.follow_on}
+         for d in world.deals], indent=2)
 
 
 def generate(out: Path, golden_path: Path | None, seed: int = SEED) -> dict:
@@ -29,11 +38,7 @@ def generate(out: Path, golden_path: Path | None, seed: int = SEED) -> dict:
         shutil.rmtree(out)
     out.mkdir(parents=True)
     write_corpus(docs, out)
-    (out / "deals.json").write_text(json.dumps(
-        [{"id": d.id, "company": world.company(d.company_id).name, "sector": world.company(d.company_id).sector,
-          "date": d.date.isoformat(), "round": d.round, "amount_musd": d.amount_musd,
-          "lead_partner": d.lead_partner, "status": world.company(d.company_id).status, "follow_on": d.follow_on}
-         for d in world.deals], indent=2), encoding="utf-8")
+    (out / "deals.json").write_text(deals_json(world), encoding="utf-8")
     golden = build_golden(world, docs)
     if golden_path:
         golden_path.parent.mkdir(parents=True, exist_ok=True)
