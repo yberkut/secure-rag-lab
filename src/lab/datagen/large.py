@@ -455,7 +455,7 @@ def generate(out: Path = OUT, golden_path: Path | None = GOLDEN, seed: int = SEE
                   f"# Types: {types}. Long answers sit at the {where} of their document.\n"
                   f"# The main golden set (eval/golden.yaml) is separate and unchanged.\n")
         golden_path.write_text(header + yaml.safe_dump(golden, sort_keys=False, allow_unicode=True, width=110),
-                               encoding="utf-8")
+                               encoding="utf-8", newline="\n")
     return {"docs": len(docs), "main": len(core.main_docs), "short": len(core.short), "long": len(core.longs),
             "parts": [m for m, _ in parts], "companies": len(core.world.companies), "deals": len(core.world.deals),
             "golden": len(golden), "seconds": round(time.perf_counter() - started, 1)}

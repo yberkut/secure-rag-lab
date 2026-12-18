@@ -49,7 +49,7 @@ def generate(out: Path, golden_path: Path | None, seed: int = SEED) -> dict:
             f"# Types: {types}.\n"
         )
         golden_path.write_text(header + yaml.safe_dump(golden, sort_keys=False, allow_unicode=True, width=110),
-                               encoding="utf-8")
+                               encoding="utf-8", newline="\n")
     return {"docs": len(docs), "deals": len(world.deals), "companies": len(world.companies), "golden": len(golden)}
 
 

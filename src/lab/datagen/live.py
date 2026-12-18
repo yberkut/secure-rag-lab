@@ -112,7 +112,7 @@ def write_live(live: list[dict], path: Path = LIVE) -> None:
               "# eval/golden-large-live-instruction.md and imported by `uv run python -m lab.datagen.live import`.\n"
               "# Do not edit by hand. The lab never calls Haiku: a stale hash fails tests/test_live.py.\n")
     Path(path).write_text(header + yaml.safe_dump(live, sort_keys=False, allow_unicode=True, width=110),
-                          encoding="utf-8")
+                          encoding="utf-8", newline="\n")
 
 
 def review_ids(golden: list[dict], seed: int = 1, share: float = 0.1) -> list[str]:
