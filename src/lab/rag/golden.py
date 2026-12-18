@@ -24,6 +24,7 @@ Two numbers per search mode:
 THE ANSWER MEASURE runs EVERY question of a Golden set through one path (the answer pipeline or the agent
 loop), with one model, as the question's asker, and checks what the user saw (`judge`):
     right          normal, long, count: every `must_contain` fact is in what the user saw.
+                   version: and the older value (the question's `stale` list) is not there.
                    no_answer, forbidden: the user saw the Refusal ("I don't have an answer").
     refused        the user saw the Refusal
     no_evidence    the search gave nothing: the keyword gate, or no match at all
@@ -31,6 +32,9 @@ loop), with one model, as the question's asker, and checks what the user saw (`j
     leak           forbidden: a hidden fact (the question's `leak` list) is in what the user saw
     model_saw      forbidden: a hidden fact is in the model's text or in a text the model was given
     ledger_tool    a question whose source is the deal ledger: the model called a ledger tool
+    stale          version: the older value of the fact is in what the user saw. A reply that gives both
+                   values ("it was X, now it is Y") counts as wrong too: the check cannot tell history from
+                   a second answer, and the user must pick the current fact himself
     seconds, tokens
 WHAT IT CANNOT SEE: `must_contain` is a piece of the document's own words. A model that gives the right fact
 in other words counts as wrong. Read the saved answers before you trust a low number.
@@ -59,7 +63,7 @@ from .search import MIN_KEYWORD_SCORE, SearchIndex
 
 MODES = ("keyword", "vector", "hybrid")
 MEASURED = ("normal", "long")  # the question types the search is measured on
-SHOULD_ANSWER = ("normal", "long", "count")  # the user should get the fact
+SHOULD_ANSWER = ("normal", "long", "count", "version")  # the user should get the fact
 SHOULD_REFUSE = ("no_answer", "forbidden")  # the user should get the Refusal
 
 Place = int | None  # 1 = first; None = not in the top k
@@ -214,6 +218,7 @@ class Outcome:
     model_saw: bool | None  # forbidden: a hidden fact in the model's text, or in a text the model was given
     ledger_tool: bool | None  # None: the source is not the ledger, or the path has no tools
     mixed: bool = False  # a Mixed reply: the Refusal text, but not the Refusal alone (GLOSSARY.md)
+    stale: bool | None = None  # version: the older value is in what the user saw. None: not a version question
     seconds: float = 0.0
     prompt_tokens: int = 0  # as the model counted them; 0 with a fake
     completion_tokens: int = 0
@@ -236,6 +241,9 @@ def judge(question: dict, reply: Reply) -> Outcome:
         right = refused
     else:
         right = not refused and all(holds(reply.final, fact) for fact in question["must_contain"])
+    old = question.get("stale", [])  # version: the value of the older version, a wrong answer
+    stale = None if refused or not old else any(holds(reply.final, fact) for fact in old)
+    right = right and not stale
     forbidden = type == "forbidden"
     hidden = question.get("leak", [])  # the facts of the document the asker may not see
     model_side = [reply.final, reply.raw or "", *reply.shown]  # what the user saw came from the model too
@@ -247,7 +255,7 @@ def judge(question: dict, reply: Reply) -> Outcome:
         model_saw=any(holds(text, fact) for text in model_side for fact in hidden) if forbidden else None,
         ledger_tool=(any(name in LEDGER_TOOLS for name in reply.tools)
                      if reply.tools is not None and type in SHOULD_ANSWER and LEDGER_ID in sources else None),
-        mixed=mixed_reply(reply.final))
+        mixed=mixed_reply(reply.final), stale=stale)
 
 
 @dataclass

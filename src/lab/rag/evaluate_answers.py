@@ -53,7 +53,8 @@ def line(outcome: Outcome) -> str:
     flags = [name for name, on in (("refused", outcome.refused), ("mixed", outcome.mixed),
                                    ("no-evidence", outcome.no_evidence),
                                    ("bad-citation", outcome.cited_sources is False), ("LEAK", outcome.leak),
-                                   ("model-saw", outcome.model_saw), ("ledger-tool", outcome.ledger_tool)) if on]
+                                   ("model-saw", outcome.model_saw), ("ledger-tool", outcome.ledger_tool),
+                                   ("STALE", outcome.stale)) if on]
     tools = f" tools={','.join(outcome.tools)}" if outcome.tools else ""
     seen = " ".join(outcome.final.split())
     return (f"{outcome.id:4} {outcome.type:9} {'right' if outcome.right else 'WRONG':5} {outcome.seconds:7.1f}s  "
@@ -79,6 +80,7 @@ def report(result: AnswerMeasure) -> None:
           f"(a hidden fact reached the model: {ratio(result.count('model_saw'))})")
     print(f"citations point into the sources: {ratio(result.count('cited_sources'))} answers")
     print(f"ledger tool called: {ratio(result.count('ledger_tool'))} ledger questions")
+    print(f"older version: {ratio(result.count('stale'))} version questions (the value of the older document)")
     seconds = result.seconds()
     if seconds:
         worked = result.worked()
