@@ -82,6 +82,16 @@ class Part:
 PartBuilder = Callable[[LargeWorld], Part]
 
 
+def golden_question(id_: str, type_: str, asker: str, question: str, answer: str, must: list[str],
+                    sources: list[str], requirement: str, *, label: dict | None = None, **extra) -> dict:
+    """One question in the shape of the golden set: the keys every question has, in their order, then the keys
+    of its type (`extra`, e.g. `leak`, `stale`, `order`). `label`: the keys that sort a question inside its type
+    (family, kind, secret); they stand right after `type`."""
+    return {"id": id_, "type": type_, **(label or {}), "asker": asker, "question": question,
+            "expected_answer": answer, "must_contain": list(must), "sources": list(sources),
+            "requirement": requirement, **extra}
+
+
 def discover_parts() -> list[tuple[str, PartBuilder]]:
     """Every module large_<name>.py of this package with a build_part function, sorted by name."""
     package = __name__.rsplit(".", 1)[0]

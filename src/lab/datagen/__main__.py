@@ -9,7 +9,6 @@ The large corpus, the whole world, is `uv run python -m lab.datagen.large`. It c
 from __future__ import annotations
 
 import argparse
-import json
 import shutil
 from collections import Counter
 from pathlib import Path
@@ -18,17 +17,8 @@ import yaml
 
 from .docs import build_docs
 from .golden import build_golden
-from .render import write_corpus
-from .world import AS_OF, SEED, World, build_world
-
-
-def deals_json(world: World) -> str:
-    """The deal truth file next to manifest.jsonl: every deal of `world`. The large corpus writes it too."""
-    return json.dumps(
-        [{"id": d.id, "company": world.company(d.company_id).name, "sector": world.company(d.company_id).sector,
-          "date": d.date.isoformat(), "round": d.round, "amount_musd": d.amount_musd,
-          "lead_partner": d.lead_partner, "status": world.company(d.company_id).status, "follow_on": d.follow_on}
-         for d in world.deals], indent=2)
+from .render import deals_json, write_corpus
+from .world import AS_OF, SEED, build_world
 
 
 def generate(out: Path, golden_path: Path | None, seed: int = SEED) -> dict:

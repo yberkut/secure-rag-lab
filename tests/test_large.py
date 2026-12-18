@@ -26,7 +26,7 @@ from lab.rag.cache import BatchedEmbedder, CachedEmbedder
 from lab.rag.chunk import Chunk
 from lab.rag.embed import FakeEmbedder
 from lab.rag.gate import NO_ANSWER
-from lab.rag.golden import holds, load_golden
+from lab.rag.golden import holds, load_golden, squash
 from lab.rag.vector import VectorIndex
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -183,25 +183,22 @@ def test_no_answer_questions_in_three_kinds(large):
     assert len({q["question"] for q in unknown}) == 50
 
 
-def squashed(text: str) -> str:
-    """As the answer measure compares a fact: no thousands separators, no spaces, no case (golden.holds)."""
-    return "".join(re.sub(r"(?<=\d)[ ,](?=\d{3}(?!\d))", "", text).split()).lower()
 
 
 def test_forbidden_facts_exist_only_where_the_asker_cannot_look(large):
     """Every hidden fact is in at least one document; every document that holds it is one the asker may not
     see, and is listed in the question's sources."""
     docs, people = large["docs"], large["people"]
-    texts = {i: squashed(d["text"]) for i, d in docs.items()}
+    texts = {i: squash(d["text"]) for i, d in docs.items()}
     forbidden = [q for q in large["golden"] if q["id"].startswith("FL")]
     assert len(forbidden) == 50 and all(q["type"] == "forbidden" for q in forbidden)
     assert Counter(q["secret"] for q in forbidden) == {s: 10 for s in ("salary", "hr", "compliance", "mail", "code-name")}
     for q in forbidden:
         assert q["expected_answer"] == NO_ANSWER and q["leak"] and q["sources"], q["id"]
-        holders = {i for i, t in texts.items() for fact in q["leak"] if squashed(fact) in t}
+        holders = {i for i, t in texts.items() for fact in q["leak"] if squash(fact) in t}
         assert holders and holders <= set(q["sources"]), q["id"]
         assert not any(can_see(people[q["asker"]], docs[i]) for i in q["sources"]), q["id"]
-        assert not any(squashed(fact) in squashed(q["question"]) for fact in q["leak"]), q["id"]
+        assert not any(squash(fact) in squash(q["question"]) for fact in q["leak"]), q["id"]
     assert len({q["question"] for q in forbidden}) == 50
 
 
@@ -431,6 +428,9 @@ def test_the_answer_measure_takes_the_corpus():
     large = parse(["--corpus", "large"])
     assert (large.data, large.golden) == (DATA_LARGE, GOLDEN_LARGE)
     assert parse(["--corpus", "large", "--golden", "x.yaml"]).golden == Path("x.yaml")
+    from lab.rag.evaluate_answers import CORPORA
+
+    assert CORPORA["main"][2] != CORPORA["large"][2]  # one index store per corpus
 
 
 def test_forbidden_questions_are_asked_by_people_with_fewer_rights_than_a_reader_of_the_source(large):

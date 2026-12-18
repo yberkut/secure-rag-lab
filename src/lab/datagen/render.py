@@ -22,7 +22,7 @@ from openpyxl import Workbook
 from pptx import Presentation
 
 from .docs import Doc
-from .world import PEOPLE
+from .world import PEOPLE, World
 
 
 def manifest_record(d: Doc) -> dict:
@@ -72,6 +72,15 @@ def _settle_zip(path: Path, when: datetime) -> None:
             entry = zipfile.ZipInfo(info.filename, date_time=when.timetuple()[:6])
             entry.compress_type, entry.external_attr = info.compress_type, info.external_attr
             z.writestr(entry, data)
+
+
+def deals_json(world: World) -> str:
+    """The deal truth file next to manifest.jsonl: every deal of `world`. Both corpora write it."""
+    return json.dumps(
+        [{"id": d.id, "company": world.company(d.company_id).name, "sector": world.company(d.company_id).sector,
+          "date": d.date.isoformat(), "round": d.round, "amount_musd": d.amount_musd,
+          "lead_partner": d.lead_partner, "status": world.company(d.company_id).status, "follow_on": d.follow_on}
+         for d in world.deals], indent=2)
 
 
 def render(doc: Doc, out_dir: Path) -> Path:

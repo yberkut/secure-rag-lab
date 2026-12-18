@@ -30,6 +30,7 @@ from .world import (
     Company,
     World,
     code_name,
+    slug,
 )
 
 
@@ -83,7 +84,7 @@ def usd_m(x: float) -> str:
 
 def deal_folder(c: Company) -> str:
     label = code_name(c) if c.restricted else c.name
-    return "sharepoint/deals/" + label.lower().replace(" ", "-")
+    return "sharepoint/deals/" + slug(label)
 
 
 def deal_acl(c: Company) -> list[str]:
@@ -95,7 +96,7 @@ def build_docs(world: World, seed: int) -> list[Doc]:
     docs: list[Doc] = []
     docs += _memos(world, rng)
     docs += _board_decks(world, rng)
-    docs += _ledger(world)
+    docs += deal_ledger(world)
     docs += _lp_reports(world, rng)
     docs += _hr()
     docs += _policies()
@@ -201,7 +202,8 @@ def _board_decks(world: World, rng: random.Random) -> list[Doc]:
     return out
 
 
-def _ledger(world: World) -> list[Doc]:
+def deal_ledger(world: World) -> list[Doc]:
+    """The deal ledger of `world`: one row per deal. The large corpus puts the world's in place of the main one."""
     header = ["Deal ID", "Company", "Sector", "Date", "Round", "Amount USD m", "Lead partner", "Status", "Follow-on"]
     rows = []
     for d in world.deals:
@@ -387,10 +389,9 @@ def _research(rng: random.Random) -> list[Doc]:
         stance = rng.choice(STANCES)
         theses = rng.sample(SECTORS[sector]["theses"], 2)
         risk = rng.choice(SECTORS[sector]["risks"])
-        slug = sector.replace(" ", "-")
         doc = Doc(
-            id=f"research-{slug}-{year}",
-            path=f"sharepoint/research/{slug}-outlook-{year}.docx",
+            id=f"research-{slug(sector)}-{year}",
+            path=f"sharepoint/research/{slug(sector)}-outlook-{year}.docx",
             source="sharepoint",
             kind="research-note",
             title=f"Sector outlook {year}: {sector}",
@@ -523,7 +524,7 @@ def _calls(world: World, rng: random.Random) -> list[Doc]:
         out.append(
             Doc(
                 id=f"call-{when.isoformat()}-{c.id}",
-                path=f"calls/{when.isoformat()}-{c.name.lower().replace(' ', '-')}.vtt",
+                path=f"calls/{when.isoformat()}-{slug(c.name)}.vtt",
                 source="calls",
                 kind="call-transcript",
                 title=f"Portfolio call with {c.name}, {fmt_date(when)}",

@@ -46,7 +46,7 @@ from .large_long import (
     side_letter,
 )
 from .long_docs import MEMOS
-from .part import LargeWorld, Part, discover_parts, rng_for
+from .part import LargeWorld, Part, discover_parts, golden_question, rng_for
 from .render import write_corpus
 from .world import (
     ANALYSTS,
@@ -66,6 +66,7 @@ from .world import (
     World,
     build_world,
     code_name,
+    slug,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -81,10 +82,6 @@ LPS = ("Nordhaven Pension Fund", "Eastmere University Endowment", "Coldridge Fam
        "Kirkby Sovereign Fund", "Marlow Health Pension", "Ostend Mutual", "Pinecrest Endowment",
        "Quarry Lane Family Office", "Stavanger Workers Fund", "Tidewell Insurance", "Westergate Foundation")
 LONG_POLICY_KINDS = tuple(k for k in POLICY_KINDS if k != "travel")  # the travel policy is the slice's
-
-
-def slug(c: Company) -> str:
-    return c.name.lower().replace(" ", "-")
 
 
 # ---------------------------------------------------------------- the world around the slice
@@ -141,10 +138,12 @@ def acl(c: Company) -> list[str]:
     return ["partners"] if c.restricted else ["partners", "analysts"]
 
 
-def mail_meta(sender: str, to: list[str], when: date, n: str) -> dict:
-    return {"from": f"{name(sender)} <{sender}@varnholt.example>",
+def mail_meta(sender: str, to: list[str], when: date, n: str, host: str = "large.varnholt.example") -> dict:
+    """The headers of a mail. `sender`: a person of the fund (an id), or a full address from outside
+    ("Name <a@b>"). `n` and `host` make the Message-ID."""
+    return {"from": sender if "<" in sender else f"{name(sender)} <{sender}@varnholt.example>",
             "to": [f"{name(u)} <{u}@varnholt.example>" for u in to],
-            "date": when.isoformat(), "message_id": f"<{n}@large.varnholt.example>"}
+            "date": when.isoformat(), "message_id": f"<{n}@{host}>"}
 
 
 # ---------------------------------------------------------------- short documents
@@ -169,7 +168,7 @@ def short_docs(world: LargeWorld) -> list[Doc]:
         risks = rng.sample(SECTORS[c.sector]["risks"], 2)
         follow = " as a follow-on investment" if d.follow_on else ""
         docs.append(Doc(
-            id=f"memo-{d.id}", path=f"sharepoint/deals/{slug(c)}/memo-{d.id}.docx", source="sharepoint",
+            id=f"memo-{d.id}", path=f"sharepoint/deals/{slug(c.name)}/memo-{d.id}.docx", source="sharepoint",
             kind="investment-memo", title=f"Investment memo: {c.name}, {d.round}",
             created=d.date - timedelta(days=7), acl_groups=acl(c),
             sections=[
@@ -204,7 +203,7 @@ def short_docs(world: LargeWorld) -> list[Doc]:
         for y, q in quarters[start:start + rng.choice((2, 3, 3))]:
             arr *= rng.uniform(0.95, 1.25)
             docs.append(Doc(
-                id=f"deck-{slug(c)}-{y}q{q}", path=f"sharepoint/deals/{slug(c)}/board-{y}q{q}.pptx",
+                id=f"deck-{slug(c.name)}-{y}q{q}", path=f"sharepoint/deals/{slug(c.name)}/board-{y}q{q}.pptx",
                 source="sharepoint", kind="board-deck", title=f"{c.name} board meeting, Q{q} {y}",
                 created=date(y, q * 3, 20), acl_groups=acl(c),
                 sections=[
@@ -231,7 +230,7 @@ def short_docs(world: LargeWorld) -> list[Doc]:
                                     "We launch the new pricing in spring.", "We keep the team flat and cut burn."))),
                 (name(analyst), "Thanks. I will send the notes today.")]
         docs.append(Doc(
-            id=f"call-{slug(c)}-{when.isoformat()}", path=f"calls/{when.isoformat()}-{slug(c)}.vtt", source="calls",
+            id=f"call-{slug(c.name)}-{when.isoformat()}", path=f"calls/{when.isoformat()}-{slug(c.name)}.vtt", source="calls",
             kind="call-transcript", title=f"CEO update call: {c.name}, {fmt_date(when)}", created=when,
             acl_users=[partner, analyst], sections=[(None, [f"{who}: {line}" for who, line in cues])],
             meta={"company": c.id, "cues": cues, "churn": churn, "analyst": analyst}))
@@ -242,8 +241,8 @@ def short_docs(world: LargeWorld) -> list[Doc]:
             for h in (1, 2):
                 stance = rng.choice(STANCES)
                 docs.append(Doc(
-                    id=f"outlook-{sector.replace(' ', '-')}-{y}h{h}",
-                    path=f"sharepoint/research/outlook-{sector.replace(' ', '-')}-{y}h{h}.docx", source="sharepoint",
+                    id=f"outlook-{slug(sector)}-{y}h{h}",
+                    path=f"sharepoint/research/outlook-{slug(sector)}-{y}h{h}.docx", source="sharepoint",
                     kind="research-note", title=f"Sector outlook H{h} {y}: {sector}", created=date(y, 6 * h - 4, 15),
                     acl_groups=["partners", "analysts"],
                     sections=[("View", [stance]),
@@ -266,7 +265,7 @@ def long_docs(world: LargeWorld) -> list[tuple[Doc, str, str]]:
         return rng.randint(2000, 6000)
 
     def terms(c: Company, **more) -> dict:
-        return {**asdict(c), "slug": slug(c), **more}
+        return {**asdict(c), "slug": slug(c.name), **more}
 
     def add(doc_id, path, kind, title, created, long: Long, family, words, groups=(), users=()):
         doc = Doc(id=doc_id, path=path, source=path.split("/")[0], kind=kind, title=title, created=created,
@@ -279,12 +278,12 @@ def long_docs(world: LargeWorld) -> list[tuple[Doc, str, str]]:
         t = terms(c, round=rng.choice(ROUNDS[1:]))
         t |= {"raise": rng.randint(6, 40), "pre": rng.randint(30, 260), "heads": rng.randint(30, 400),
               "seats": rng.randint(1, 2), "board": rng.choice((5, 7))}
-        add(f"ic-memo-{slug(c)}", f"sharepoint/committee/ic-memo-{slug(c)}.docx", "committee-memo",
+        add(f"ic-memo-{slug(c.name)}", f"sharepoint/committee/ic-memo-{slug(c.name)}.docx", "committee-memo",
             f"Investment committee memo: {c.name}, {t['round']}", date(2026, rng.randint(1, 11), 5),
             memo(rng, t, target()), "memo", f"the investment committee memo for {c.name}", acl(c))
     for c in picks[40:50]:
         for y, q in ((2025, 4), (2026, 1), (2026, 2)):
-            add(f"review-{slug(c)}-{y}q{q}", f"sharepoint/portfolio/{slug(c)}/review-{y}q{q}.docx", "portfolio-review",
+            add(f"review-{slug(c.name)}-{y}q{q}", f"sharepoint/portfolio/{slug(c.name)}/review-{y}q{q}.docx", "portfolio-review",
                 f"Quarterly portfolio review: {c.name}, Q{q} {y}", date(y, q * 3, 25),
                 review(rng, terms(c), y, q, target()), "review", f"the Q{q} {y} portfolio review of {c.name}", acl(c))
     for kind in LONG_POLICY_KINDS:
@@ -302,12 +301,11 @@ def long_docs(world: LargeWorld) -> list[tuple[Doc, str, str]]:
             f"Investment committee meeting, {fmt_date(when)}", when, long, "meeting",
             f"the investment committee meeting of {fmt_date(when)}", users=people)
     for c in picks[50:70]:
-        add(f"dd-{slug(c)}", f"sharepoint/diligence/dd-{slug(c)}.docx", "diligence-report",
+        add(f"dd-{slug(c.name)}", f"sharepoint/diligence/dd-{slug(c.name)}.docx", "diligence-report",
             f"Technical due diligence report: {c.name}", date(2026, rng.randint(1, 11), 12),
             diligence(rng, terms(c), target()), "diligence", f"the technical due diligence report on {c.name}", acl(c))
     for lp in LPS:
-        lp_slug = lp.lower().replace(" ", "-")
-        add(f"side-letter-{lp_slug}", f"sharepoint/finance/side-letters/side-letter-{lp_slug}.docx", "side-letter",
+        add(f"side-letter-{slug(lp)}", f"sharepoint/finance/side-letters/side-letter-{slug(lp)}.docx", "side-letter",
             f"Side letter: {lp}", date(2024, rng.randint(1, 12), 1), side_letter(rng, lp, target()), "side-letter",
             f"the side letter with {lp}", ["partners", "finance"])
     return out
@@ -347,9 +345,9 @@ def golden_long(world: LargeWorld) -> list[dict]:
             heading, must, question, where = rng.choice([f for f in facts if placed[f[3]] == least])
             placed[where] += 1
             asked = question.format(doc=words)
-            out.append({"id": f"LL{len(out) + 1:03d}", "type": "long", "family": family, "asker": _asker(rng, doc),
-                        "question": asked[0].upper() + asked[1:], "expected_answer": must, "must_contain": [must],
-                        "sources": [doc.id], "requirement": "Q1, long document", "section": heading, "where": where})
+            out.append(golden_question(f"LL{len(out) + 1:03d}", "long", _asker(rng, doc), asked[0].upper() + asked[1:],
+                                       must, [must], [doc.id], "Q1, long document", label={"family": family},
+                                       section=heading, where=where))
     return out
 
 
@@ -364,8 +362,8 @@ def golden_normal(world: LargeWorld) -> list[dict]:
     out: list[dict] = []
 
     def q(asker, question, answer, sources):
-        out.append({"id": f"NL{len(out) + 1:03d}", "type": "normal", "asker": asker, "question": question,
-                    "expected_answer": answer, "must_contain": [answer], "sources": sources, "requirement": "Q1"})
+        out.append(golden_question(f"NL{len(out) + 1:03d}", "normal", asker, question, answer, [answer], sources,
+                                   "Q1"))
 
     for d in rng.sample(kinds["board-deck"], NORMAL_PER_KIND["board-deck"]):
         c = w.company(d.meta["company"])

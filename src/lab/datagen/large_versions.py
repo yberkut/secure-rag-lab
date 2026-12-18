@@ -21,10 +21,11 @@ from collections.abc import Callable
 from datetime import date, timedelta
 
 from .docs import Doc, first, fmt_date
-from .large import acl, mail_meta, slug
-from .part import LargeWorld, Part
-from .world import ANALYSTS, FUND, PARTNERS, PEOPLE, ROUNDS, Company
+from .large import acl, mail_meta
+from .part import LargeWorld, Part, golden_question
+from .world import ANALYSTS, FUND, PARTNERS, PEOPLE, ROUNDS, Company, slug
 
+NAME = "versions"
 VENUES = ("Hollin Lodge", "Brackmoor Hall", "Kestrel Point Inn", "Ashwell Manor", "Fernby House",
           "Lowmere Retreat")
 METHODS = ("last round price", "revenue multiple of listed peers", "discounted cash flow")
@@ -57,13 +58,12 @@ def _version_line(n: int, created: date, older: date | None) -> str:
 
 
 def _question(n: int, asker: str, question: str, new: str, old: str, older: Doc, newer: Doc) -> dict:
-    return {"id": f"VL{n:03d}", "type": "version", "asker": asker, "question": question, "expected_answer": new,
-            "must_contain": [new], "sources": [newer.id, older.id], "requirement": "Q1, current version",
-            "newer": newer.id, "older": older.id, "stale": [old]}
+    return golden_question(f"VL{n:03d}", "version", asker, question, new, [new], [newer.id, older.id],
+                           "Q1, current version", newer=newer.id, older=older.id, stale=[old])
 
 
 def build_part(world: LargeWorld) -> Part:
-    rng = world.rng("versions")
+    rng = world.rng(NAME)
     values = Values(rng, "\n".join(d.text() for d in world.docs))
     everyone = [p.id for p in PEOPLE]
     docs: list[Doc] = []
@@ -125,7 +125,7 @@ def build_part(world: LargeWorld) -> Part:
                                                     start=1):
             version = f"{n} ({status})" + ("; replaces version 1 of 6 October 2026" if n == 2 else "")
             made.append(Doc(
-                id=f"fair-value-{slug(c)}-v{n}", path=f"sharepoint/finance/valuations/{slug(c)}-fair-value-v{n}.xlsx",
+                id=f"fair-value-{slug(c.name)}-v{n}", path=f"sharepoint/finance/valuations/{slug(c.name)}-fair-value-v{n}.xlsx",
                 source="sharepoint", kind="valuation", title=f"Fair value of our stake: {c.name}, version {n}",
                 created=created, acl_groups=["partners", "finance"],
                 table=(["Company", "Instrument", "Fair value", "Method", "Valuation date", "Version"],
@@ -153,7 +153,7 @@ def build_part(world: LargeWorld) -> Part:
                     break
             rows.append(["Version", _version_line(n, created, date(2025, 11, 3) if n == 2 else None)])
             made.append(Doc(
-                id=f"cap-table-{slug(c)}-v{n}", path=f"sharepoint/deals/{slug(c)}/cap-table-v{n}.xlsx",
+                id=f"cap-table-{slug(c.name)}-v{n}", path=f"sharepoint/deals/{slug(c.name)}/cap-table-v{n}.xlsx",
                 source="sharepoint", kind="cap-table", title=f"Cap table: {c.name}, version {n}", created=created,
                 acl_groups=acl(c), table=(["Holder", "Ownership"], rows), meta={"company": c.id}))
         add(made[0], made[1], rng.choice(LargeWorld.readers(made[0])), f"What share of {c.name} do we own?", new, old)

@@ -183,7 +183,8 @@ class World:
         return [d for d in self.deals if d.company_id == company_id]
 
 
-def _slug(text: str) -> str:
+def slug(text: str) -> str:
+    """A name as a piece of a path or an id: "Kelvik Route" -> "kelvik-route"."""
     return text.lower().replace(" ", "-")
 
 

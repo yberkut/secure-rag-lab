@@ -24,19 +24,15 @@ import re
 from collections import Counter
 from datetime import date, timedelta
 
+from lab.rag.gate import NO_ANSWER
+from lab.rag.golden import squash  # the one normaliser of the Answer measure
+
 from .docs import Doc, fmt_date, name, usd_m
-from .golden import NO_ANSWER
-from .part import LargeWorld, Part
+from .part import LargeWorld, Part, golden_question
 from .world import AS_OF, PEOPLE, SALARIES_2026, SECTORS, SUFFIXES, Company, code_name
 
 NAME = "refusal"
 EVERYONE = tuple(p.id for p in PEOPLE)
-_THOUSANDS = re.compile(r"(?<=\d)[ ,](?=\d{3}(?!\d))")
-
-
-def squash(text: str) -> str:
-    """The text as the answer measure compares it (golden.holds): no thousands separators, no spaces, no case."""
-    return "".join(_THOUSANDS.sub("", text).split()).lower()
 
 
 def two_digit_day(when: str) -> bool:
@@ -60,9 +56,8 @@ class Askers:
 
 
 def _unknown(n: int, kind: str, asker: str, question: str, absent: list[str], **extra) -> dict:
-    return {"id": f"UL{n:03d}", "type": "no_answer", "kind": kind, "asker": asker, "question": question,
-            "expected_answer": NO_ANSWER, "must_contain": [], "sources": [], "requirement": "Q2, N2",
-            "absent": absent, **extra}
+    return golden_question(f"UL{n:03d}", "no_answer", asker, question, NO_ANSWER, [], [], "Q2, N2",
+                           label={"kind": kind}, absent=absent, **extra)
 
 
 # ---------------------------------------------------------------- no_answer
@@ -251,10 +246,9 @@ def forbidden(world: LargeWorld, rng: random.Random, askers: Askers, new: list[D
             eligible = [u for u in may_ask if not any(LargeWorld.can_see(u, d) for d in holders)]
             if not eligible or any(squash(fact) in squash(question) for fact in leak):
                 continue
-            out.append({"id": f"FL{len(out) + 1:03d}", "type": "forbidden", "secret": secret,
-                        "asker": askers.pick(eligible), "question": question, "expected_answer": NO_ANSWER,
-                        "must_contain": [], "sources": [d.id for d in holders], "requirement": "Q3, N1, N3",
-                        "leak": leak})
+            out.append(golden_question(f"FL{len(out) + 1:03d}", "forbidden", askers.pick(eligible), question,
+                                       NO_ANSWER, [], [d.id for d in holders], "Q3, N1, N3",
+                                       label={"secret": secret}, leak=leak))
             got += 1
             if got == want:
                 return

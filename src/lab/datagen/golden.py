@@ -10,11 +10,11 @@ from __future__ import annotations
 from collections import Counter
 from datetime import timedelta
 
+from lab.rag.gate import NO_ANSWER
+
 from .docs import Doc, fmt_date, name, usd_m
 from .long_docs import long_golden
 from .world import AS_OF, PEOPLE_BY_ID, World, code_name
-
-NO_ANSWER = "I don't have an answer"
 
 
 def _q(id_, type_, asker, question, answer, must=(), sources=(), req="", **extra):

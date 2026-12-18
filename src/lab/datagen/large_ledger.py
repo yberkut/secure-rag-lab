@@ -15,11 +15,12 @@ from __future__ import annotations
 from collections import Counter
 from datetime import date, timedelta
 
-from .__main__ import deals_json
-from .docs import _ledger, fmt_date, name, usd_m
-from .part import LargeWorld, Part
+from .docs import deal_ledger, fmt_date, name, usd_m
+from .part import LargeWorld, Part, golden_question
+from .render import deals_json
 from .world import PEOPLE_BY_ID, World
 
+NAME = "ledger"
 SUM_YEARS = (2018, 2020, 2022, 2025)
 DEALS_SINCE = (("healthtech", date(2021, 1, 1)), ("logistics", date(2019, 7, 1)), ("climate", date(2023, 1, 1)),
                ("cybersecurity", date(2018, 3, 1)), ("fintech", date(2022, 1, 1)))
@@ -32,9 +33,8 @@ def count_questions(w: World, askers: list[str]) -> list[dict]:
     out: list[dict] = []
 
     def q(question: str, answer: str, must: list[str], count: dict) -> None:
-        out.append({"id": f"CL{len(out) + 1:03d}", "type": "count", "asker": askers[len(out) % len(askers)],
-                    "question": question, "expected_answer": answer, "must_contain": must,
-                    "sources": ["deal-ledger"], "requirement": "Q4, F3", "count": count})
+        out.append(golden_question(f"CL{len(out) + 1:03d}", "count", askers[len(out) % len(askers)], question,
+                                   answer, must, ["deal-ledger"], "Q4, F3", count=count))
 
     for year in SUM_YEARS:
         total = usd_m(round(sum(d.amount_musd for d in w.deals if d.date.year == year), 1))
@@ -65,8 +65,8 @@ def count_questions(w: World, askers: list[str]) -> list[dict]:
 
 
 def build_part(world: LargeWorld) -> Part:
-    rng = world.rng("ledger")
+    rng = world.rng(NAME)
     askers = list(READERS)
     rng.shuffle(askers)
-    return Part(replace=_ledger(world.world), files={"deals.json": deals_json(world.world)},
+    return Part(replace=deal_ledger(world.world), files={"deals.json": deals_json(world.world)},
                 questions=count_questions(world.world, askers))

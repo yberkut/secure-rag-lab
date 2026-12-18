@@ -49,11 +49,13 @@ from .golden import (
     through_agent,
     through_answer,
 )
+from .ingest import STORE, open_index
 from .pipeline import DATA, DATA_LARGE
 from .search import MIN_KEYWORD_SCORE
 
 PATHS = ("answer", "agent")
-CORPORA = {"main": (DATA, GOLDEN), "large": (DATA_LARGE, GOLDEN_LARGE)}  # corpus -> (data, golden set)
+# corpus -> (data, golden set, index store): one store per corpus, so switching corpora does not re-embed
+CORPORA = {"main": (DATA, GOLDEN, STORE), "large": (DATA_LARGE, GOLDEN_LARGE, STORE.with_name("index-large"))}
 
 
 def line(outcome: Outcome) -> str:
@@ -193,12 +195,9 @@ def questions(args: argparse.Namespace) -> list[dict]:
 
 def main() -> None:
     from .embed import LocalModel
-    from .ingest import STORE, open_index
-
     args = parse()
     golden = questions(args)
-    store = STORE if args.corpus == "main" else STORE.with_name(f"index-{args.corpus}")  # one store per corpus
-    index = open_index(args.data, store, model=LocalModel())
+    index = open_index(args.data, CORPORA[args.corpus][2], model=LocalModel())
     gate = MIN_KEYWORD_SCORE if args.keyword_gate == "on" else None
     settings = {"corpus": args.corpus, "form": args.form, "keyword_gate": args.keyword_gate, "k": args.k, "golden": args.golden.name}
 

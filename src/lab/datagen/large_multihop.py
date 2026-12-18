@@ -22,8 +22,8 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from .docs import Doc, fmt_date, name, usd_m
-from .large import acl, slug
-from .part import LargeWorld, Part
+from .large import acl
+from .part import LargeWorld, Part, golden_question
 from .world import (
     ANALYSTS,
     CEO_FIRST,
@@ -34,8 +34,10 @@ from .world import (
     SECTORS,
     Company,
     code_name,
+    slug,
 )
 
+NAME = "multihop"
 PER_FAMILY = 5
 CODE_NAMES = ("Project Heron", "Project Kestrel", "Project Plover", "Project Bittern", "Project Merganser")
 EARLIER = ("Tessaly Systems", "Brightmoor Labs", "Quorrel Software", "Vantry Networks", "Hollins Data")
@@ -48,13 +50,12 @@ CONDITIONS = ("a seat on the board", "a larger option pool before closing", "a c
 
 def _question(qid: int, family: str, asker: str, question: str, facts: list[str], first: Doc, second: Doc,
               bridge: str) -> dict:
-    return {"id": f"ML{qid:03d}", "type": "multi_hop", "family": family, "asker": asker, "question": question,
-            "expected_answer": "; ".join(facts), "must_contain": facts, "sources": [first.id, second.id],
-            "requirement": "Q1, multi-hop", "bridge": bridge}
+    return golden_question(f"ML{qid:03d}", "multi_hop", asker, question, "; ".join(facts), facts,
+                           [first.id, second.id], "Q1, multi-hop", label={"family": family}, bridge=bridge)
 
 
 def build_part(world: LargeWorld) -> Part:
-    rng = world.rng("multihop")
+    rng = world.rng(NAME)
     roots = {c.name.split()[0] for c in world.world.companies}
     taken = {code_name(c) for c in world.world.companies}
     for label in (*EARLIER, *BUYERS, *PROVIDERS):
@@ -82,9 +83,8 @@ def build_part(world: LargeWorld) -> Part:
         intake_day = date(2026, rng.randint(7, 9), rng.randint(1, 28))
         decided = intake_day + timedelta(days=rng.randint(20, 45))
         amount = round(rng.uniform(4, 30) * 2) / 2
-        code_slug = code.lower().replace(" ", "-")
         intake = Doc(
-            id=f"intake-{slug(c)}", path=f"sharepoint/deals/{slug(c)}/intake-{code_slug}.docx", source="sharepoint",
+            id=f"intake-{slug(c.name)}", path=f"sharepoint/deals/{slug(c.name)}/intake-{slug(code)}.docx", source="sharepoint",
             kind="deal-intake", title=f"Deal intake: {c.name}, {round_}", created=intake_day, acl_groups=acl(c),
             sections=[("Summary", [(f"{c.name}, a {c.sector} company based in {c.city}, asks us to lead its "
                                    f"{round_} round."),
@@ -94,7 +94,7 @@ def build_part(world: LargeWorld) -> Part:
                       ("Next step", ["The deal goes to the investment committee after the first diligence."])],
             meta={"company": c.id, "code": code})
         decision = Doc(
-            id=f"ic-decision-{code_slug}", path=f"sharepoint/committee/decisions/{decided.isoformat()}-{code_slug}.docx",
+            id=f"ic-decision-{slug(code)}", path=f"sharepoint/committee/decisions/{decided.isoformat()}-{slug(code)}.docx",
             source="sharepoint", kind="committee-decision", title=f"Investment committee decision: {code}",
             created=decided, acl_groups=["partners", "analysts"],
             sections=[("Decision", [(f"On {fmt_date(decided)} the investment committee discussed {code}, a "
@@ -114,7 +114,7 @@ def build_part(world: LargeWorld) -> Part:
         earlier_sector = rng.choice(list(SECTORS))
         checked = date(2026, rng.randint(1, 10), rng.randint(1, 28))
         check = Doc(
-            id=f"founder-check-{slug(c)}", path=f"sharepoint/deals/{slug(c)}/founder-check.docx", source="sharepoint",
+            id=f"founder-check-{slug(c.name)}", path=f"sharepoint/deals/{slug(c.name)}/founder-check.docx", source="sharepoint",
             kind="founder-check", title=f"Founder background check: {c.name}", created=checked, acl_groups=acl(c),
             sections=[("Founder", [f"{c.ceo} is the founder and CEO of {c.name}.",
                                    (f"Before {c.name}, {c.ceo} founded {earlier}, a {earlier_sector} company, and "
@@ -123,7 +123,7 @@ def build_part(world: LargeWorld) -> Part:
                                       "No legal claims were found."])],
             meta={"company": c.id, "earlier": earlier})
         exit_note = Doc(
-            id=f"exit-note-{slug_of(earlier)}", path=f"sharepoint/research/exits/{slug_of(earlier)}.docx",
+            id=f"exit-note-{slug(earlier)}", path=f"sharepoint/research/exits/{slug(earlier)}.docx",
             source="sharepoint", kind="exit-note", title=f"Exit note: {earlier}", created=sold + timedelta(days=20),
             acl_groups=["partners", "analysts"],
             sections=[("Exit", [(f"{earlier}, a {earlier_sector} company from {rng.choice(CITIES)}, was sold to "
@@ -141,7 +141,7 @@ def build_part(world: LargeWorld) -> Part:
         reviewed = date(2026, rng.randint(1, 10), rng.randint(1, 28))
         down = date(rng.choice((2025, 2026)), rng.randint(1, 11), rng.randint(1, 28))
         review = Doc(
-            id=f"hosting-review-{slug(c)}", path=f"sharepoint/deals/{slug(c)}/hosting-review.docx",
+            id=f"hosting-review-{slug(c.name)}", path=f"sharepoint/deals/{slug(c.name)}/hosting-review.docx",
             source="sharepoint", kind="hosting-review", title=f"Hosting review: {c.name}", created=reviewed,
             acl_groups=acl(c),
             sections=[("Setup", [f"{c.name} runs its product on {provider}, in the {region} region.",
@@ -149,8 +149,8 @@ def build_part(world: LargeWorld) -> Part:
                       ("Contact", [f"The review was done with {cto}, CTO of {c.name}."])],
             meta={"company": c.id, "provider": provider})
         incident = Doc(
-            id=f"incident-{slug_of(provider)}-{down.isoformat()}",
-            path=f"sharepoint/it/incidents/{down.isoformat()}-{slug_of(provider)}.pdf", source="sharepoint",
+            id=f"incident-{slug(provider)}-{down.isoformat()}",
+            path=f"sharepoint/it/incidents/{down.isoformat()}-{slug(provider)}.pdf", source="sharepoint",
             kind="incident-report", title=f"Incident report: {provider} outage, {fmt_date(down)}", created=down,
             acl_groups=["all-staff"],
             sections=[("What happened", [f"{provider} had an outage on {fmt_date(down)}.",
@@ -164,10 +164,6 @@ def build_part(world: LargeWorld) -> Part:
 
 
 FUND_NOTE = "We did not invest in this company."
-
-
-def slug_of(label: str) -> str:
-    return label.lower().replace(" ", "-")
 
 
 def _cto(rng, c: Company) -> str:
