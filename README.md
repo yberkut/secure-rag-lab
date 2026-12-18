@@ -8,7 +8,7 @@ I built it as a learning project. It is work in progress and it is not used in p
 
 All documents belong to a made-up investment fund, "Varnholt Capital". The people, the deals and the documents are invented by a seeded generator (`src/lab/datagen/`). Same seed, same data. There is no real client, employer or person data in this repo.
 
-One world, two sizes (decision 0014). The generator builds one world. The **main corpus** (`data/generated/`, 256 documents, 38 companies, 44 deals, golden set `eval/golden.yaml`) is an exact slice of it and stays byte for byte the same. The **large corpus** (`data/generated-large/`, `lab.datagen.large`) is the whole world: the main corpus plus 360 more companies, short and long documents around it, with the same people and the same kinds of rights (1,946 documents, 454 deals). Its golden set is `eval/golden-large.yaml`. Every number in this repo says which corpus it comes from.
+One world, two sizes (decision 0014). The generator builds one world. The **main corpus** (`data/generated/`, 256 documents, 38 companies, 44 deals, golden set `eval/golden.yaml`) is an exact slice of it and stays byte for byte the same. The **large corpus** (`data/generated-large/`, `lab.datagen.large`) is the whole world: the main corpus plus 360 more companies, short and long documents around it, with the same people and the same kinds of rights (2,009 documents, 454 deals). Its golden set is `eval/golden-large.yaml`. Every number in this repo says which corpus it comes from.
 
 ## How it is made
 
@@ -19,7 +19,7 @@ One world, two sizes (decision 0014). The generator builds one world. The **main
 
 ## What is built
 
-- **Corpus generator.** The main corpus: 256 documents in docx, pptx, xlsx, pdf, eml (email) and vtt (call transcripts). Each has access rights (groups and users). The large corpus (1,946 documents) is the whole world around it, with its own golden set (`lab.datagen.large`, see "What the data is").
+- **Corpus generator.** The main corpus: 256 documents in docx, pptx, xlsx, pdf, eml (email) and vtt (call transcripts). Each has access rights (groups and users). The large corpus (2,009 documents) is the whole world around it, with its own golden set (`lab.datagen.large`, see "What the data is").
 - **Ingestion** (`src/lab/rag/crack.py`, `chunk.py`, `ingest.py`). Text extraction from all six formats. Tables from Word and PDF stay as Markdown rows. Two chunkers: fixed-size windows with overlap, and a structure-aware chunker that follows sections. An optional context prefix before each chunk (`contextualize.py`). Incremental ingestion with a fingerprint manifest, so only changed files are processed again. Retry with backoff on rate limits.
 - **Search.** BM25 written by hand (`bm25.py`). Vector search with cosine (`vector.py`) on a real local embedding model, `BAAI/bge-small-en-v1.5`, through fastembed. Hybrid search fused with Reciprocal Rank Fusion, k = 60 (`rrf.py`, `search.py`).
 - **HNSW measurement** (`hnsw_demo.py`). faiss HNSW against exact (flat) search on 50,000 synthetic vectors blended from the real chunk vectors. It reports time per question and recall@10 at different efSearch and M.
