@@ -6,6 +6,7 @@ they read manifest.jsonl, people.json and deals.json like any other consumer wou
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections import Counter
 from datetime import date, timedelta
@@ -60,6 +61,22 @@ def test_special_documents(data):
 def test_committed_golden_matches_generator(data):
     committed = ROOT / "eval" / "golden.yaml"
     assert committed.read_text(encoding="utf-8") == data["golden_text"], "run: uv run python -m lab.datagen"
+
+
+# Hashes of today's main corpus (2026-12-18, seed 20261203), line ends as "\n". The main corpus is the slice of
+# the one world (decision 0014): every lesson and test quotes it, so it must stay byte for byte the same.
+MAIN_SLICE_SHA256 = {
+    "manifest.jsonl": "f6eb7c04886d3a4fa938e341dd6bb11cd5454b1b97ca4360a941a230767c68ee",
+    "deals.json": "0f20483023afabced8f464b103394c04765dc46f783472f4b7d432fa06230b65",
+    "people.json": "b3eddbff57b68ca259b6fd730fdb9204016391d6c263c26a43cc9c4585a6fc60",
+}
+
+
+def test_main_slice_is_byte_for_byte_today(data):
+    for file, digest in MAIN_SLICE_SHA256.items():
+        text = (data["out"] / file).read_text(encoding="utf-8")
+        assert hashlib.sha256(text.encode("utf-8")).hexdigest() == digest, file
+    assert len(data["deals"]) == 44
 
 
 def test_golden_shape(data):

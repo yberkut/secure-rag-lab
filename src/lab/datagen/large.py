@@ -1,37 +1,40 @@
-"""A second, LARGE made-up corpus NEXT TO the main one, with its own golden set (decision 0011).
+"""The LARGE corpus: the whole made-up world, with the main corpus as its exact slice (decision 0014).
 
     uv run python -m lab.datagen.large            # data/generated-large/ (not in git), eval/golden-large.yaml
     uv run python -m lab.datagen.large --out DIR --golden FILE
 
-Why: the main corpus is small (256 documents, median 95 tokens, six long documents, 23 questions for
-chunking). Almost every document is one chunk, so chunking, context and reranking can show little.
-The main corpus stays as it is: every lesson quotes its output, and the tests stand on it.
+One world, two sizes. The world is built once, from the world seed (world.SEED):
 
-This one, same fund and same twelve people (world.py), its own seed:
-    - about 1,850 SHORT documents in the same formats and with the same rights as the main corpus
-      (memo .docx, term sheet mail .eml, board deck .pptx, CEO call .vtt, sector outlook .docx,
-      LP report .pdf, capital call mail .eml), for about 360 made-up companies;
-    - 150 LONG documents, about 2,000 to 6,000 tokens, in six families (large_long.py);
-    - a golden set: 50 "normal" questions (the right DOCUMENT in the top k) and 100 "long" questions
-      (the CHUNK that holds the answer in the top k). The answers come from the same data as the documents.
+    - the SLICE: the 38 companies, 44 deals and 256 documents of the main corpus, exactly as
+      `python -m lab.datagen` writes them (same seed, same code, same bytes in manifest.jsonl);
+    - the LARGE PART around it: 360 more companies with their deals (the main ratio of deals to companies),
+      about 1,500 short documents in the same formats and with the same rights (memo .docx, term sheet mail
+      .eml, board deck .pptx, CEO call .vtt, sector outlook .docx), and 146 LONG documents, about 2,000 to
+      6,000 tokens, in six families (large_long.py);
+    - PARTS: modules large_<name>.py that add their own documents and questions (part.py).
 
-Same seed, same data. Everything is invented; any match with a real company or person is chance.
+Fund papers exist once, in the slice: the LP reports, the capital calls and the travel policy. The large part
+does not write a second version of them.
+
+The golden set has 25 "normal" questions (the right DOCUMENT in the top k) and 25 "long" questions (the CHUNK
+that holds the answer in the top k), plus the questions of every part. Long answers sit at the start, the
+middle and the end of their documents. Everything is invented; any match with a real company or person is chance.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import random
 import shutil
 import time
 from collections import Counter
+from dataclasses import asdict, replace
 from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
 
-from .docs import Doc, fmt_date, name, usd_m
+from .docs import Doc, build_docs, fmt_date, name, usd_m
 from .large_long import (
     POLICY_KINDS,
     Long,
@@ -42,26 +45,34 @@ from .large_long import (
     review,
     side_letter,
 )
-from .render import render
+from .long_docs import MEMOS
+from .part import LargeWorld, Part, discover_parts, rng_for
+from .render import write_corpus
 from .world import (
+    ANALYSTS,
+    AS_OF,
     CEO_FIRST,
     CEO_LAST,
     CITIES,
     FUND,
-    PEOPLE,
+    PARTNERS,
+    PREFIXES,
     ROUNDS,
     SECTORS,
+    SEED,
     SUFFIXES,
+    Company,
+    Deal,
+    World,
+    build_world,
+    code_name,
 )
 
-SEED = 20261205
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "data" / "generated-large"
 GOLDEN = ROOT / "eval" / "golden-large.yaml"
 
 N_COMPANIES = 360
-PARTNERS = ("mara", "tomas", "ingrid")
-ANALYSTS = ("leo", "priya", "sam", "dana")
 FIRST = ("Al", "Bran", "Cor", "Dal", "Ev", "Fen", "Gar", "Hal", "Ist", "Jor", "Kel", "Lun", "Mor", "Nor", "Ost",
          "Pel", "Quen", "Ros", "Sal", "Tor", "Ul", "Vel", "Wyn", "Yar", "Zel", "Ash", "Bel", "Cal", "Dor", "Eld")
 SECOND = ("vik", "dra", "mont", "wick", "sen", "ara", "ion", "ell", "oth", "quist", "berg", "lume")
@@ -69,50 +80,65 @@ LPS = ("Nordhaven Pension Fund", "Eastmere University Endowment", "Coldridge Fam
        "Brennan Foundation", "Selmar Teachers Pension", "Hollow Bay Capital", "Ravensholm Trust",
        "Kirkby Sovereign Fund", "Marlow Health Pension", "Ostend Mutual", "Pinecrest Endowment",
        "Quarry Lane Family Office", "Stavanger Workers Fund", "Tidewell Insurance", "Westergate Foundation")
+LONG_POLICY_KINDS = tuple(k for k in POLICY_KINDS if k != "travel")  # the travel policy is the slice's
 
 
-def build_companies(rng: random.Random) -> list[dict]:
-    names = [f"{a}{b}" for a in FIRST for b in SECOND]
-    rng.shuffle(names)
+def slug(c: Company) -> str:
+    return c.name.lower().replace(" ", "-")
+
+
+# ---------------------------------------------------------------- the world around the slice
+
+def _taken_roots(main: World) -> set[str]:
+    """Name roots the slice already uses: its companies, their code names, the long-document companies."""
+    roots = {c.name.split()[0] for c in main.companies} | set(PREFIXES)
+    roots |= {code_name(c).split()[1] for c in main.companies}
+    roots |= {m["name"].split()[0] for m in MEMOS.values()}
+    return roots
+
+
+def build_large_world(main: World, seed: int) -> World:
+    """The whole world: the slice's companies and deals unchanged, and N_COMPANIES more around them.
+
+    Deals per company follow the main ratio (44 deals for 38 companies). Status follows the same rule as the
+    main world: older first deals are more often exited or written off."""
+    rng = rng_for(seed, "large-world")
+    taken = _taken_roots(main)
+    roots = [f"{a}{b}" for a in FIRST for b in SECOND if f"{a}{b}" not in taken]
+    rng.shuffle(roots)
     sectors = list(SECTORS)
-    companies = []
-    used = set()
+    companies: list[Company] = []
+    deals: list[Deal] = []
     for i in range(N_COMPANIES):
         sector = sectors[i % len(sectors)]
-        root = names[i]
-        cname = f"{root} {rng.choice(SUFFIXES[sector])}"
-        assert cname not in used
-        used.add(cname)
-        companies.append({
-            "id": f"k{i + 1:03d}", "name": cname, "slug": cname.lower().replace(" ", "-"), "sector": sector,
-            "city": rng.choice(CITIES), "ceo": f"{rng.choice(CEO_FIRST)} {rng.choice(CEO_LAST)}",
-            "restricted": rng.random() < 0.05,
-        })
-    return companies
-
-
-def build_deals(rng: random.Random, companies: list[dict]) -> list[dict]:
-    deals = []
-    for c in companies:
+        cid = f"k{i + 1:03d}"
         when = date(2016, 1, 1) + timedelta(days=rng.randint(0, 3600))
+        first = when
         round_ = rng.choices(ROUNDS[:3], [4, 4, 2])[0]
-        for k in range(rng.choices([1, 2, 3], [55, 33, 12])[0]):
+        for k in range(rng.choices([1, 2, 3], [86, 12, 2])[0]):
             if when > date(2026, 11, 20):
                 break
             base = {"Seed": 2.0, "Series A": 6.0, "Series B": 12.0, "Series C": 20.0}[round_]
             amount = round(base * rng.uniform(0.6, 1.8) * 2) / 2
-            deals.append({
-                "id": f"x{len(deals) + 1:04d}", "company": c["id"], "date": when, "round": round_,
-                "amount": amount, "pre": round(amount * rng.uniform(3, 6), 1), "lead": rng.choice(PARTNERS),
-                "analyst": rng.choice(ANALYSTS), "follow_on": k > 0,
-            })
+            deals.append(Deal(id=f"x{len(deals) + 1:04d}", company_id=cid, date=when, round=round_,
+                              amount_musd=amount, pre_money_musd=round(amount * rng.uniform(3, 6), 1),
+                              lead_partner=rng.choice(PARTNERS), analyst=rng.choice(ANALYSTS), follow_on=k > 0))
             when += timedelta(days=rng.randint(300, 900))
             round_ = ROUNDS[min(ROUNDS.index(round_) + 1, len(ROUNDS) - 1)]
-    return deals
+        age_years = (AS_OF - first).days / 365
+        if age_years > 6:
+            status = rng.choices(["exited", "written-off", "active"], [5, 2, 3])[0]
+        elif age_years > 3:
+            status = rng.choices(["exited", "written-off", "active"], [2, 1, 7])[0]
+        else:
+            status = "active"
+        companies.append(Company(cid, f"{roots[i]} {rng.choice(SUFFIXES[sector])}", sector, rng.choice(CITIES),
+                                 f"{rng.choice(CEO_FIRST)} {rng.choice(CEO_LAST)}", status, rng.random() < 0.05))
+    return World((*main.companies, *companies), tuple(sorted((*main.deals, *deals), key=lambda d: (d.date, d.id))))
 
 
-def acl(c: dict) -> list[str]:
-    return ["partners"] if c["restricted"] else ["partners", "analysts"]
+def acl(c: Company) -> list[str]:
+    return ["partners"] if c.restricted else ["partners", "analysts"]
 
 
 def mail_meta(sender: str, to: list[str], when: date, n: str) -> dict:
@@ -129,42 +155,46 @@ THESIS = ("the market grows faster than the incumbents can serve it", "buyers wa
 STANCES = ("We stay positive and keep investing at the same pace.", "We slow down and invest only in follow-on rounds.",
            "We look for one new deal in the next twelve months.", "We expect lower prices and wait for better entry points.",
            "We see more risk than a year ago and raise our bar.")
+BOARD_ASKS_SHORT = ("a new office in Berlin", "a bridge loan from existing investors", "a larger option pool",
+                    "the purchase of a small rival", "a new price list", "a second product line")
 
 
-def short_docs(rng: random.Random, companies: list[dict], deals: list[dict]) -> list[Doc]:
-    by_id = {c["id"]: c for c in companies}
+def short_docs(world: LargeWorld) -> list[Doc]:
+    rng = world.rng("large-short")
+    companies = world.large_companies
+    ids = {c.id for c in companies}
     docs: list[Doc] = []
-    for d in deals:
-        c = by_id[d["company"]]
-        risks = rng.sample(SECTORS[c["sector"]]["risks"], 2)
-        follow = " as a follow-on investment" if d["follow_on"] else ""
+    for d in [d for d in world.world.deals if d.company_id in ids]:
+        c = world.world.company(d.company_id)
+        risks = rng.sample(SECTORS[c.sector]["risks"], 2)
+        follow = " as a follow-on investment" if d.follow_on else ""
         docs.append(Doc(
-            id=f"memo-{d['id']}", path=f"sharepoint/deals/{c['slug']}/memo-{d['id']}.docx", source="sharepoint",
-            kind="investment-memo", title=f"Investment memo: {c['name']}, {d['round']}",
-            created=d["date"] - timedelta(days=7), acl_groups=acl(c),
+            id=f"memo-{d.id}", path=f"sharepoint/deals/{slug(c)}/memo-{d.id}.docx", source="sharepoint",
+            kind="investment-memo", title=f"Investment memo: {c.name}, {d.round}",
+            created=d.date - timedelta(days=7), acl_groups=acl(c),
             sections=[
-                ("Summary", [(f"{FUND} proposes to invest {usd_m(d['amount'])} in {c['name']}, a {c['sector']} company "
-                             f"based in {c['city']}, in its {d['round']} round{follow}."),
-                             f"The pre-money valuation is {usd_m(d['pre'])}.",
-                             (f"Lead partner: {name(d['lead'])}. Deal analyst: {name(d['analyst'])}. "
-                             f"Investment committee date: {fmt_date(d['date'])}.")]),
+                ("Summary", [(f"{FUND} proposes to invest {usd_m(d.amount_musd)} in {c.name}, a {c.sector} company "
+                             f"based in {c.city}, in its {d.round} round{follow}."),
+                             f"The pre-money valuation is {usd_m(d.pre_money_musd)}.",
+                             (f"Lead partner: {name(d.lead_partner)}. Deal analyst: {name(d.analyst)}. "
+                             f"Investment committee date: {fmt_date(d.date)}.")]),
                 ("Thesis", [f"We believe that {t}." for t in rng.sample(THESIS, 2)]),
                 ("Key risks", [f"Key risk: {r}." for r in risks]),
-                ("Team", [f"The company is led by its CEO, {c['ceo']}."]),
+                ("Team", [f"The company is led by its CEO, {c.ceo}."]),
                 ("Recommendation", ["The deal team recommends approval."]),
             ],
-            meta={"deal": d["id"], "company": c["id"]}))
-        closing = d["date"] + timedelta(days=rng.randint(10, 40))
+            meta={"deal": d.id, "company": c.id}))
+        closing = d.date + timedelta(days=rng.randint(10, 40))
         docs.append(Doc(
-            id=f"mail-{d['id']}-term-sheet", path=f"mail/{d['lead']}/{d['id']}-term-sheet.eml", source="mail",
-            kind="email", title=f"Term sheet signed: {c['name']} {d['round']}", created=d["date"],
-            acl_users=[d["lead"]],
-            sections=[(None, [f"Hi {name(d['lead']).split()[0]},",
-                              f"we signed the term sheet with {c['name']} for the {d['round']} round today.",
-                              f"Pre-money valuation: {usd_m(d['pre'])}. Our cheque: {usd_m(d['amount'])}.",
+            id=f"mail-{d.id}-term-sheet", path=f"mail/{d.lead_partner}/{d.id}-term-sheet.eml", source="mail",
+            kind="email", title=f"Term sheet signed: {c.name} {d.round}", created=d.date,
+            acl_users=[d.lead_partner],
+            sections=[(None, [f"Hi {name(d.lead_partner).split()[0]},",
+                              f"we signed the term sheet with {c.name} for the {d.round} round today.",
+                              f"Pre-money valuation: {usd_m(d.pre_money_musd)}. Our cheque: {usd_m(d.amount_musd)}.",
                               f"Closing is planned for {fmt_date(closing)}.",
-                              f"Best, {name(d['analyst']).split()[0]}"])],
-            meta={**mail_meta(d["analyst"], [d["lead"]], d["date"], d["id"]), "deal": d["id"]}))
+                              f"Best, {name(d.analyst).split()[0]}"])],
+            meta={**mail_meta(d.analyst, [d.lead_partner], d.date, d.id), "deal": d.id}))
 
     # board decks: up to three quarters per company, the same company in different quarters looks alike
     quarters = [(y, q) for y in (2024, 2025, 2026) for q in (1, 2, 3, 4)][:-1]
@@ -174,8 +204,8 @@ def short_docs(rng: random.Random, companies: list[dict], deals: list[dict]) -> 
         for y, q in quarters[start:start + rng.choice((2, 3, 3))]:
             arr *= rng.uniform(0.95, 1.25)
             docs.append(Doc(
-                id=f"deck-{c['slug']}-{y}q{q}", path=f"sharepoint/deals/{c['slug']}/board-{y}q{q}.pptx",
-                source="sharepoint", kind="board-deck", title=f"{c['name']} board meeting, Q{q} {y}",
+                id=f"deck-{slug(c)}-{y}q{q}", path=f"sharepoint/deals/{slug(c)}/board-{y}q{q}.pptx",
+                source="sharepoint", kind="board-deck", title=f"{c.name} board meeting, Q{q} {y}",
                 created=date(y, q * 3, 20), acl_groups=acl(c),
                 sections=[
                     ("Highlights", [f"ARR reached {usd_m(arr)}.", f"Growth over the last year: {rng.randint(5, 90)} percent."]),
@@ -185,28 +215,28 @@ def short_docs(rng: random.Random, companies: list[dict], deals: list[dict]) -> 
                     ("Cash", [f"Runway: {rng.randint(6, 30)} months."]),
                     ("Ask", [f"The board is asked to approve {rng.choice(BOARD_ASKS_SHORT)}."]),
                 ],
-                meta={"company": c["id"], "quarter": f"Q{q} {y}", "arr": round(arr, 1)}))
+                meta={"company": c.id, "quarter": f"Q{q} {y}", "arr": round(arr, 1)}))
 
     # CEO update calls
-    for k, c in enumerate(rng.sample(companies, 200)):
+    for c in rng.sample(companies, 200):
         when = date(2024, 1, 8) + timedelta(days=rng.randint(0, 1050))
         partner, analyst = rng.choice(PARTNERS), rng.choice(ANALYSTS)
         churn = round(rng.uniform(0.5, 6.0), 1)
-        cues = [(name(partner), f"Thanks for the time. How did the quarter go for {c['name']}?"),
-                (c["ceo"], f"Revenue grew {rng.randint(3, 25)} percent on the quarter before."),
+        cues = [(name(partner), f"Thanks for the time. How did the quarter go for {c.name}?"),
+                (c.ceo, f"Revenue grew {rng.randint(3, 25)} percent on the quarter before."),
                 (name(analyst), "And churn?"),
-                (c["ceo"], f"Net revenue churn was {churn} percent last quarter."),
+                (c.ceo, f"Net revenue churn was {churn} percent last quarter."),
                 (name(partner), "What is the plan for the next two quarters?"),
-                (c["ceo"], rng.choice(("We hire two more sales people.", "We focus on the largest ten accounts.",
-                                       "We launch the new pricing in spring.", "We keep the team flat and cut burn."))),
+                (c.ceo, rng.choice(("We hire two more sales people.", "We focus on the largest ten accounts.",
+                                    "We launch the new pricing in spring.", "We keep the team flat and cut burn."))),
                 (name(analyst), "Thanks. I will send the notes today.")]
         docs.append(Doc(
-            id=f"call-{c['slug']}-{when.isoformat()}", path=f"calls/{when.isoformat()}-{c['slug']}.vtt", source="calls",
-            kind="call-transcript", title=f"CEO update call: {c['name']}, {fmt_date(when)}", created=when,
+            id=f"call-{slug(c)}-{when.isoformat()}", path=f"calls/{when.isoformat()}-{slug(c)}.vtt", source="calls",
+            kind="call-transcript", title=f"CEO update call: {c.name}, {fmt_date(when)}", created=when,
             acl_users=[partner, analyst], sections=[(None, [f"{who}: {line}" for who, line in cues])],
-            meta={"company": c["id"], "cues": cues, "churn": churn, "analyst": analyst}))
+            meta={"company": c.id, "cues": cues, "churn": churn, "analyst": analyst}))
 
-    # sector outlooks, twice a year
+    # sector outlooks, twice a year (the slice has the yearly ones)
     for sector in SECTORS:
         for y in range(2019, 2027):
             for h in (1, 2):
@@ -220,47 +250,23 @@ def short_docs(rng: random.Random, companies: list[dict], deals: list[dict]) -> 
                               ("Drivers", [f"We believe that {t}." for t in rng.sample(SECTORS[sector]["theses"], 2)]),
                               ("Risks", [f"Risk: {r}." for r in rng.sample(SECTORS[sector]["risks"], 2)])],
                     meta={"stance": stance}))
-
-    # LP reports, every quarter
-    nav = 180.0
-    for y in range(2017, 2027):
-        for q in (1, 2, 3, 4):
-            nav *= rng.uniform(0.97, 1.08)
-            docs.append(Doc(
-                id=f"lp-{y}q{q}", path=f"sharepoint/finance/lp-report-{y}q{q}.pdf", source="sharepoint",
-                kind="lp-report", title=f"{FUND} Fund IV: report to limited partners, Q{q} {y}",
-                created=date(y, q * 3, 28), acl_groups=["partners", "finance"],
-                sections=[("Net asset value", [f"Net asset value at quarter end: {usd_m(nav)}."]),
-                          ("Distributions", [f"Distributions in the quarter: {usd_m(rng.uniform(0, 12))}."])],
-                meta={"nav": round(nav, 1)}))
-
-    # capital calls to the CFO and the fund accountant
-    for n in range(1, 13):
-        due = date(2017, 3, 1) + timedelta(days=n * 270)
-        for who in ("ruth", "owen"):
-            docs.append(Doc(
-                id=f"mail-capital-call-{n}-{who}", path=f"mail/{who}/capital-call-{n}.eml", source="mail",
-                kind="email", title=f"Capital call {n}", created=due - timedelta(days=20), acl_users=[who],
-                sections=[(None, [f"Capital call {n} goes out to the limited partners today.",
-                                  f"It is due on {fmt_date(due)}.", f"Amount: {usd_m(rng.uniform(8, 30))}."])],
-                meta={**mail_meta("mara", [who], due - timedelta(days=20), f"cc{n}-{who}"), "due": fmt_date(due)}))
     return docs
-
-
-BOARD_ASKS_SHORT = ("a new office in Berlin", "a bridge loan from existing investors", "a larger option pool",
-                    "the purchase of a small rival", "a new price list", "a second product line")
 
 
 # ---------------------------------------------------------------- long documents
 
-def long_docs(rng: random.Random, companies: list[dict]) -> list[tuple[Doc, str, str]]:
-    """(Doc, family, the words that name it in a question). 150 documents, 2,000 to 6,000 tokens."""
+def long_docs(world: LargeWorld) -> list[tuple[Doc, str, str]]:
+    """(Doc, family, the words that name it in a question). 146 documents, 2,000 to 6,000 tokens."""
+    rng = world.rng("large-long")
     out: list[tuple[Doc, str, str]] = []
-    pool = [c for c in companies if not c["restricted"]]
+    pool = [c for c in world.large_companies if not c.restricted]
     picks = rng.sample(pool, 70)  # 40 memos, 10 reviewed companies, 20 diligence reports
 
     def target() -> int:
         return rng.randint(2000, 6000)
+
+    def terms(c: Company, **more) -> dict:
+        return {**asdict(c), "slug": slug(c), **more}
 
     def add(doc_id, path, kind, title, created, long: Long, family, words, groups=(), users=()):
         doc = Doc(id=doc_id, path=path, source=path.split("/")[0], kind=kind, title=title, created=created,
@@ -270,17 +276,19 @@ def long_docs(rng: random.Random, companies: list[dict]) -> list[tuple[Doc, str,
         out.append((doc, family, words))
 
     for c in picks[:40]:
-        terms = {**c, "round": rng.choice(ROUNDS[1:]), "raise": rng.randint(6, 40), "pre": rng.randint(30, 260),
-                 "heads": rng.randint(30, 400), "seats": rng.randint(1, 2), "board": rng.choice((5, 7))}
-        add(f"ic-memo-{c['slug']}", f"sharepoint/committee/ic-memo-{c['slug']}.docx", "committee-memo",
-            f"Investment committee memo: {c['name']}, {terms['round']}", date(2026, rng.randint(1, 11), 5),
-            memo(rng, terms, target()), "memo", f"the investment committee memo for {c['name']}", acl(c))
+        t = terms(c, round=rng.choice(ROUNDS[1:]))
+        t |= {"raise": rng.randint(6, 40), "pre": rng.randint(30, 260), "heads": rng.randint(30, 400),
+              "seats": rng.randint(1, 2), "board": rng.choice((5, 7))}
+        add(f"ic-memo-{slug(c)}", f"sharepoint/committee/ic-memo-{slug(c)}.docx", "committee-memo",
+            f"Investment committee memo: {c.name}, {t['round']}", date(2026, rng.randint(1, 11), 5),
+            memo(rng, t, target()), "memo", f"the investment committee memo for {c.name}", acl(c))
     for c in picks[40:50]:
         for y, q in ((2025, 4), (2026, 1), (2026, 2)):
-            add(f"review-{c['slug']}-{y}q{q}", f"sharepoint/portfolio/{c['slug']}/review-{y}q{q}.docx", "portfolio-review",
-                f"Quarterly portfolio review: {c['name']}, Q{q} {y}", date(y, q * 3, 25),
-                review(rng, c, y, q, target()), "review", f"the Q{q} {y} portfolio review of {c['name']}", acl(c))
-    for kind, (label, _) in POLICY_KINDS.items():
+            add(f"review-{slug(c)}-{y}q{q}", f"sharepoint/portfolio/{slug(c)}/review-{y}q{q}.docx", "portfolio-review",
+                f"Quarterly portfolio review: {c.name}, Q{q} {y}", date(y, q * 3, 25),
+                review(rng, terms(c), y, q, target()), "review", f"the Q{q} {y} portfolio review of {c.name}", acl(c))
+    for kind in LONG_POLICY_KINDS:
+        label = POLICY_KINDS[kind][0]
         for y in (2023, 2024, 2025, 2026):
             add(f"{kind}-policy-{y}", f"sharepoint/policies/{kind}-policy-{y}.pdf", "policy",
                 f"{FUND} {label} {y}", date(y, 1, 10), policy(rng, kind, y, target()), "policy",
@@ -288,18 +296,18 @@ def long_docs(rng: random.Random, companies: list[dict]) -> list[tuple[Doc, str,
     for m in range(20):
         when = date(2025, 3, 1) + timedelta(days=30 * m + rng.randint(0, 9))
         people = rng.sample(PARTNERS, 3) + rng.sample(ANALYSTS, 2)
-        names = [name(p) for p in people]
-        long = meeting(rng, names, [{**c, "round": rng.choice(ROUNDS[1:])} for c in rng.sample(pool, 3)], target())
+        long = meeting(rng, [name(p) for p in people],
+                       [terms(c, round=rng.choice(ROUNDS[1:])) for c in rng.sample(pool, 3)], target())
         add(f"meeting-ic-{when.isoformat()}", f"calls/{when.isoformat()}-investment-committee.vtt", "committee-meeting",
             f"Investment committee meeting, {fmt_date(when)}", when, long, "meeting",
             f"the investment committee meeting of {fmt_date(when)}", users=people)
     for c in picks[50:70]:
-        add(f"dd-{c['slug']}", f"sharepoint/diligence/dd-{c['slug']}.docx", "diligence-report",
-            f"Technical due diligence report: {c['name']}", date(2026, rng.randint(1, 11), 12),
-            diligence(rng, c, target()), "diligence", f"the technical due diligence report on {c['name']}", acl(c))
+        add(f"dd-{slug(c)}", f"sharepoint/diligence/dd-{slug(c)}.docx", "diligence-report",
+            f"Technical due diligence report: {c.name}", date(2026, rng.randint(1, 11), 12),
+            diligence(rng, terms(c), target()), "diligence", f"the technical due diligence report on {c.name}", acl(c))
     for lp in LPS:
-        slug = lp.lower().replace(" ", "-")
-        add(f"side-letter-{slug}", f"sharepoint/finance/side-letters/side-letter-{slug}.docx", "side-letter",
+        lp_slug = lp.lower().replace(" ", "-")
+        add(f"side-letter-{lp_slug}", f"sharepoint/finance/side-letters/side-letter-{lp_slug}.docx", "side-letter",
             f"Side letter: {lp}", date(2024, rng.randint(1, 12), 1), side_letter(rng, lp, target()), "side-letter",
             f"the side letter with {lp}", ["partners", "finance"])
     return out
@@ -307,125 +315,149 @@ def long_docs(rng: random.Random, companies: list[dict]) -> list[tuple[Doc, str,
 
 # ---------------------------------------------------------------- golden set
 
-LONG_PER_FAMILY = {"memo": 27, "review": 20, "policy": 18, "meeting": 12, "diligence": 13, "side-letter": 10}
+NORMAL_PER_KIND = {"board-deck": 8, "investment-memo": 6, "term-sheet": 5, "call-transcript": 4, "research-note": 2}
+LONG_PER_FAMILY = {"memo": 6, "review": 5, "policy": 4, "meeting": 4, "diligence": 3, "side-letter": 3}
+WHERE = ("start", "middle", "end")
 
 
-def _asker(rng: random.Random, doc: Doc) -> str:
+def _asker(rng, doc: Doc) -> str:
     """Someone who may read the document."""
-    may = [p.id for p in PEOPLE if p.id in doc.acl_users or set(doc.acl_groups) & {*p.groups, "all-staff"}]
-    return rng.choice(may)
+    return rng.choice(LargeWorld.readers(doc))
 
 
-def golden_long(rng: random.Random, longs: list[tuple[Doc, str, str]]) -> list[dict]:
-    """100 questions. Each family's documents take turns, so most documents get one question and some two.
-    A fact is used only if its answer is in the document exactly once."""
-    out = []
+def _where(text: str, must: str) -> str:
+    at = text.index(must) / len(text)
+    return "start" if at < 1 / 3 else "middle" if at < 2 / 3 else "end"
+
+
+def golden_long(world: LargeWorld) -> list[dict]:
+    """25 questions. Each family's documents take turns. A fact is used only if its answer is in the document
+    exactly once. Each pick goes to the place (start, middle, end) with the fewest answers so far, so long
+    answers stay spread over their documents."""
+    rng = world.rng("large-golden-long")
+    out: list[dict] = []
+    placed = Counter({w: 0 for w in WHERE})
     for family, count in LONG_PER_FAMILY.items():
-        docs = [(d, words) for d, f, words in longs if f == family]
+        docs = [(d, words) for d, f, words in world.longs if f == family]
         rng.shuffle(docs)
-        used: set[tuple[str, str]] = set()
-        n = 0
-        while len([q for q in out if q["family"] == family]) < count:
-            doc, words = docs[n % len(docs)]
-            n += 1
+        for doc, words in docs[:count]:
             text = doc.text()
-            facts = [(h, s, m, q) for h, s, m, q in doc.meta["facts"]
-                     if q and text.count(m) == 1 and (doc.id, m) not in used]
-            if not facts:
-                continue
-            heading, _, must, question = rng.choice(facts)
-            used.add((doc.id, must))
-            where = text.index(must) / len(text)
-            out.append({"id": "", "type": "long", "family": family, "asker": _asker(rng, doc),
-                        "question": question.format(doc=words)[0].upper() + question.format(doc=words)[1:],
-                        "expected_answer": must, "must_contain": [must], "sources": [doc.id],
-                        "requirement": "Q1, long document", "section": heading,
-                        "where": "start" if where < 1 / 3 else "middle" if where < 2 / 3 else "end"})
-    for n, q in enumerate(out, start=1):
-        q["id"] = f"LL{n:03d}"
+            facts = [(h, m, q, _where(text, m)) for h, _, m, q in doc.meta["facts"] if q and text.count(m) == 1]
+            least = min(placed[w] for _, _, _, w in facts)
+            heading, must, question, where = rng.choice([f for f in facts if placed[f[3]] == least])
+            placed[where] += 1
+            asked = question.format(doc=words)
+            out.append({"id": f"LL{len(out) + 1:03d}", "type": "long", "family": family, "asker": _asker(rng, doc),
+                        "question": asked[0].upper() + asked[1:], "expected_answer": must, "must_contain": [must],
+                        "sources": [doc.id], "requirement": "Q1, long document", "section": heading, "where": where})
     return out
 
 
-def golden_normal(rng: random.Random, docs: list[Doc], companies: list[dict], deals: list[dict]) -> list[dict]:
-    """50 questions about short documents: 15 decks, 12 memos, 10 term sheet mails, 8 calls, 5 outlooks."""
-    by_id = {c["id"]: c for c in companies}
-    deal_by_id = {d["id"]: d for d in deals}
+def golden_normal(world: LargeWorld) -> list[dict]:
+    """25 questions about short documents of the large part."""
+    rng = world.rng("large-golden-normal")
+    w = world.world
+    deal_by_id = {d.id: d for d in w.deals}
     kinds: dict[str, list[Doc]] = {}
-    for d in docs:
+    for d in world.short:
         kinds.setdefault(d.kind, []).append(d)
-    out = []
+    out: list[dict] = []
 
     def q(asker, question, answer, sources):
         out.append({"id": f"NL{len(out) + 1:03d}", "type": "normal", "asker": asker, "question": question,
                     "expected_answer": answer, "must_contain": [answer], "sources": sources, "requirement": "Q1"})
 
-    for d in rng.sample(kinds["board-deck"], 15):
-        c = by_id[d.meta["company"]]
-        q(_asker(rng, d), f"What ARR did {c['name']} report in its {d.meta['quarter']} board deck?",
+    for d in rng.sample(kinds["board-deck"], NORMAL_PER_KIND["board-deck"]):
+        c = w.company(d.meta["company"])
+        q(_asker(rng, d), f"What ARR did {c.name} report in its {d.meta['quarter']} board deck?",
           usd_m(d.meta["arr"]), [d.id])
-    memos = [d for d in kinds["investment-memo"]]
-    for d in rng.sample(memos, 12):
+    for d in rng.sample(kinds["investment-memo"], NORMAL_PER_KIND["investment-memo"]):
         deal = deal_by_id[d.meta["deal"]]
-        c = by_id[deal["company"]]
-        q(_asker(rng, d), f"How much did we invest in {c['name']} in its {deal['round']} round?",
-          usd_m(deal["amount"]), [d.id, f"mail-{deal['id']}-term-sheet"])
+        q(_asker(rng, d), f"How much did we invest in {w.company(deal.company_id).name} in its {deal.round} round?",
+          usd_m(deal.amount_musd), [d.id, f"mail-{deal.id}-term-sheet"])
     mails = [d for d in kinds["email"] if "deal" in d.meta]
-    for d in rng.sample(mails, 10):
+    for d in rng.sample(mails, NORMAL_PER_KIND["term-sheet"]):
         deal = deal_by_id[d.meta["deal"]]
-        c = by_id[deal["company"]]
-        q(d.acl_users[0], f"At what pre-money valuation did we sign the term sheet with {c['name']} for the {deal['round']} round?",
-          usd_m(deal["pre"]), [d.id, f"memo-{deal['id']}"])
-    for d in rng.sample(kinds["call-transcript"], 8):
-        c = by_id[d.meta["company"]]
-        q(d.meta["analyst"], f"What did the CEO of {c['name']} say about net revenue churn on the call of {fmt_date(d.created)}?",
+        q(d.acl_users[0], f"At what pre-money valuation did we sign the term sheet with "
+                          f"{w.company(deal.company_id).name} for the {deal.round} round?",
+          usd_m(deal.pre_money_musd), [d.id, f"memo-{deal.id}"])
+    for d in rng.sample(kinds["call-transcript"], NORMAL_PER_KIND["call-transcript"]):
+        c = w.company(d.meta["company"])
+        q(d.meta["analyst"], f"What did the CEO of {c.name} say about net revenue churn on the call of {fmt_date(d.created)}?",
           f"{d.meta['churn']} percent", [d.id])
-    for d in rng.sample(kinds["research-note"], 5):
+    for d in rng.sample(kinds["research-note"], NORMAL_PER_KIND["research-note"]):
         period, sector = d.title.removeprefix("Sector outlook ").split(": ")
         q(_asker(rng, d), f"What was our view on {sector} in the {period} sector outlook?", d.meta["stance"], [d.id])
     return out
 
 
-# ---------------------------------------------------------------- write it all
+# ---------------------------------------------------------------- the world, the parts, the files
+
+def build(seed: int = SEED) -> tuple[LargeWorld, list[tuple[str, Part]]]:
+    """The core of the large corpus and every part, in memory."""
+    main = build_world(seed)
+    core = LargeWorld(seed=seed, world=build_large_world(main, seed), main=main,
+                      main_docs=tuple(build_docs(main, seed)), short=(), longs=())
+    core = replace(core, short=tuple(short_docs(core)))
+    core = replace(core, longs=tuple(long_docs(core)))
+    return core, [(module, builder(core)) for module, builder in discover_parts()]
+
+
+def assemble(core: LargeWorld, parts: list[tuple[str, Part]]) -> tuple[list[Doc], list[dict]]:
+    """Core documents with replacements in place, then each part's new documents; core questions, then each
+    part's questions. Ids and paths stay unique."""
+    docs = core.docs
+    for module, part in parts:
+        for new in part.replace:
+            at = next((n for n, d in enumerate(docs) if d.id == new.id), None)
+            assert at is not None, f"{module} replaces {new.id}, which is not a core document"
+            docs[at] = new
+    for _, part in parts:
+        docs += part.docs
+    golden = golden_normal(core) + golden_long(core)
+    for _, part in parts:
+        golden += part.questions
+    assert len({d.id for d in docs}) == len(docs), "doc ids are unique"
+    assert len({d.path for d in docs}) == len(docs), "paths are unique"
+    assert len({q["id"] for q in golden}) == len(golden), "question ids are unique"
+    return docs, golden
+
+
+def companies_record(core: LargeWorld) -> list[dict]:
+    main = {c.id for c in core.main.companies}
+    return [{"id": c.id, "name": c.name, "sector": c.sector, "city": c.city, "status": c.status,
+             "restricted": c.restricted, "slice": "main" if c.id in main else "large"} for c in core.world.companies]
+
 
 def generate(out: Path = OUT, golden_path: Path | None = GOLDEN, seed: int = SEED) -> dict:
     started = time.perf_counter()
-    rng = random.Random(seed)
-    companies = build_companies(rng)
-    deals = build_deals(rng, companies)
-    short = short_docs(random.Random(seed + 1), companies, deals)
-    longs = long_docs(random.Random(seed + 2), companies)
-    docs = short + [d for d, _, _ in longs]
-    assert len({d.id for d in docs}) == len(docs), "doc ids are unique"
-    assert len({d.path for d in docs}) == len(docs), "paths are unique"
+    core, parts = build(seed)
+    docs, golden = assemble(core, parts)
 
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    with (out / "manifest.jsonl").open("w", encoding="utf-8") as f:
-        for d in docs:
-            render(d, out)
-            f.write(json.dumps({
-                "id": d.id, "path": d.path, "source": d.source, "kind": d.kind, "title": d.title,
-                "created": d.created.isoformat(), "acl": {"groups": d.acl_groups, "users": d.acl_users},
-                "flags": [], "text": d.text(),
-            }, ensure_ascii=False) + "\n")
-    (out / "people.json").write_text(json.dumps(
-        [{"id": p.id, "name": p.name, "title": p.title, "groups": [*p.groups, "all-staff"]} for p in PEOPLE],
-        indent=2), encoding="utf-8")
+    write_corpus(docs, out)
+    (out / "companies.json").write_text(json.dumps(companies_record(core), indent=2), encoding="utf-8")
+    for _, part in parts:
+        for rel, text in part.files.items():
+            (out / rel).parent.mkdir(parents=True, exist_ok=True)
+            (out / rel).write_text(text, encoding="utf-8")
 
-    golden = golden_normal(random.Random(seed + 3), short, companies, deals) + golden_long(random.Random(seed + 4), longs)
     if golden_path:
         golden_path.parent.mkdir(parents=True, exist_ok=True)
         types = ", ".join(f"{t} {n}" for t, n in Counter(q["type"] for q in golden).items())
         where = ", ".join(f"{w} {n}" for w, n in sorted(Counter(q["where"] for q in golden if "where" in q).items()))
         header = (f"# Golden set for the LARGE corpus: {len(golden)} questions. Generated by "
                   f"`uv run python -m lab.datagen.large`; do not edit by hand.\n"
-                  f"# Seed: {seed}. Types: {types}. Long answers sit at the {where} of their document.\n"
-                  f"# Decision 0011. The main golden set (eval/golden.yaml) is separate and unchanged.\n")
+                  f"# One world, two sizes (decision 0014). World date (as_of): {AS_OF.isoformat()}. Seed: {seed}.\n"
+                  f"# Types: {types}. Long answers sit at the {where} of their document.\n"
+                  f"# The main golden set (eval/golden.yaml) is separate and unchanged.\n")
         golden_path.write_text(header + yaml.safe_dump(golden, sort_keys=False, allow_unicode=True, width=110),
                                encoding="utf-8")
-    return {"docs": len(docs), "short": len(short), "long": len(longs), "companies": len(companies),
-            "deals": len(deals), "golden": len(golden), "seconds": round(time.perf_counter() - started, 1)}
+    return {"docs": len(docs), "main": len(core.main_docs), "short": len(core.short), "long": len(core.longs),
+            "parts": [m for m, _ in parts], "companies": len(core.world.companies), "deals": len(core.world.deals),
+            "golden": len(golden), "seconds": round(time.perf_counter() - started, 1)}
 
 
 def main() -> None:

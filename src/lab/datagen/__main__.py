@@ -1,4 +1,6 @@
-"""Generate the made-up fund data and the golden set.
+"""Generate the MAIN corpus, the slice of the one world (decision 0014), and its golden set.
+
+The large corpus, the whole world, is `uv run python -m lab.datagen.large`. It contains this one unchanged.
 
     uv run python -m lab.datagen            # data to data/generated, golden set to eval/golden.yaml
     uv run python -m lab.datagen --out DIR  # data elsewhere
@@ -16,8 +18,8 @@ import yaml
 
 from .docs import build_docs
 from .golden import build_golden
-from .render import render
-from .world import AS_OF, PEOPLE, SEED, build_world
+from .render import write_corpus
+from .world import AS_OF, SEED, build_world
 
 
 def generate(out: Path, golden_path: Path | None, seed: int = SEED) -> dict:
@@ -26,23 +28,7 @@ def generate(out: Path, golden_path: Path | None, seed: int = SEED) -> dict:
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    with (out / "manifest.jsonl").open("w", encoding="utf-8") as f:
-        for d in docs:
-            render(d, out)
-            f.write(json.dumps({
-                "id": d.id,
-                "path": d.path,
-                "source": d.source,
-                "kind": d.kind,
-                "title": d.title,
-                "created": d.created.isoformat(),
-                "acl": {"groups": d.acl_groups, "users": d.acl_users},
-                "flags": d.meta.get("flags", []),
-                "text": d.text(),
-            }, ensure_ascii=False) + "\n")
-    (out / "people.json").write_text(json.dumps(
-        [{"id": p.id, "name": p.name, "title": p.title, "groups": [*p.groups, "all-staff"]} for p in PEOPLE],
-        indent=2), encoding="utf-8")
+    write_corpus(docs, out)
     (out / "deals.json").write_text(json.dumps(
         [{"id": d.id, "company": world.company(d.company_id).name, "sector": world.company(d.company_id).sector,
           "date": d.date.isoformat(), "round": d.round, "amount_musd": d.amount_musd,

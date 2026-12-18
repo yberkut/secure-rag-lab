@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from email.message import EmailMessage
 from email.utils import format_datetime
@@ -14,6 +15,33 @@ from openpyxl import Workbook
 from pptx import Presentation
 
 from .docs import Doc
+from .world import PEOPLE
+
+
+def manifest_record(d: Doc) -> dict:
+    """One line of manifest.jsonl: the plain text and the rights of a document."""
+    return {
+        "id": d.id,
+        "path": d.path,
+        "source": d.source,
+        "kind": d.kind,
+        "title": d.title,
+        "created": d.created.isoformat(),
+        "acl": {"groups": d.acl_groups, "users": d.acl_users},
+        "flags": d.meta.get("flags", []),
+        "text": d.text(),
+    }
+
+
+def write_corpus(docs: list[Doc], out: Path) -> None:
+    """Every document as a file, manifest.jsonl and people.json. Both corpora are written by this one function."""
+    with (out / "manifest.jsonl").open("w", encoding="utf-8") as f:
+        for d in docs:
+            render(d, out)
+            f.write(json.dumps(manifest_record(d), ensure_ascii=False) + "\n")
+    (out / "people.json").write_text(json.dumps(
+        [{"id": p.id, "name": p.name, "title": p.title, "groups": [*p.groups, "all-staff"]} for p in PEOPLE],
+        indent=2), encoding="utf-8")
 
 
 def render(doc: Doc, out_dir: Path) -> Path:

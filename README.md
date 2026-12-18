@@ -8,16 +8,18 @@ I built it as a learning project. It is work in progress and it is not used in p
 
 All documents belong to a made-up investment fund, "Varnholt Capital". The people, the deals and the documents are invented by a seeded generator (`src/lab/datagen/`). Same seed, same data. There is no real client, employer or person data in this repo.
 
+One world, two sizes (decision 0014). The generator builds one world. The **main corpus** (`data/generated/`, 256 documents, 38 companies, 44 deals, golden set `eval/golden.yaml`) is an exact slice of it and stays byte for byte the same. The **large corpus** (`data/generated-large/`, `lab.datagen.large`) is the whole world: the main corpus plus 360 more companies, short and long documents around it, with the same people and the same kinds of rights (1,946 documents, 454 deals). Its golden set is `eval/golden-large.yaml`. Every number in this repo says which corpus it comes from.
+
 ## How it is made
 
 - An AI coding agent writes the code.
 - I design the system, set the requirements, make each decision and check the result.
-- Each step ends with a short decision record in `docs/adr/`: two options, the choice, why, and what is lost. There are 12 records now.
+- Each step ends with a short decision record in `docs/adr/`: two options, the choice, why, and what is lost. There are 14 records now.
 - The rule of the project: first build a part by hand in its simplest form, then compare it with a ready tool. Measure first, then tune.
 
 ## What is built
 
-- **Corpus generator.** About 256 documents in docx, pptx, xlsx, pdf, eml (email) and vtt (call transcripts). Each has access rights (groups and users). A larger generated corpus sits next to it, with its own 150-question golden set (`lab.datagen.large`).
+- **Corpus generator.** About 256 documents in docx, pptx, xlsx, pdf, eml (email) and vtt (call transcripts). Each has access rights (groups and users). The large corpus is the whole world around it, with its own golden set (`lab.datagen.large`, see "What the data is").
 - **Ingestion** (`src/lab/rag/crack.py`, `chunk.py`, `ingest.py`). Text extraction from all six formats. Tables from Word and PDF stay as Markdown rows. Two chunkers: fixed-size windows with overlap, and a structure-aware chunker that follows sections. An optional context prefix before each chunk (`contextualize.py`). Incremental ingestion with a fingerprint manifest, so only changed files are processed again. Retry with backoff on rate limits.
 - **Search.** BM25 written by hand (`bm25.py`). Vector search with cosine (`vector.py`) on a real local embedding model, `BAAI/bge-small-en-v1.5`, through fastembed. Hybrid search fused with Reciprocal Rank Fusion, k = 60 (`rrf.py`, `search.py`).
 - **HNSW measurement** (`hnsw_demo.py`). faiss HNSW against exact (flat) search on 50,000 synthetic vectors blended from the real chunk vectors. It reports time per question and recall@10 at different efSearch and M.
@@ -31,7 +33,7 @@ All documents belong to a made-up investment fund, "Varnholt Capital". The peopl
 - **Cost estimate** command (`cost.py`).
 - **Evaluation of the search** (`evaluate.py`, `eval/golden.yaml`). A golden set of 38 questions: 30 core (15 normal, 5 with no answer, 5 forbidden for the asker's role, 5 counting) plus 8 on long documents. It reports hit rate@k and MRR for keyword, vector and hybrid search.
 - **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, how often the model nearly refused (a Mixed reply, see `GLOSSARY.md`), time and tokens. "$43.5 million" counts as "USD 43.5 million". Every answer is saved to a file, so a person can read what the checks cannot judge. The golden set, both measures and their files live in one module (`golden.py`). It runs on the fakes or on the real model (`--model llama`, with `--seed` and `--thinking`); `--keyword-gate off` turns off the keyword gate before the model.
-- **Tests.** 225 tests pass, 4 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
+- **Tests.** 230 tests pass, 4 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
 
 ## Measured with the real model
 

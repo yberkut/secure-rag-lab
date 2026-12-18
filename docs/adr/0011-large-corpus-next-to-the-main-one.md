@@ -1,7 +1,8 @@
 # 0011. A large made-up corpus NEXT TO the main one, with its own golden set
 
 - **Stage:** lessons 02 to 11. **Date:** 2026-12-05.
-- **Status:** the Operator chose option B on 2026-12-05; Claude built it.
+- **Status:** replaced by decision 0014 (one world, two sizes) on 2026-12-18. Before that: the Operator chose
+  option B on 2026-12-05; Claude built it.
 
 ## Context
 
