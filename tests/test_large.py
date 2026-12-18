@@ -68,6 +68,8 @@ def test_the_large_corpus_holds_the_main_slice(large):
     """Every main document is in the large corpus, the same to the last character, at the same path."""
     docs, main = large["docs"], large["main"]
     for doc_id, doc in main.items():
+        if doc_id == "deal-ledger":  # the large corpus has the world ledger; the main one is its subset
+            continue
         assert docs[doc_id] == doc, doc_id
         assert (large["out"] / doc["path"]).stat().st_size > 0
     own_paths = {d["path"] for d in large["own"].values()}
@@ -251,3 +253,105 @@ def test_batched_embedder_keeps_the_order_and_the_cache(tmp_path):
     assert cached.misses == 3  # the repeated text is embedded once
     assert CachedEmbedder(FakeEmbedder(), "fake", tmp_path).vectors.keys() == cached.vectors.keys()
     assert np.array_equal(batched.embed_query("b"), FakeEmbedder().embed_query("b"))
+
+
+# ---------- the world ledger and the count questions (ticket 02) ----------
+
+def ledger_rows(out: Path) -> list[tuple]:
+    from openpyxl import load_workbook
+
+    sheet = load_workbook(out / "sharepoint" / "finance" / "deal-ledger.xlsx", read_only=True).worksheets[0]
+    return list(sheet.iter_rows(values_only=True))
+
+
+def test_the_large_corpus_has_the_world_ledger_and_the_main_one_is_its_subset(large):
+    world = json.loads((large["out"] / "deals.json").read_text(encoding="utf-8"))
+    main = json.loads((large["main_out"] / "deals.json").read_text(encoding="utf-8"))
+    assert len(main) == 44
+    assert all(d in world for d in main)
+    companies = large["companies"]
+    assert 380 <= len(world) <= 500 and len(world) / len(companies) == pytest.approx(44 / 38, rel=0.15)
+    assert {d["company"] for d in world} == {c["name"] for c in companies}
+    assert len({d["id"] for d in world}) == len(world)
+    # the spreadsheet: the same form and the same rights as the main one, one row per deal of the world
+    rows = ledger_rows(large["out"])
+    assert rows[0] == ledger_rows(large["main_out"])[0]
+    assert [r[0] for r in rows[1:]] == [d["id"] for d in world]
+    assert large["docs"]["deal-ledger"]["acl"] == large["main"]["deal-ledger"]["acl"]
+    assert large["docs"]["deal-ledger"]["path"] == large["main"]["deal-ledger"]["path"]
+
+
+def recompute(question: dict, deals: list[dict], people: dict) -> list[str]:
+    """The facts a count question needs, computed from the deal truth file alone (not from the generator)."""
+    from datetime import date, timedelta
+
+    ask = question["count"]
+    when = date.fromisoformat
+    if ask["tool"] == "sum_deal_amounts":
+        total = sum(d["amount_musd"] for d in deals if when(d["date"]).year == ask["year"])
+        return [f"USD {round(total, 1):.1f} million"]
+    if ask["tool"] == "count_deals":
+        return [str(sum(1 for d in deals if d["sector"] == ask["sector"] and d["date"] >= ask["since"]))]
+    if ask["tool"] == "deals_per_lead_partner":
+        leads = Counter(d["lead_partner"] for d in deals).most_common()
+        assert leads[0][1] > leads[1][1], "one partner leads"
+        return [people[leads[0][0]]["name"], str(leads[0][1])]
+    if "status" in ask:
+        return [str(len({d["company"] for d in deals if d["status"] == ask["status"]}))]
+    until = when(ask["until"])
+    put_in: Counter[str] = Counter()
+    for d in deals:
+        if until - timedelta(days=365) < when(d["date"]) <= until:
+            put_in[d["company"]] += d["amount_musd"]
+    return [str(sum(1 for amount in put_in.values() if amount > ask["more_than_musd"]))]
+
+
+def test_count_questions_are_computed_over_the_whole_ledger(large):
+    deals = json.loads((large["out"] / "deals.json").read_text(encoding="utf-8"))
+    main = json.loads((large["main_out"] / "deals.json").read_text(encoding="utf-8"))
+    count = [q for q in large["golden"] if q["type"] == "count"]
+    assert len(count) == 15 and all(q["id"].startswith("CL") for q in count)
+    assert {q["count"]["tool"] for q in count} == {"count_deals", "sum_deal_amounts", "companies",
+                                                   "deals_per_lead_partner"}
+    ledger = large["docs"]["deal-ledger"]
+    differs = 0
+    for q in count:
+        assert q["sources"] == ["deal-ledger"], q["id"]
+        assert can_see(large["people"][q["asker"]], ledger), q["id"]
+        assert q["must_contain"] == recompute(q, deals, large["people"]), q["id"]
+        assert all(fact in q["expected_answer"] for fact in q["must_contain"]), q["id"]
+        differs += q["must_contain"] != recompute(q, main, large["people"])
+    assert differs >= 13, "the answers need the whole ledger, not the main 44 deals"
+    assert len({q["asker"] for q in count}) == 5  # every person who may read the ledger asks
+
+
+class NoSearch:
+    """The count questions do not need the search: an index that finds nothing."""
+
+    def relevant(self, *args, **kwargs) -> list[str]:
+        return []
+
+
+def test_the_fake_agent_answers_every_count_question_with_a_ledger_tool(large):
+    from lab.rag.agent import FakeModel, Ledger, ledger_acl, ledger_path
+    from lab.rag.golden import measure_answers, through_agent
+
+    count = [q for q in large["golden"] if q["type"] == "count"]
+    ask = through_agent(NoSearch(), Ledger(ledger_path(large["out"])), ledger_acl(large["out"]), FakeModel())
+    result = measure_answers(count, ask, "agent", "fake")
+    assert result.count("ledger_tool") == (15, 15)
+    assert result.count("right", "count") == (15, 15)
+    assert {tool for o in result.outcomes for tool in o.tools} == {"count_deals", "sum_deal_amounts", "companies",
+                                                                  "deals_per_lead_partner"}
+    assert all(o.tools[0] == q["count"]["tool"] for o, q in zip(result.outcomes, count, strict=True))
+
+
+def test_the_answer_measure_takes_the_corpus():
+    from lab.rag.evaluate_answers import parse
+    from lab.rag.pipeline import DATA, DATA_LARGE, GOLDEN, GOLDEN_LARGE
+
+    main = parse([])
+    assert (main.corpus, main.data, main.golden) == ("main", DATA, GOLDEN)
+    large = parse(["--corpus", "large"])
+    assert (large.data, large.golden) == (DATA_LARGE, GOLDEN_LARGE)
+    assert parse(["--corpus", "large", "--golden", "x.yaml"]).golden == Path("x.yaml")
