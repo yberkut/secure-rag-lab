@@ -240,3 +240,17 @@ def test_the_lab_never_calls_haiku_and_keeps_its_instruction_with_the_live_forms
     instruction = INSTRUCTION.read_text(encoding="utf-8")
     assert INSTRUCTION.parent == live_path(GOLDEN_LARGE).parent
     assert all(f"`{style}`" in instruction for style in STYLES)
+
+
+# ---------- the committed live forms ----------
+
+def test_every_question_has_a_committed_live_form_whose_hash_and_style_match():
+    live = load_live(live_path(GOLDEN_LARGE))
+    assert list(live) == [question["id"] for question in GOLDEN]
+    styles = assign_styles(GOLDEN)
+    assert {i: entry["style"] for i, entry in live.items()} == styles
+    asked = in_form(GOLDEN, "live", live)  # fails on a stale hash
+    assert all(q["question"].strip() and q["question"] != q["plain"] for q in asked)
+    # the committed file is what the import gives for its own texts: no hand edit slipped past the checks
+    again = import_live(GOLDEN, {i: {"style": e["style"], "live": e["live"]} for i, e in live.items()})
+    assert again == list(live.values())

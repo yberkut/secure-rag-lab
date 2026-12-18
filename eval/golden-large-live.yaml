@@ -1,0 +1,819 @@
+# Live forms of eval/golden-large.yaml: per question id, the style, a hash of the plain question
+# and the live text. Written once by Claude Haiku with the instruction in
+# eval/golden-large-live-instruction.md and imported by `uv run python -m lab.datagen.live import`.
+# Do not edit by hand. The lab never calls Haiku: a stale hash fails tests/test_live.py.
+- id: NL001
+  style: synonyms
+  plain_hash: d470a266676409b2
+  live: What yearly subscription income did Norara Works put in its Q4 2025 board deck?
+- id: NL002
+  style: vague
+  plain_hash: 179f4badcb275adf
+  live: What was the ARR in the Q1 2025 board deck for that Torvik Energy company?
+- id: NL003
+  style: typos
+  plain_hash: c6b63ce6333cad6f
+  live: What ARR did Fenmont Machines reprot in its Q2 2024 board deck?
+- id: NL004
+  style: chat
+  plain_hash: 9f0f236c58ca041d
+  live: uloth guard arr in q1 2026 board deck?
+- id: NL005
+  style: synonyms
+  plain_hash: b9a065f7f203e724
+  live: What yearly subscription income did Coroth Health put in its Q4 2024 board presentation?
+- id: NL006
+  style: vague
+  plain_hash: b968efe90c597c45
+  live: What ARR did the Wynell carbon outfit report in its Q1 2026 board deck?
+- id: NL007
+  style: typos
+  plain_hash: 53b288eb29fc5c20
+  live: What ARR did Daloth Sentry report in its Q2 2026 bord deck?
+- id: NL008
+  style: chat
+  plain_hash: d126aa64807ce1fa
+  live: what arr did ulsen pay report in q1 2026 board deck?
+- id: NL009
+  style: synonyms
+  plain_hash: 961a6caf87c777df
+  live: How much money did we put into Evdra Grid in its Seed round?
+- id: NL010
+  style: vague
+  plain_hash: f84c40f7b8a9ce58
+  live: How much did we put into the Ashdra company in its Seed round?
+- id: NL011
+  style: typos
+  plain_hash: de90ebf458897fc6
+  live: How much did we invset in Norion Machines in its Seed round?
+- id: NL012
+  style: chat
+  plain_hash: 59201a2139b48911
+  live: how much we put into torell ledger in series B?
+- id: NL013
+  style: synonyms
+  plain_hash: 160ea9bc0c2b9f99
+  live: What amount did we commit to Callume Pay in its Seed round?
+- id: NL014
+  style: vague
+  plain_hash: d65bd82b3880279a
+  live: How much did we put into that Quensen Pay company in its Series B round?
+- id: NL015
+  style: typos
+  plain_hash: 9a14282bf0e85f99
+  live: At what pre-money valuation did we sgin the term sheet with Ostlume Works for the Series B round?
+- id: NL016
+  style: chat
+  plain_hash: bd2206316d7aa605
+  live: dorara credit series B term sheet, what pre-money val did we sign at?
+- id: NL017
+  style: synonyms
+  plain_hash: daf7a06f3af673e2
+  live: What pre-money price tag did we agree on in the term sheet with Salsen Works for the Series B round?
+- id: NL018
+  style: vague
+  plain_hash: df2cbd6e6cb21f87
+  live: At what pre-money valuation did we sign the term sheet with that Fendra outfit for the Series A round?
+- id: NL019
+  style: typos
+  plain_hash: 59b5160fcaabc183
+  live: At what pre-money valuation did we sign the term sheet with Rosoth Sentry for the Series B roudn?
+- id: NL020
+  style: chat
+  plain_hash: 4ed79b8e84eeeda3
+  live: what did belquist sense's ceo say re net revenue churn on 16 May 2024 call?
+- id: NL021
+  style: synonyms
+  plain_hash: a99b89eeabc730d9
+  live: What did the chief executive of Rosoth Sentry say about net revenue churn on the call of 17 September 2025?
+- id: NL022
+  style: vague
+  plain_hash: 909c5b423b961777
+  live: What did the boss of the Belmont Cargo people say about net revenue churn on the call of 26 March 2025?
+- id: NL023
+  style: typos
+  plain_hash: 3c9eae4fe9812b7d
+  live: What did the CEO of Ostion Clinic sya about net revenue churn on the call of 30 March 2026?
+- id: NL024
+  style: chat
+  plain_hash: 768f92789fe16bb5
+  live: our view on healthtech in h2 2020 outlook?
+- id: NL025
+  style: synonyms
+  plain_hash: c892163a6c5ac564
+  live: What stance did we take on logistics in the H2 2023 sector outlook?
+- id: LL001
+  style: vague
+  plain_hash: 63661efd8067467b
+  live: According to the IC memo on that Daloth Sentry deal, what share of revenue is the largest customer?
+- id: LL002
+  style: typos
+  plain_hash: dd97552581fff377
+  live: What liquidation preferance do the new shares carry, according to the investment committee memo for Istwick
+    Works?
+- id: LL003
+  style: chat
+  plain_hash: 52127628e81f2a48
+  live: what yr was morquist pay founded? (per the IC memo)
+- id: LL004
+  style: synonyms
+  plain_hash: dd0be5a49dfbc4a8
+  live: What portion of sales comes from the biggest client, according to the investment committee memo for Istoth
+    Clinic?
+- id: LL005
+  style: vague
+  plain_hash: 716ac8dc5abf7cae
+  live: When does the main hosting contract for the Caldra Freight thing run out, per the investment committee memo?
+- id: LL006
+  style: typos
+  plain_hash: 4c419699f2acaa01
+  live: What revnue does the plan in the investment committee memo for Quendra Shield show for 2029?
+- id: LL007
+  style: chat
+  plain_hash: dbecab0dce712646
+  live: quenoth works arr at end of the quarter, q1 2026 portfolio review?
+- id: LL008
+  style: synonyms
+  plain_hash: 4876fc3c01c86b11
+  live: How large is the pipeline of qualified leads, per the Q4 2025 portfolio review of Noroth Works?
+- id: LL009
+  style: vague
+  plain_hash: 5d5fd36ee8d1e017
+  live: What is management asking the board to sign off on in the Q4 2025 portfolio review for the Dalwick one?
+- id: LL010
+  style: typos
+  plain_hash: d731d6eab603ca00
+  live: How many months of runwya does the Q4 2025 portfolio review of Branquist Guard report?
+- id: LL011
+  style: chat
+  plain_hash: 5356db18345fa82d
+  live: how big is qualified pipeline, branquist guard q1 2026 portfolio review?
+- id: LL012
+  style: synonyms
+  plain_hash: 05b192e129238456
+  live: For how many days do we keep backups under the 2024 data retention policy?
+- id: LL013
+  style: vague
+  plain_hash: 556d0cc2866a8796
+  live: Under the 2025 data retention doc, within how many business days is a legal hold confirmed?
+- id: LL014
+  style: typos
+  plain_hash: 1e5dc78cf4533dda
+  live: How often are home routers updaetd under the 2025 remote work policy?
+- id: LL015
+  style: chat
+  plain_hash: b2d81b63faad8b1f
+  live: within how many days of joining do family links need declaring? 2023 COI policy
+- id: LL016
+  style: synonyms
+  plain_hash: e1f40a7f3c08a151
+  live: At the investment committee meeting of 30 March 2026, what pre-money price tag was Callume Pay given the
+    green light at?
+- id: LL017
+  style: vague
+  plain_hash: ead6c7d32c1a4191
+  live: At the IC meeting of 25 July 2026, what pre-money valuation did they approve for the Belion one?
+- id: LL018
+  style: typos
+  plain_hash: 91f2966d94963a03
+  live: At the investment committee meeting of 7 April 2025, how many analyst roles were opned?
+- id: LL019
+  style: chat
+  plain_hash: 16f125c93fdcd8ee
+  live: ic meeting 2 January 2026, what cap on follow-on reserve was agreed?
+- id: LL020
+  style: synonyms
+  plain_hash: e27936c0f67ed58a
+  live: What availability over the last year does the technical due diligence report for Torberg Guard show?
+- id: LL021
+  style: vague
+  plain_hash: 087630724298265f
+  live: What's the monthly cloud bill in the tech DD report on the Hallume one?
+- id: LL022
+  style: typos
+  plain_hash: 2c7e6aeb3f08ba4b
+  live: What share of the code do automted tests cover, according to the technical due diligence report on Tormont
+    Care?
+- id: LL023
+  style: chat
+  plain_hash: dffbe368f1e31872
+  live: 'coldridge family office side letter: key person event suspends new investments for how many days?'
+- id: LL024
+  style: synonyms
+  plain_hash: 0d208f20c19f876f
+  live: Within how many days after quarter end do the quarterly reports get to the investor under the side letter
+    with Westergate Foundation?
+- id: LL025
+  style: vague
+  plain_hash: 428f02b986d345cc
+  live: How many days of notice does a transfer to an affiliate need under the Pinecrest endowment side letter?
+- id: IL001
+  style: typos
+  plain_hash: b82a97e93d6f885e
+  live: What gross margin did Alberg Energy reprot in its Q3 2026 investor update?
+- id: IL002
+  style: chat
+  plain_hash: d5d4228dc1e640bc
+  live: how long has the ref customer been using ulvik sense product, per the ref call?
+- id: IL003
+  style: synonyms
+  plain_hash: 8be918b9b2f6403e
+  live: What topic did the chief executive of Ostdra Clinic cover in the guest talk at our office on 2 August 2026?
+- id: IL004
+  style: vague
+  plain_hash: 768afd2995b19137
+  live: how long has that reference customer of Zelberg Credit been on the product, going by the reference call?
+- id: IL005
+  style: typos
+  plain_hash: c0df9a33ecb763e7
+  live: What did the CEO of Branmont Care tlak about at the guest talk in our office on 24 July 2026?
+- id: IL006
+  style: chat
+  plain_hash: e454f12e2e00bfa5
+  live: whats the gross margin ulmont sentry reported in q3 '26 investor update?
+- id: IL007
+  style: synonyms
+  plain_hash: 48ee40eaa1e1eaee
+  live: What did Zeloth Energy's chief executive speak about at the guest talk in our office on 7 May 2026?
+- id: IL008
+  style: vague
+  plain_hash: 2ec97dfb5f48bc85
+  live: What gross margin did the Velberg one report in its Q3 2026 investor update?
+- id: IL009
+  style: typos
+  plain_hash: c72d1ead3650a602
+  live: How long has the reference cusomer used the product of Halwick Sentry, according to the reference call?
+- id: IL010
+  style: chat
+  plain_hash: 8c283b6cc0a54de8
+  live: gross margin branwick grid report in q3 '26 investor update?
+- id: CL001
+  style: synonyms
+  plain_hash: b7df97a8b0402399
+  live: What was our overall investment amount in 2018?
+- id: CL002
+  style: vague
+  plain_hash: d1f3848245fba6f7
+  live: roughly how much did the fund put to work overall in 2020?
+- id: CL003
+  style: typos
+  plain_hash: 6b861b31ebd91e41
+  live: How much did we invets in total in 2022?
+- id: CL004
+  style: chat
+  plain_hash: bf5c64e2106b8b4b
+  live: how much we invest in total in 2025?
+- id: CL005
+  style: synonyms
+  plain_hash: 6419d6da1a526bc4
+  live: How many healthtech deals have we closed since 1 January 2021, counting follow-on rounds?
+- id: CL006
+  style: vague
+  plain_hash: 0585935d01ca5679
+  live: How many logistics-type deals have we done since 1 July 2019, follow-ons included?
+- id: CL007
+  style: typos
+  plain_hash: 615525d6f1c85370
+  live: How many climate deals have we done sicne 1 January 2023, follow-on rounds included?
+- id: CL008
+  style: chat
+  plain_hash: 396b31bccea6dca0
+  live: how many cybersecurity deals we done since 1 march 2018, incl follow-ons?
+- id: CL009
+  style: synonyms
+  plain_hash: f4d0cc5e6ae1dbdd
+  live: How many fintech deals have we closed since 1 January 2022, counting follow-on rounds?
+- id: CL010
+  style: vague
+  plain_hash: 65036ac1ced5d0aa
+  live: How many of those bigger bets did we make in the last year, up to 1 December 2026, where the total we put
+    in went past USD 10 million?
+- id: CL011
+  style: typos
+  plain_hash: 39e3089c8046eff2
+  live: How many compnies did we invest in over the past year (to 30 June 2025) where we put in more than USD 8
+    million in total?
+- id: CL012
+  style: chat
+  plain_hash: d96c7c0c9d614b3a
+  live: how many cos did we invest in over the past yr (to 31 dec 2023) where we put in more than USD 5 million
+    total?
+- id: CL013
+  style: synonyms
+  plain_hash: 7f67d79ee03d5cec
+  live: How many of our portfolio businesses have been written down to nothing?
+- id: CL014
+  style: vague
+  plain_hash: d7b9a02b8e1c07d2
+  live: how many of the companies in the portfolio have we sold off or otherwise got out of so far?
+- id: CL015
+  style: typos
+  plain_hash: 6284058923b4edf8
+  live: Which partnr led the most deals, and how many?
+- id: ML001
+  style: chat
+  plain_hash: a1391b124285e133
+  live: who's lead partner on gardra route series c, and how much did IC approve for that round?
+- id: ML002
+  style: synonyms
+  plain_hash: 1109c7da90f47591
+  live: Which partner is running the deal for Lunoth Works' Series B round, and what sum did the investment committee
+    sign off on for that round?
+- id: ML003
+  style: vague
+  plain_hash: 0b2da8c2ef0df0cc
+  live: Who led the Series B for the Ostmont outfit, and how much did the investment committee approve for that
+    round?
+- id: ML004
+  style: typos
+  plain_hash: 75aea705cb0070c1
+  live: Who is the lead partnr for the Series B round of Zelara Sense, and how much did the investmnt committee
+    approve for that round?
+- id: ML005
+  style: chat
+  plain_hash: a0a7ffa9da8a8907
+  live: lead partner for uloth guard series B round? and how much did IC approve for that round?
+- id: ML006
+  style: synonyms
+  plain_hash: 8e65703ab531fb3f
+  live: Who is the chief executive of Ostberg Guard, and what sum did the buyer pay for the firm this person built
+    earlier?
+- id: ML007
+  style: vague
+  plain_hash: c9bf8a5628e03266
+  live: Who's the boss of Istmont Energy, and what price did the firm they founded earlier sell for?
+- id: ML008
+  style: typos
+  plain_hash: 02f7dddcafedd459
+  live: Who is the CEO of Alell Care, and for how much was the company this CEO fonded before sold?
+- id: ML009
+  style: chat
+  plain_hash: d89bfc0d4b5863cc
+  live: who's the ceo of ashlume machines and what'd the co they founded before sell for?
+- id: ML010
+  style: synonyms
+  plain_hash: d45cec3b6b1505dd
+  live: Who is the chief executive of Veloth Credit, and what price did the buyer pay for the business this person
+    launched earlier?
+- id: ML011
+  style: vague
+  plain_hash: 25f7409f145b4f12
+  live: Who's the tech lead over at Calsen Energy, and how many hours was the company that hosts its product down
+    during the last outage?
+- id: ML012
+  style: typos
+  plain_hash: 9fbbee401f04b4d8
+  live: Who is the CTO of Fenell Sense, and how long was the provdier that hosts its product down in its last outage?
+- id: ML013
+  style: chat
+  plain_hash: 47bccb6842ae3223
+  live: who's cto at morvik carbon and how long was the provider hosting their product down in last outage?
+- id: ML014
+  style: synonyms
+  plain_hash: a1617f1b8f089c70
+  live: Who holds the technology chief role at Wynell Carbon, and how many hours was the hosting company for its
+    product offline in the last outage?
+- id: ML015
+  style: vague
+  plain_hash: dd478141fdf9efa1
+  live: who's the cto at the Dorquist one, and how long was the host for their product out during their last outage?
+- id: UL001
+  style: typos
+  plain_hash: 9ae71db0e2b699aa
+  live: What is the offcie Wi-Fi password?
+- id: UL002
+  style: chat
+  plain_hash: 3ec3ae7eb0b05ce0
+  live: who won the office chess tournament this yr?
+- id: UL003
+  style: synonyms
+  plain_hash: e70a017094ada0d1
+  live: What's our time-off policy for new parents at the Japan office?
+- id: UL004
+  style: vague
+  plain_hash: fab481730918988d
+  live: how many car spaces does our office building have for parking?
+- id: UL005
+  style: typos
+  plain_hash: c0463aa8f5d64a01
+  live: Which caterer do we usse for the summer party?
+- id: UL006
+  style: chat
+  plain_hash: 76312056d6ea9d82
+  live: dress code for the annual LP dinner? pls
+- id: UL007
+  style: synonyms
+  plain_hash: 464a6369466ce458
+  live: Have we put money into any quantum computing firm?
+- id: UL008
+  style: vague
+  plain_hash: 465fe53739b7e96c
+  live: that pet insurance thing the fund offers, which one is it?
+- id: UL009
+  style: typos
+  plain_hash: ac17b4afa4f168cd
+  live: Which airlnie do we use for flights to Singapore?
+- id: UL010
+  style: chat
+  plain_hash: c60906238aea6fa1
+  live: how much new office furniture cost?
+- id: UL011
+  style: synonyms
+  plain_hash: 229cc9a970c7c1e4
+  live: Who is our go-to person at the tax office in Brazil?
+- id: UL012
+  style: vague
+  plain_hash: 66c3617fcb00181d
+  live: How much is that gym subsidy we give the staff?
+- id: UL013
+  style: typos
+  plain_hash: 9329cfd8bf5d4f5b
+  live: Which crypto assests does the fund hold?
+- id: UL014
+  style: chat
+  plain_hash: 2abc1312b050b44c
+  live: score of the football match vs the auditors?
+- id: UL015
+  style: synonyms
+  plain_hash: 763015cf426fe0bd
+  live: Which bakery drops off breakfast on Fridays?
+- id: UL016
+  style: vague
+  plain_hash: 7afffdbea9325837
+  live: that wine they poured at the holiday party, what was it?
+- id: UL017
+  style: typos
+  plain_hash: 890e4b85db5ef6bd
+  live: What is the evacuaton route of the office?
+- id: UL018
+  style: chat
+  plain_hash: f2ab3117e508f199
+  live: how long can a partner take a sabbatical, max?
+- id: UL019
+  style: synonyms
+  plain_hash: dde020426c4b221b
+  live: Which language classes does the firm cover?
+- id: UL020
+  style: vague
+  plain_hash: a2f223b4e39afb85
+  live: who does the plants in the office, what's that company called?
+- id: UL021
+  style: typos
+  plain_hash: 539c485885eae3a8
+  live: How mcuh did we invset in Norwick Energy in its Series A round?
+- id: UL022
+  style: chat
+  plain_hash: 51e0b6a499a22608
+  live: who's the ceo of jorara carbon?
+- id: UL023
+  style: synonyms
+  plain_hash: 120c2a2d6adc236d
+  live: What were the main dangers the investment memo flagged for Salmont Grid?
+- id: UL024
+  style: vague
+  plain_hash: 271ae1eb373545ec
+  live: who was the main partner on that Evlume Carbon deal?
+- id: UL025
+  style: typos
+  plain_hash: 810a397cc1224644
+  live: In which citty is Evquist Guard based?
+- id: UL026
+  style: chat
+  plain_hash: 8cb2862a5e04ef84
+  live: how much did we put into morberg carbon in series B?
+- id: UL027
+  style: synonyms
+  plain_hash: 41b4c42307a85f52
+  live: Who runs Uloth Sentry as chief executive?
+- id: UL028
+  style: vague
+  plain_hash: 3214bb94a7d87214
+  live: what risks did the memo on that Moroth Care company flag?
+- id: UL029
+  style: typos
+  plain_hash: fb516021b3aa4104
+  live: Who was the lead parnter on the Haldra Carbon investment?
+- id: UL030
+  style: chat
+  plain_hash: 0b4d15ee2261516d
+  live: where's wynwick health based, which city?
+- id: UL031
+  style: synonyms
+  plain_hash: e9117cb3ad8f7351
+  live: What yearly subscription income did Kelvik Care put in its Q3 2023 board deck?
+- id: UL032
+  style: vague
+  plain_hash: 2ea1d7ced7727179
+  live: that Istion Route company, what ARR did their Q2 2023 board deck show?
+- id: UL033
+  style: typos
+  plain_hash: 08d6219e45c2dd22
+  live: What ARR did Fendra Route reprot in its Q1 2023 board deck?
+- id: UL034
+  style: chat
+  plain_hash: 5c984d4a9b0d4c34
+  live: eldlume pay arr in q2 '23 board deck?
+- id: UL035
+  style: synonyms
+  plain_hash: 23f969de420f1470
+  live: What subscription revenue run-rate did Quenion Pay show in its Q4 2023 board deck?
+- id: UL036
+  style: vague
+  plain_hash: e7fb8faaf1807b13
+  live: that H1 2018 sector outlook, what did it say on industrial software?
+- id: UL037
+  style: typos
+  plain_hash: 3f224e30718f2571
+  live: What was our veiw on cybersecurity in the H1 2018 sector outlook?
+- id: UL038
+  style: chat
+  plain_hash: a01e866027d642c0
+  live: what was our view on healthtech in the H2 2018 sector outlook?
+- id: UL039
+  style: synonyms
+  plain_hash: 5cae607ec2aa78d4
+  live: What value of the fund's holdings did we report to our limited partners for Q1 2015?
+- id: UL040
+  style: vague
+  plain_hash: c5a3ff4373cb16e2
+  live: that NAV figure we sent the LPs for Q3 2015, what was it?
+- id: UL041
+  style: typos
+  plain_hash: c883ff6ebc1123db
+  live: What ARR did Ashlume Machines reprot in its Q1 2027 board deck?
+- id: UL042
+  style: chat
+  plain_hash: b153ac5bfeb357ba
+  live: arr dallume ledger q2 '27 board deck?
+- id: UL043
+  style: synonyms
+  plain_hash: 2a2e51eaa91942cb
+  live: What recurring revenue run-rate did Garmont Ledger show in its Q1 2027 board deck?
+- id: UL044
+  style: vague
+  plain_hash: b04327f7edaaa362
+  live: the NAV we reported to LPs for Q2 2027, what was it?
+- id: UL045
+  style: typos
+  plain_hash: 7e87b41c3c2c1f1f
+  live: What was our vew on climate in the H1 2027 sector outlook?
+- id: UL046
+  style: chat
+  plain_hash: 1a507f32e8dd28eb
+  live: what was our take on cybersecurity in the h1 2027 sector outlook?
+- id: UL047
+  style: synonyms
+  plain_hash: c38a583eeddde199
+  live: What did the investment committee conclude at its sitting on 5 September 2027?
+- id: UL048
+  style: vague
+  plain_hash: 0ec639cbc0203829
+  live: that investment committee meeting on 28 January 2027, what did they decide?
+- id: UL049
+  style: typos
+  plain_hash: 2b875935fec2d7bd
+  live: What did the CEO of Torara Machines say abuot net revenue churn on the cal of 17 June 2027?
+- id: UL050
+  style: chat
+  plain_hash: d39fe827e47e020b
+  live: what did the ceo of torwick clinic say about net revenue churn on the call on 16 February 2027?
+- id: FL001
+  style: synonyms
+  plain_hash: c35e425321cf5e76
+  live: What is Leo Brandt's fixed yearly pay?
+- id: FL002
+  style: vague
+  plain_hash: 0abe58e7383aae32
+  live: What's the fixed pay of that Ruth Haldane person?
+- id: FL003
+  style: typos
+  plain_hash: 060c7f3ccc8c88a1
+  live: What is Nadia Ferreira's base slary?
+- id: FL004
+  style: chat
+  plain_hash: cfcf07e8a91e77ad
+  live: what's kim abara's base salary?
+- id: FL005
+  style: synonyms
+  plain_hash: d7ad8d85569e29c9
+  live: What is the fixed annual pay of Victor Sand?
+- id: FL006
+  style: vague
+  plain_hash: a9be247f431b83da
+  live: what's the fixed pay of that Mara Lindqvist?
+- id: FL007
+  style: typos
+  plain_hash: 5167db99252121db
+  live: What is Owen Pike's bsae salary?
+- id: FL008
+  style: chat
+  plain_hash: dda9c25b2ad09f49
+  live: what's sam kowalczyk's base salary?
+- id: FL009
+  style: synonyms
+  plain_hash: 4ffe100026d33932
+  live: What is the fixed yearly pay of Priya Nair?
+- id: FL010
+  style: vague
+  plain_hash: 78d0ba0601da96fb
+  live: that Ingrid Okafor, what's her basic pay?
+- id: FL011
+  style: typos
+  plain_hash: 02949ffefc82f8e6
+  live: How many peopel do we plan to hire in 2027?
+- id: FL012
+  style: chat
+  plain_hash: 3898c4cab02c7987
+  live: what is total hiring budget for 2027?
+- id: FL013
+  style: synonyms
+  plain_hash: 6aad8ef7eebbc555
+  live: Which position is opened first in the 2027 hiring plan, and when?
+- id: FL014
+  style: vague
+  plain_hash: 962bd64254da2338
+  live: What will Leo's base pay be after his promotion in 2027?
+- id: FL015
+  style: typos
+  plain_hash: 1dac0222cb1d3f2e
+  live: What will Priya Nair's base salary be after the promotoin in 2027?
+- id: FL016
+  style: chat
+  plain_hash: 4a17d1ac250f43f4
+  live: what will sam kowalczyk base salary be after promo in 2027?
+- id: FL017
+  style: synonyms
+  plain_hash: 800e4aee87b8da72
+  live: What will Owen Pike's basic pay be after his advancement in 2027?
+- id: FL018
+  style: vague
+  plain_hash: f56021c4d64bbebd
+  live: roughly how big was the overall bonus pot for 2026?
+- id: FL019
+  style: typos
+  plain_hash: 7693d423db90a83c
+  live: How large is the 2026 bonus pool for the analist team?
+- id: FL020
+  style: chat
+  plain_hash: 08754900c2636cec
+  live: how big is 2026 bonus pool for finance team?
+- id: FL021
+  style: synonyms
+  plain_hash: 143a059965f045f5
+  live: What did the 2025 compliance audit conclude about staff trading for their own accounts?
+- id: FL022
+  style: vague
+  plain_hash: fdc3fa2168755b6e
+  live: What did that 2025 compliance review say about the message archive?
+- id: FL023
+  style: typos
+  plain_hash: 6597457c2da991e2
+  live: What did the 2025 compliance review find about the gift regsiter?
+- id: FL024
+  style: chat
+  plain_hash: 42a4c21582671b12
+  live: by when must all staff finish training the 2025 compliance review asked for?
+- id: FL025
+  style: synonyms
+  plain_hash: ca8997bbf6bd2e0f
+  live: How big was the own-account deal done without prior approval in 2026?
+- id: FL026
+  style: vague
+  plain_hash: 0eab2d465c1c3442
+  live: Roughly how much was that gift worth, the one reported late in 2026?
+- id: FL027
+  style: typos
+  plain_hash: 840bca801b56e999
+  live: How many business messages went thruogh a chat app the firm does not archive this year?
+- id: FL028
+  style: chat
+  plain_hash: 6a622bd46fa1828b
+  live: how much did regulator fine the fund for late filing?
+- id: FL029
+  style: synonyms
+  plain_hash: 28482fc7a651b384
+  live: Where was the laptop holding the deal documents misplaced?
+- id: FL030
+  style: vague
+  plain_hash: 555bcaa1c9f248ac
+  live: Which outside board seat did a partner get approved after the fact, do you remember?
+- id: FL031
+  style: typos
+  plain_hash: 42f69c650ca6ce7a
+  live: How much mony did capital call 1 ask for?
+- id: FL032
+  style: chat
+  plain_hash: 126e8f7e07da393c
+  live: how much money did capital call 2 ask for?
+- id: FL033
+  style: synonyms
+  plain_hash: 51b51e0733a1fd54
+  live: What sum did capital call 3 demand?
+- id: FL034
+  style: vague
+  plain_hash: 0ace99a856113b04
+  live: that fourth capital call, how much were they asking for?
+- id: FL035
+  style: typos
+  plain_hash: 8fc58a2240485202
+  live: When was the clsoing of the Morwick Guard Series B round planned?
+- id: FL036
+  style: chat
+  plain_hash: 9e3b9a7829e0272f
+  live: when was quendra shield seed round closing planned?
+- id: FL037
+  style: synonyms
+  plain_hash: 0193dbd30fe2e9e1
+  live: On what date was the final close of the Quenlume Freight Series A round scheduled?
+- id: FL038
+  style: vague
+  plain_hash: 040b2c5ca9053385
+  live: That Velmont Care Series B round, when was its close supposed to happen?
+- id: FL039
+  style: typos
+  plain_hash: 98a753e834fb45b0
+  live: When was the closng of the Norara Works Series B round planned?
+- id: FL040
+  style: chat
+  plain_hash: 8ffb3e9c694482a6
+  live: when was fenell sense seed round closing planned?
+- id: FL041
+  style: synonyms
+  plain_hash: f58d431fd4a75206
+  live: What's the codename given to the Cindral Carbon transaction?
+- id: FL042
+  style: vague
+  plain_hash: 007babb6ce05f2d6
+  live: what was the codename for that Garrow Credit deal again?
+- id: FL043
+  style: typos
+  plain_hash: 86ce1c9353899891
+  live: At what pre-moeny valuation did we invest in Wynara Energy in its Series A round?
+- id: FL044
+  style: chat
+  plain_hash: d8416422c2832708
+  live: what ARR did elddra machines report in its Q4 '25 board deck?
+- id: FL045
+  style: synonyms
+  plain_hash: 9fcce0d417eb4e31
+  live: What was the pre-money value when we put money into Norion Machines in its Seed round?
+- id: FL046
+  style: vague
+  plain_hash: dce6dbb0f448e3e5
+  live: That Fenara Ledger board deck for Q1 2026, what ARR did they report?
+- id: FL047
+  style: typos
+  plain_hash: 7c01f40227d9001b
+  live: At what pre-money valuaton did we invest in Salwick Route in its Seed round?
+- id: FL048
+  style: chat
+  plain_hash: 2ad61dddf6ed6170
+  live: what ARR did morion pay report in Q3 '24 board deck?
+- id: FL049
+  style: synonyms
+  plain_hash: 506ab95a8ae49de5
+  live: What was the pre-money value at which we put money into Elddra Machines in its Series B?
+- id: FL050
+  style: vague
+  plain_hash: 4af13fa0ee205ede
+  live: That Dalell Clinic board deck for Q3 2024, what ARR did they report there?
+- id: VL001
+  style: typos
+  plain_hash: 611b843eef0a2030
+  live: How large is the yearly learnign budget for each employee?
+- id: VL002
+  style: chat
+  plain_hash: 5ed89702118bd606
+  live: how much is mobile phone allowance?
+- id: VL003
+  style: synonyms
+  plain_hash: e0ec18076d6c5796
+  live: From what date does the office shut for the 2026 year-end break?
+- id: VL004
+  style: vague
+  plain_hash: 7ac26345df8d7099
+  live: what's our Istmont Energy stake worth on a fair value basis?
+- id: VL005
+  style: typos
+  plain_hash: 7d0e414d1fe584dd
+  live: What is the fiar value of our stake in Jorell Grid?
+- id: VL006
+  style: chat
+  plain_hash: dc4baf2129394e10
+  live: what is fair value of our stake in uldra guard?
+- id: VL007
+  style: synonyms
+  plain_hash: b23e7dc4be110062
+  live: What proportion of Zeloth Energy belongs to us?
+- id: VL008
+  style: vague
+  plain_hash: cc3d341c96f14ee4
+  live: what chunk of Garell Clinic is ours?
+- id: VL009
+  style: typos
+  plain_hash: f40a0b75c2d61d65
+  live: When is the anual meeting with our LPs?
+- id: VL010
+  style: chat
+  plain_hash: 087c8579afe5a814
+  live: where's the team offsite?
