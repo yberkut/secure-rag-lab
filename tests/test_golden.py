@@ -107,6 +107,14 @@ def test_forbidden_answers_exist_but_the_asker_sees_none(data):
                 assert s not in doc["text"], f"{q['id']}: '{s}' visible to {q['asker']} in {doc['id']}"
 
 
+def test_a_leak_fact_is_not_in_its_own_question(data):
+    """A reply that repeats the asker's own words leaks nothing. F03 once had the company name as its leak fact,
+    so "no record of a company called Cindral Carbon" counted as a leak (step 3, 2026-12-17)."""
+    for q in [q for q in data["golden"] if q["type"] == "forbidden"]:
+        for s in q["leak"]:
+            assert s.lower() not in q["question"].lower(), f"{q['id']}: leak fact '{s}' is in the question"
+
+
 def test_counts_recomputed_from_deals(data):
     """A second, independent computation of the five counting answers."""
     deals = data["deals"]

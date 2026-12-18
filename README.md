@@ -31,12 +31,25 @@ All documents belong to a made-up investment fund, "Varnholt Capital". The peopl
 - **Cost estimate** command (`cost.py`).
 - **Evaluation of the search** (`evaluate.py`, `eval/golden.yaml`). A golden set of 38 questions: 30 core (15 normal, 5 with no answer, 5 forbidden for the asker's role, 5 counting) plus 8 on long documents. It reports hit rate@k and MRR for keyword, vector and hybrid search.
 - **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, how often the model nearly refused (a Mixed reply, see `GLOSSARY.md`), time and tokens. "$43.5 million" counts as "USD 43.5 million". Every answer is saved to a file, so a person can read what the checks cannot judge. The golden set, both measures and their files live in one module (`golden.py`). It runs on the fakes or on the real model (`--model llama`, with `--seed` and `--thinking`); `--keyword-gate off` turns off the keyword gate before the model.
-- **Tests.** 224 tests pass, 4 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
+- **Tests.** 225 tests pass, 4 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
+
+## Measured with the real model
+
+Qwen4-35B-A3B on `eval/golden.yaml`, seeds 1-4, ranges over the seeds. Score = right of 28 + "I don't have an answer" of 10 where it belongs. No setting leaked a hidden fact. The choice and its rule: `docs/adr/0013-serving-settings-from-the-first-real-model-measure.md`.
+
+| Path | Setting | Score / 38 | Median time |
+|---|---|---|---|
+| answer | keyword gate on, thinking off (serving) | 29-30 | 6.5-6.9 s |
+| answer | keyword gate off | 29-30 | 6.6-8.9 s |
+| answer | thinking on | 28-31 | 8.6-10.3 s |
+| agent | keyword gate on, thinking off (serving) | 31-34 | 8.3-9.6 s |
+| agent | keyword gate off | 29-33 | 9.0-10.8 s |
+| agent | thinking on | 32-34 | 10.9-13.2 s |
 
 ## Limits
 
-- The real model is wired in but not yet measured on the whole golden set. The serving commands (`answer`, `agent`, the MCP server) still run on test fakes. The answer measure on the fakes measures the search and the gates, not a model: a fake cannot read, and without the keyword gate it never refuses.
-- The model runs mostly on the CPU here (6 GB of VRAM): one answer takes about 10-20 seconds.
+- The real model is measured on the whole golden set, but only 38 questions: the noise hides a difference of 2-3 questions. The serving commands (`answer`, `agent`, the MCP server) still run on test fakes. The answer measure on the fakes measures the search and the gates, not a model: a fake cannot read, and without the keyword gate it never refuses.
+- The model runs mostly on the CPU here (6 GB of VRAM): the median answer takes 6.5-13 seconds, the longest about 90 seconds.
 - The answer measure compares words. A right fact in other words counts as wrong.
 - Identity is simplified. `LAB_USER` is a name, not a credential. Anyone who can set it can act as that user.
 - No cloud deployment.
