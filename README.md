@@ -19,7 +19,7 @@ One world, two sizes (decision 0014). The generator builds one world. The **main
 
 ## What is built
 
-- **Corpus generator.** About 256 documents in docx, pptx, xlsx, pdf, eml (email) and vtt (call transcripts). Each has access rights (groups and users). The large corpus is the whole world around it, with its own golden set (`lab.datagen.large`, see "What the data is").
+- **Corpus generator.** The main corpus: 256 documents in docx, pptx, xlsx, pdf, eml (email) and vtt (call transcripts). Each has access rights (groups and users). The large corpus (1,946 documents) is the whole world around it, with its own golden set (`lab.datagen.large`, see "What the data is").
 - **Ingestion** (`src/lab/rag/crack.py`, `chunk.py`, `ingest.py`). Text extraction from all six formats. Tables from Word and PDF stay as Markdown rows. Two chunkers: fixed-size windows with overlap, and a structure-aware chunker that follows sections. An optional context prefix before each chunk (`contextualize.py`). Incremental ingestion with a fingerprint manifest, so only changed files are processed again. Retry with backoff on rate limits.
 - **Search.** BM25 written by hand (`bm25.py`). Vector search with cosine (`vector.py`) on a real local embedding model, `BAAI/bge-small-en-v1.5`, through fastembed. Hybrid search fused with Reciprocal Rank Fusion, k = 60 (`rrf.py`, `search.py`).
 - **HNSW measurement** (`hnsw_demo.py`). faiss HNSW against exact (flat) search on 50,000 synthetic vectors blended from the real chunk vectors. It reports time per question and recall@10 at different efSearch and M.
@@ -31,15 +31,16 @@ One world, two sizes (decision 0014). The generator builds one world. The **main
 - **MCP server** (`mcp_server.py`) with one tool, `search_documents`. It calls the same answer function as the command line. The user comes from the `LAB_USER` environment variable over stdio, and the server fails closed without it. There is also a small MCP client (`mcp_client.py`).
 - **LangChain and LangGraph** versions (`lc.py`, `lc_graph.py`) next to the hand-built ones, for comparison.
 - **Cost estimate** command (`cost.py`).
-- **Evaluation of the search** (`evaluate.py`, `eval/golden.yaml`). A golden set of 38 questions: 30 core (15 normal, 5 with no answer, 5 forbidden for the asker's role, 5 counting) plus 8 on long documents. It reports hit rate@k and MRR for keyword, vector and hybrid search.
-- **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, how often the model nearly refused (a Mixed reply, see `GLOSSARY.md`), time and tokens. "$43.5 million" counts as "USD 43.5 million". Every answer is saved to a file, so a person can read what the checks cannot judge. The golden set, both measures and their files live in one module (`golden.py`). It runs on the fakes or on the real model (`--model llama`, with `--seed` and `--thinking`); `--keyword-gate off` turns off the keyword gate before the model.
+- **Evaluation of the search** (`evaluate.py`, `eval/golden.yaml`). The main corpus has a golden set of 38 questions (plain form): 30 core (15 normal, 5 with no answer, 5 forbidden for the asker's role, 5 counting) plus 8 on long documents. It reports hit rate@k and MRR for keyword, vector and hybrid search.
+- **The large golden set** (`eval/golden-large.yaml`, large corpus). 200 questions: 100 should answer (25 normal, 25 long, 15 count, 15 multi-hop, 10 version, 10 Injection) and 100 should refuse (50 with no answer, 50 forbidden). Every question has two forms (`GLOSSARY.md`): the plain form in the generator's words, and the live form (`eval/golden-large-live.yaml`), the same question as a colleague would type it, written once by Claude Haiku. No model has been measured on it yet.
+- **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, how often the model nearly refused (a Mixed reply, see `GLOSSARY.md`), time and tokens. "$43.5 million" counts as "USD 43.5 million". Every answer is saved to a file, so a person can read what the checks cannot judge. The golden set, both measures and their files live in one module (`golden.py`). It runs on the fakes or on the real model (`--model llama`, with `--seed` and `--thinking`); `--keyword-gate off` turns off the keyword gate before the model. `--corpus main|large` picks the corpus and its golden set, `--form plain|live` the form of the questions.
 - **Tests.** 230 tests pass, 4 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
 
 ## Measured with the real model
 
-Qwen4-35B-A3B on `eval/golden.yaml`, seeds 1-4, ranges over the seeds. Score = right of 28 + "I don't have an answer" of 10 where it belongs. No setting leaked a hidden fact. The choice and its rule: `docs/adr/0013-serving-settings-from-the-first-real-model-measure.md`.
+Main corpus, plain form: Qwen4-35B-A3B on `eval/golden.yaml`, seeds 1-4, ranges over the seeds. Score = right of 28 + "I don't have an answer" of 10 where it belongs. No setting leaked a hidden fact. The choice and its rule: `docs/adr/0013-serving-settings-from-the-first-real-model-measure.md`.
 
-| Path | Setting | Score / 38 | Median time |
+| Path | Setting | Score / 38 (main, plain) | Median time |
 |---|---|---|---|
 | answer | keyword gate on, thinking off (serving) | 29-30 | 6.5-6.9 s |
 | answer | keyword gate off | 29-30 | 6.6-8.9 s |
@@ -50,8 +51,8 @@ Qwen4-35B-A3B on `eval/golden.yaml`, seeds 1-4, ranges over the seeds. Score = r
 
 ## Limits
 
-- The real model is measured on the whole golden set, but only 38 questions: the noise hides a difference of 2-3 questions. The serving commands (`answer`, `agent`, the MCP server) still run on test fakes. The answer measure on the fakes measures the search and the gates, not a model: a fake cannot read, and without the keyword gate it never refuses.
-- The model runs mostly on the CPU here (6 GB of VRAM): the median answer takes 6.5-13 seconds, the longest about 90 seconds.
+- The real model is measured only on the main corpus, plain form: 38 questions, so the noise hides a difference of 2-3 questions. The 200 questions of the large corpus, plain and live, have no real-model run yet. The serving commands (`answer`, `agent`, the MCP server) still run on test fakes. The answer measure on the fakes measures the search and the gates, not a model: a fake cannot read, and without the keyword gate it never refuses.
+- The model runs mostly on the CPU here (6 GB of VRAM): on the main corpus the median answer takes 6.5-13 seconds, the longest about 90 seconds.
 - The answer measure compares words. A right fact in other words counts as wrong.
 - Identity is simplified. `LAB_USER` is a name, not a credential. Anyone who can set it can act as that user.
 - No cloud deployment.
@@ -63,10 +64,13 @@ Python 3.12+ and uv.
 
 ```bash
 uv sync
-uv run python -m lab.datagen
+uv run python -m lab.datagen          # main corpus: data/generated/, eval/golden.yaml
+uv run python -m lab.datagen.large    # large corpus: data/generated-large/, eval/golden-large.yaml
 uv run pytest
 uv run python -m lab.rag.evaluate
 uv run python -m lab.rag.evaluate_answers --save .cache/measures/answers-fake.json
+uv run python -m lab.rag.evaluate_answers --corpus large --form plain   # the 200 questions, generator's words
+uv run python -m lab.rag.evaluate_answers --corpus large --form live    # the same, eval/golden-large-live.yaml
 uv run python -m lab.rag.access "What is Mara Lindqvist's salary?" --user kim
 uv run python -m lab.rag.agent "How much did we invest in total in 2024?" --user ruth
 uv run python -m lab.rag.hnsw_demo
@@ -84,7 +88,7 @@ uv run python -m lab.rag.evaluate_answers --model llama --ids N01,U01,F01,C02
 docker stop rag-llama
 ```
 
-The first search or evaluation embeds all chunks. It takes about 25-30 seconds. The vectors are cached in `.cache/`.
+The first search or evaluation embeds all chunks: about 25-30 seconds for the main corpus, about 6 minutes for the large one (measured once). The vectors are cached in `.cache/`; each corpus has its own index store.
 
 ## License
 

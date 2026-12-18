@@ -29,8 +29,9 @@ lesson and test that quotes the main corpus.
 - A company, a person, a deal or a policy means the same thing in both corpora. A number from the main corpus
   and a number from the large one speak about one fund.
 - The slice costs nothing: it is built by the same code from the same seed (20261203), so the main corpus,
-  `eval/golden.yaml` and its 44 deals stay byte for byte as they were. A test holds the SHA-256 of today's
-  `manifest.jsonl`, `deals.json` and `people.json`.
+  `eval/golden.yaml` and its 44 deals stay byte for byte as they were. A test holds one SHA-256 over every
+  file of today's main corpus (docx, pptx, xlsx and pdf too: the renderers stamp each file with its document's
+  date), and the large corpus must hold the same bytes for every file of the slice but the deal ledger.
 - The secrets, rights and the poisoned note of the main corpus are in the large one too, so the new question
   types can use them.
 
@@ -42,13 +43,20 @@ What was built:
   names of the slice and of its code names are kept out of the large part. `companies.json` lists every
   company with its slice.
 - Fund papers exist once, in the slice: the LP reports, the capital calls and the travel policies. The large
-  part does not write them again (0011 did), so its long policies are five kinds, not six.
+  part does not write them again (0011 did). So its long POLICY documents cover five policy subjects, not the
+  six of `large_long.POLICY_KINDS` (no travel policy). The six long-document FAMILIES (memo, review, policy,
+  meeting, diligence, side letter) all stay, as `test_golden_shape` checks.
 - Each module draws from its own random numbers, seeded with the world seed and a fixed name, so adding one
   part does not change another.
 - `part.py`: a module `large_<name>.py` with `build_part(world) -> Part` adds its own documents, files and
   questions. The question types of step 3b come in this way.
 - Golden set: 25 normal and 25 long questions (it was 50 and 100). Each long pick goes to the place in the
   document with the fewest answers so far: start 8, middle 9, end 8.
+
+Later in step 3b (tickets 02 to 07) the parts filled the large golden set to 200 questions: 100 should answer
+(25 normal, 25 long, 15 count, 15 multi-hop, 10 version, 10 Injection) and 100 should refuse (50 no_answer,
+50 forbidden). Every question exists in two forms: the plain form (`eval/golden-large.yaml`) and the live form
+(`eval/golden-large-live.yaml`, see GLOSSARY.md).
 
 ## What we lose
 
