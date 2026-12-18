@@ -272,6 +272,8 @@ class FakeModel:
             return ToolCall("deals_per_lead_partner")
         if re.search(r"how many .*companies .*written off", q):
             return ToolCall("companies", {"status": "written-off"})
+        if re.search(r"how many .*companies .*\bexited\b", q):
+            return ToolCall("companies", {"status": "exited"})
         return ToolCall("search_documents", {"question": question})
 
     @staticmethod
