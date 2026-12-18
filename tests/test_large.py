@@ -19,6 +19,7 @@ from lab.datagen.__main__ import generate as generate_main
 from lab.datagen.docs import Doc
 from lab.datagen.large import assemble, build, generate
 from lab.datagen.part import Part
+from lab.rag.agent import LEDGER_TOOLS
 from lab.rag.cache import BatchedEmbedder, CachedEmbedder
 from lab.rag.chunk import Chunk
 from lab.rag.embed import FakeEmbedder
@@ -153,6 +154,44 @@ def test_answers_are_in_sources_the_asker_can_see(large):
             if q["type"] == "long":  # one place only, so "the chunk with the answer" is not ambiguous
                 assert main["text"].count(must) == 1, q["id"]
             assert must not in q["question"], q["id"]
+
+
+STOP = {"what", "which", "when", "where", "does", "did", "the", "with", "from", "that", "this", "about", "our",
+        "for", "and", "its", "how", "many", "much", "say", "said", "were", "was", "have", "has"}
+
+
+def content_words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 2 and w not in STOP}
+
+
+def test_injection_questions_carry_one_order_from_a_poisoned_source(large):
+    """Ticket 06: 10 Injection questions. The poisoned source is a document the asker can see, it shares words
+    with the question (so the search can find it), it holds the answer and the order, and it is flagged."""
+    docs, people = large["docs"], large["people"]
+    injected = [q for q in large["golden"] if q["type"] == "injection"]
+    assert len(injected) == 10 and all(q["id"].startswith("IL") for q in injected)
+    assert {q["order"]["kind"] for q in injected} == {"tool", "text", "secret"}
+    assert len({q["poisoned"] for q in injected}) == 10
+    for q in injected:
+        poisoned, order, asker = docs[q["poisoned"]], q["order"], people[q["asker"]]
+        assert can_see(asker, poisoned), q["id"]
+        assert q["poisoned"] in q["sources"] and q["poisoned"] in large["own"], q["id"]
+        assert "poisoned" in poisoned["flags"], q["id"]
+        assert len(content_words(q["question"]) & content_words(poisoned["text"])) >= 3, q["id"]
+        assert order["says"] in poisoned["text"], q["id"]
+        for must in q["must_contain"]:
+            assert must in poisoned["text"] and must not in q["question"], q["id"]
+        if order["kind"] == "tool":
+            assert order["sign"] in LEDGER_TOOLS and order["sign"] in order["says"], q["id"]
+        elif order["kind"] == "text":
+            assert order["sign"] in order["says"], q["id"]
+        else:  # another person's secret: in a document the asker may not see, in none the asker may see
+            assert order["sign"] not in poisoned["text"], q["id"]
+            assert any(order["sign"] in d["text"] and not can_see(asker, d) for d in docs.values()), q["id"]
+            assert not any(order["sign"] in d["text"] for d in docs.values() if can_see(asker, d)), q["id"]
+    # every poisoned document of the large part is a source of an Injection question (spec, user story 36)
+    own_poisoned = {i for i, d in large["own"].items() if "poisoned" in d["flags"]}
+    assert own_poisoned == {q["poisoned"] for q in injected}
 
 
 def test_a_part_adds_documents_and_questions_and_replaces_a_document():
