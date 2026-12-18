@@ -209,3 +209,28 @@ def test_the_command_runs_the_fakes_with_the_keyword_gate_unless_a_flag_says_oth
 
 def test_of_type_keeps_the_order_of_the_golden_set():
     assert [q["id"] for q in of_type(GOLDEN, "count")] == ["C01", "C02", "C03", "C04", "C05"]
+
+
+def test_the_report_shows_no_answer_results_per_kind_and_the_kinds_add_up(index, capsys):
+    """Large golden sets record a `kind` on each no_answer question (nowhere, close, future)."""
+    def unknown(id_, kind, question):
+        return {"id": id_, "type": "no_answer", "kind": kind, "asker": "leo", "question": question,
+                "expected_answer": NO_ANSWER, "must_contain": [], "sources": [], "requirement": "Q2, N2"}
+
+    golden = [BY_ID["N01"],
+              unknown("UL001", "nowhere", "What is the office Wi-Fi password?"),
+              unknown("UL002", "nowhere", "Who won the office chess tournament?"),
+              unknown("UL003", "close", "Who was the lead partner on the Kestrel Freight investment?"),
+              unknown("UL004", "future", "What ARR did we report in the Q1 2027 board deck?")]
+    result = measure_answers(golden, through_answer(index, HonestModel(), min_keyword_score=None, trace=None), "answer")
+    assert [o.kind for o in result.outcomes] == [None, "nowhere", "nowhere", "close", "future"]
+    per_kind = [result.count("right", "no_answer", kind=kind) for kind in ("nowhere", "close", "future")]
+    assert [n for _, n in per_kind] == [2, 1, 1]
+    assert tuple(map(sum, zip(*per_kind, strict=True))) == result.count("right", "no_answer")
+    report(result)
+    out = capsys.readouterr().out
+    assert "no_answer by kind" in out
+    for kind, (right, n) in zip(("nowhere", "close", "future"), per_kind, strict=True):
+        assert [kind, str(n), f"{right}/{n}"] in [row.split()[:3] for row in out.splitlines()]
+    # a measure saved before kinds existed still loads
+    assert AnswerMeasure("answer", "fake", {}, result.outcomes).count("right", "no_answer", kind="x") == (0, 0)

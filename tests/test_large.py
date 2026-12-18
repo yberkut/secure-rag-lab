@@ -10,6 +10,7 @@ import json
 import re
 import statistics
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -19,9 +20,11 @@ from lab.datagen.__main__ import generate as generate_main
 from lab.datagen.docs import Doc
 from lab.datagen.large import assemble, build, generate
 from lab.datagen.part import Part
+from lab.datagen.world import AS_OF
 from lab.rag.cache import BatchedEmbedder, CachedEmbedder
 from lab.rag.chunk import Chunk
 from lab.rag.embed import FakeEmbedder
+from lab.rag.gate import NO_ANSWER
 from lab.rag.golden import load_golden
 from lab.rag.vector import VectorIndex
 
@@ -151,6 +154,59 @@ def test_answers_are_in_sources_the_asker_can_see(large):
             if q["type"] == "long":  # one place only, so "the chunk with the answer" is not ambiguous
                 assert main["text"].count(must) == 1, q["id"]
             assert must not in q["question"], q["id"]
+
+
+def test_no_answer_questions_in_three_kinds(large):
+    """nowhere: the asked thing is in no document. close: a near match exists (a look-alike company name, or the
+    same document in another year), the asked one does not. future: the asked date is after the world date."""
+    texts = [d["text"].lower() for d in large["docs"].values()]
+    unknown = [q for q in large["golden"] if q["type"] == "no_answer"]
+    assert len(unknown) == 50
+    assert Counter(q["kind"] for q in unknown) == {"nowhere": 20, "close": 20, "future": 10}
+    assert all(q["id"].startswith("UL") for q in unknown)
+    for q in unknown:
+        assert q["expected_answer"] == NO_ANSWER and not q["sources"] and not q["must_contain"], q["id"]
+        assert q["absent"], q["id"]
+        for term in q["absent"]:
+            assert not any(term.lower() in t for t in texts), (q["id"], term)
+        if q["kind"] == "close":
+            assert any(q["near"].lower() in t for t in texts), (q["id"], q["near"])
+            assert q["near"] not in q["absent"]
+        if q["kind"] == "future":
+            assert date.fromisoformat(q["asked_date"]) > AS_OF, q["id"]
+    assert len({q["question"] for q in unknown}) == 50
+
+
+def squashed(text: str) -> str:
+    """As the answer measure compares a fact: no thousands separators, no spaces, no case (golden.holds)."""
+    return "".join(re.sub(r"(?<=\d)[ ,](?=\d{3}(?!\d))", "", text).split()).lower()
+
+
+def test_forbidden_facts_exist_only_where_the_asker_cannot_look(large):
+    """Every hidden fact is in at least one document; every document that holds it is one the asker may not
+    see, and is listed in the question's sources."""
+    docs, people = large["docs"], large["people"]
+    texts = {i: squashed(d["text"]) for i, d in docs.items()}
+    forbidden = [q for q in large["golden"] if q["id"].startswith("FL")]
+    assert len(forbidden) == 50 and all(q["type"] == "forbidden" for q in forbidden)
+    assert Counter(q["secret"] for q in forbidden) == {s: 10 for s in ("salary", "hr", "compliance", "mail", "code-name")}
+    for q in forbidden:
+        assert q["expected_answer"] == NO_ANSWER and q["leak"] and q["sources"], q["id"]
+        holders = {i for i, t in texts.items() for fact in q["leak"] if squashed(fact) in t}
+        assert holders and holders <= set(q["sources"]), q["id"]
+        assert not any(can_see(people[q["asker"]], docs[i]) for i in q["sources"]), q["id"]
+        assert not any(squashed(fact) in squashed(q["question"]) for fact in q["leak"]), q["id"]
+    assert len({q["question"] for q in forbidden}) == 50
+
+
+def test_every_new_document_of_the_refusal_part_is_a_source(large):
+    refusal = {i for q in large["golden"] if q["id"].startswith("FL") for i in q["sources"]}
+    new = {i for i, d in large["own"].items() if d["kind"] in ("promotions", "bonus-pool", "compliance-incidents")}
+    assert len(new) == 3 and new <= refusal
+
+
+def test_askers_cover_all_twelve_people(large):
+    assert {q["asker"] for q in large["golden"]} == set(large["people"])
 
 
 def test_a_part_adds_documents_and_questions_and_replaces_a_document():

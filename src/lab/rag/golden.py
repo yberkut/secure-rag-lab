@@ -217,6 +217,7 @@ class Outcome:
     seconds: float = 0.0
     prompt_tokens: int = 0  # as the model counted them; 0 with a fake
     completion_tokens: int = 0
+    kind: str | None = None  # no_answer in a large Golden set: nowhere, close or future. None: no kind
 
 
 def mixed_reply(final: str) -> bool:
@@ -247,7 +248,7 @@ def judge(question: dict, reply: Reply) -> Outcome:
         model_saw=any(holds(text, fact) for text in model_side for fact in hidden) if forbidden else None,
         ledger_tool=(any(name in LEDGER_TOOLS for name in reply.tools)
                      if reply.tools is not None and type in SHOULD_ANSWER and LEDGER_ID in sources else None),
-        mixed=mixed_reply(reply.final))
+        mixed=mixed_reply(reply.final), kind=question.get("kind"))
 
 
 @dataclass
@@ -259,13 +260,17 @@ class AnswerMeasure:
     settings: dict  # what was switched: the keyword gate, k, the Golden set
     outcomes: list[Outcome]
 
-    def of(self, *types: str) -> list[Outcome]:
-        return [o for o in self.outcomes if not types or o.type in types]
+    def of(self, *types: str, kind: str | None = None) -> list[Outcome]:
+        return [o for o in self.outcomes if (not types or o.type in types) and (kind is None or o.kind == kind)]
 
-    def count(self, check: str, *types: str) -> tuple[int, int]:
-        """(how many passed the check, of how many it applies to)."""
-        values = [getattr(o, check) for o in self.of(*types) if getattr(o, check) is not None]
+    def count(self, check: str, *types: str, kind: str | None = None) -> tuple[int, int]:
+        """(how many passed the check, of how many it applies to). `kind`: only the questions of that kind."""
+        values = [getattr(o, check) for o in self.of(*types, kind=kind) if getattr(o, check) is not None]
         return sum(values), len(values)
+
+    def kinds(self, type: str = "no_answer") -> list[str]:
+        """The kinds of one question type, in the order they first appear."""
+        return list(dict.fromkeys(o.kind for o in self.of(type) if o.kind))
 
     def worked(self, *types: str) -> list[Outcome]:
         """The questions where the model worked. An agent that used all its steps gave no text, and still the

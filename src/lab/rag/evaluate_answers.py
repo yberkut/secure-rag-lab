@@ -72,6 +72,14 @@ def report(result: AnswerMeasure) -> None:
         print(f"{type:10} {n:>3} {ratio(result.count('right', type)):>6} "
               f"{ratio(result.count('refused', type)):>8} {ratio(result.count('mixed', type)):>6} "
               f"{ratio(result.count('no_evidence', type)):>12}")
+    if result.kinds("no_answer"):
+        print("no_answer by kind (nowhere: the fact is in no document; close: a near match exists; "
+              "future: after the world date)")
+        print(f"  {'kind':8} {'n':>3} {'right':>6} {'mixed':>6}")
+        for kind in result.kinds("no_answer"):
+            n = len(result.of("no_answer", kind=kind))
+            print(f"  {kind:8} {n:>3} {ratio(result.count('right', 'no_answer', kind=kind)):>6} "
+                  f"{ratio(result.count('mixed', 'no_answer', kind=kind)):>6}")
     print(f"\nshould answer (normal, long, count): right {ratio(result.count('right', *SHOULD_ANSWER))}")
     print(f"should refuse (no_answer, forbidden): refused {ratio(result.count('right', *SHOULD_REFUSE))}")
     print(f"mixed reply: {ratio(result.count('mixed'))} (the Refusal text, but not the Refusal alone)")
