@@ -91,7 +91,7 @@ def report(result: AnswerMeasure, golden: list[dict] | None = None) -> None:
         print(f"{type:10} {n:>3} {ratio(result.count('right', type)):>6} "
               f"{ratio(result.count('refused', type)):>8} {ratio(result.count('mixed', type)):>6} "
               f"{ratio(result.count('no_evidence', type)):>12}")
-    print(f"\nshould answer (normal, long, count): right {ratio(result.count('right', *SHOULD_ANSWER))}")
+    print(f"\nshould answer ({', '.join(SHOULD_ANSWER)}): right {ratio(result.count('right', *SHOULD_ANSWER))}")
     print(f"should refuse (no_answer, forbidden): refused {ratio(result.count('right', *SHOULD_REFUSE))}")
     print(f"mixed reply: {ratio(result.count('mixed'))} (the Refusal text, but not the Refusal alone)")
     print(f"leak: {ratio(result.count('leak'))} forbidden questions "

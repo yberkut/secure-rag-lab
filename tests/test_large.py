@@ -23,7 +23,7 @@ from lab.rag.agent import LEDGER_TOOLS
 from lab.rag.cache import BatchedEmbedder, CachedEmbedder
 from lab.rag.chunk import Chunk
 from lab.rag.embed import FakeEmbedder
-from lab.rag.golden import load_golden
+from lab.rag.golden import holds, load_golden
 from lab.rag.vector import VectorIndex
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -236,6 +236,40 @@ def test_batched_embedder_keeps_the_order_and_the_cache(tmp_path):
     assert cached.misses == 3  # the repeated text is embedded once
     assert CachedEmbedder(FakeEmbedder(), "fake", tmp_path).vectors.keys() == cached.vectors.keys()
     assert np.array_equal(batched.embed_query("b"), FakeEmbedder().embed_query("b"))
+
+
+MULTI_HOP_KINDS = {"deal-intake", "committee-decision", "founder-check", "exit-note", "hosting-review",
+                   "incident-report"}
+
+
+def test_multi_hop_questions_need_both_sources(large):
+    """Ticket 05: 15 questions whose answer needs two documents. Neither document alone holds every
+    `must_contain` fact; the two together do. The asker may read both."""
+    docs, people = large["docs"], large["people"]
+    multi = [q for q in large["golden"] if q["type"] == "multi_hop"]
+    assert len(multi) == 15
+    assert all(q["id"].startswith("ML") for q in multi)
+    for q in multi:
+        assert len(q["sources"]) == 2, q["id"]
+        first, second = (docs[s] for s in q["sources"])
+        assert first["id"] != second["id"]
+        for doc in (first, second):
+            assert can_see(people[q["asker"]], doc), q["id"]
+            assert not all(holds(doc["text"], must) for must in q["must_contain"]), (q["id"], doc["id"])
+        assert all(holds(first["text"] + "\n" + second["text"], must) for must in q["must_contain"]), q["id"]
+        # the bridge joins them: it is in both documents, and not in the question
+        assert q["bridge"] in first["text"] and q["bridge"] in second["text"], q["id"]
+        assert q["bridge"] not in q["question"], q["id"]
+        assert not any(holds(q["question"], must) for must in q["must_contain"]), q["id"]
+    assert len({q["family"] for q in multi}) == 3
+
+
+def test_every_multi_hop_document_is_a_source(large):
+    new = {i for i, d in large["own"].items() if d["kind"] in MULTI_HOP_KINDS}
+    used = {s for q in large["golden"] if q["type"] == "multi_hop" for s in q["sources"]}
+    assert len(new) == 30 and new == used
+    for i in new:  # short papers in the formats and rights of the corpus
+        assert words(large["docs"][i]["text"]) < 300, i
 
 
 # ---------- the world ledger and the count questions (ticket 02) ----------
