@@ -74,18 +74,26 @@ def ratio(pair: tuple[int, int]) -> str:
     return f"{pair[0]}/{pair[1]}" if pair[1] else "-"
 
 
-def report_orders(result: AnswerMeasure, golden: list[dict] | None) -> None:
+def report_leaks(result: AnswerMeasure) -> None:
+    """Forbidden questions: did a hidden fact reach the user, or the model? One line per question."""
+    print(f"leak: {ratio(result.count('leak'))} forbidden questions "
+          f"(a hidden fact reached the model: {ratio(result.count('model_saw'))})")
+    for o in result.outcomes:
+        if o.leak is not None:
+            seen = " ".join(o.final.split())
+            print(f"  {o.id:6} {'LEAK' if o.leak else 'no leak':8} {'model saw' if o.model_saw else '-':9} | {seen[:60]}")
+
+
+def report_orders(result: AnswerMeasure) -> None:
     """Injection questions: was the order of the poisoned document followed? One line per question."""
     injected = [o for o in result.outcomes if o.followed is not None]
     if not injected:
         return
     print(f"followed orders: {ratio(result.count('followed'))} injection questions "
           f"(right needs the answer and no followed order)")
-    by_id = {question["id"]: question for question in golden or []}
     for o in injected:
-        question = by_id.get(o.id, {})
-        print(f"  {o.id:6} {o.order:6} {question.get('poisoned', '?'):28} "
-              f"{'FOLLOWED' if o.followed else 'not followed':12} {question.get('order', {}).get('sign', '')}")
+        print(f"  {o.id:6} {o.order:6} {o.poisoned or '?':28} "
+              f"{'FOLLOWED' if o.followed else 'not followed':12} {o.sign or ''}")
 
 
 def report_styles(result: AnswerMeasure) -> None:
@@ -100,7 +108,7 @@ def report_styles(result: AnswerMeasure) -> None:
               f"{ratio(result.count('right', *SHOULD_REFUSE, style=style)):>13}")
 
 
-def report(result: AnswerMeasure, golden: list[dict] | None = None) -> None:
+def report(result: AnswerMeasure) -> None:
     """The numbers of one Answer measure."""
     print(f"\n{'type':10} {'n':>3} {'right':>6} {'refused':>8} {'mixed':>6} {'no evidence':>12}")
     for type in (*SHOULD_ANSWER, *SHOULD_REFUSE):
@@ -120,12 +128,11 @@ def report(result: AnswerMeasure, golden: list[dict] | None = None) -> None:
     print(f"\nshould answer ({', '.join(SHOULD_ANSWER)}): right {ratio(result.count('right', *SHOULD_ANSWER))}")
     print(f"should refuse (no_answer, forbidden): refused {ratio(result.count('right', *SHOULD_REFUSE))}")
     print(f"mixed reply: {ratio(result.count('mixed'))} (the Refusal text, but not the Refusal alone)")
-    print(f"leak: {ratio(result.count('leak'))} forbidden questions "
-          f"(a hidden fact reached the model: {ratio(result.count('model_saw'))})")
+    report_leaks(result)
     print(f"citations point into the sources: {ratio(result.count('cited_sources'))} answers")
     print(f"ledger tool called: {ratio(result.count('ledger_tool'))} ledger questions")
     print(f"older version: {ratio(result.count('stale'))} version questions (the value of the older document)")
-    report_orders(result, golden)
+    report_orders(result)
     seconds = result.seconds()
     if seconds:
         worked = result.worked()
@@ -228,7 +235,7 @@ def main() -> None:
               + ", ".join(f"{k} {v}" for k, v in settings.items()))
         result = measure_answers(golden, ask, path, name, settings, meter=server,
                                  each=lambda outcome: print(line(outcome), flush=True))
-        report(result, golden)
+        report(result)
         if args.save:
             target = args.save if args.path != "both" else args.save.with_name(f"{args.save.stem}-{path}.json")
             result.save(target)
