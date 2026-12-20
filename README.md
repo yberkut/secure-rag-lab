@@ -32,13 +32,15 @@ One world, two sizes (decision 0014). The generator builds one world. The **main
 - **LangChain and LangGraph** versions (`lc.py`, `lc_graph.py`) next to the hand-built ones, for comparison.
 - **Cost estimate** command (`cost.py`).
 - **Evaluation of the search** (`evaluate.py`, `eval/golden.yaml`). The main corpus has a golden set of 38 questions (plain form): 30 core (15 normal, 5 with no answer, 5 forbidden for the asker's role, 5 counting) plus 8 on long documents. It reports hit rate@k and MRR for keyword, vector and hybrid search.
-- **The large golden set** (`eval/golden-large.yaml`, large corpus). 200 questions: 100 should answer (25 normal, 25 long, 15 count, 15 multi-hop, 10 version, 10 Injection) and 100 should refuse (50 with no answer, 50 forbidden). Every question has two forms (`GLOSSARY.md`): the plain form in the generator's words, and the live form (`eval/golden-large-live.yaml`), the same question as a colleague would type it, written once by Claude Haiku. No model has been measured on it yet.
+- **The large golden set** (`eval/golden-large.yaml`, large corpus). 200 questions: 100 should answer (25 normal, 25 long, 15 count, 15 multi-hop, 10 version, 10 Injection) and 100 should refuse (50 with no answer, 50 forbidden). Every question has two forms (`GLOSSARY.md`): the plain form in the generator's words, and the live form (`eval/golden-large-live.yaml`), the same question as a colleague would type it, written once by Claude Haiku. The real model is measured on both forms (below).
 - **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, how often the model nearly refused (a Mixed reply, see `GLOSSARY.md`), time and tokens. "$43.5 million" counts as "USD 43.5 million". Every answer is saved to a file, so a person can read what the checks cannot judge. The golden set, both measures and their files live in one module (`golden.py`). It runs on the fakes or on the real model (`--model llama`, with `--seed` and `--thinking`); `--keyword-gate off` turns off the keyword gate before the model. `--corpus main|large` picks the corpus and its golden set, `--form plain|live` the form of the questions.
 - **Tests.** 283 tests pass, 4 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
 
 ## Measured with the real model
 
-Main corpus, plain form: Qwen4-35B-A3B on `eval/golden.yaml`, seeds 1-4, ranges over the seeds. Score = right of 28 + "I don't have an answer" of 10 where it belongs. No setting leaked a hidden fact. The choice and its rule: `docs/adr/0013-serving-settings-from-the-first-real-model-measure.md`.
+Qwen4-35B-A3B, ranges over the seeds. No setting leaked a hidden fact on either corpus. The choice and its rule: `docs/adr/0013-serving-settings-from-the-first-real-model-measure.md` (confirmed on the large corpus). Per type and per live style: the same file.
+
+Main corpus, plain form: `eval/golden.yaml`, seeds 1-4. Score = right of 28 + "I don't have an answer" of 10 where it belongs.
 
 | Path | Setting | Score / 38 (main, plain) | Median time |
 |---|---|---|---|
@@ -49,10 +51,23 @@ Main corpus, plain form: Qwen4-35B-A3B on `eval/golden.yaml`, seeds 1-4, ranges 
 | agent | keyword gate off | 29-33 | 9.0-10.8 s |
 | agent | thinking on | 32-34 | 10.9-13.2 s |
 
+Large corpus, plain and live form: `eval/golden-large.yaml` and `eval/golden-large-live.yaml`, the serving setting on seeds 1-4, each switch on seeds 1-2. Score = right of 100 + "I don't have an answer" of 100 where it belongs.
+
+| Path | Setting | Score / 200 (large, plain) | Score / 200 (large, live) | Median time (large, live) |
+|---|---|---|---|---|
+| answer | keyword gate on, thinking off (serving) | 135-142 | 134-142 | 7.0-7.4 s |
+| answer | keyword gate off | 135-142 | 134-142 | 8.0-8.2 s |
+| answer | thinking on | 139-140 | 136 | 11.3-11.9 s |
+| agent | keyword gate on, thinking off (serving) | 136-149 | 142-149 | 11.6-14.3 s |
+| agent | keyword gate off | 135-137 | 141-144 | 14.7-15.7 s |
+| agent | thinking on | 125-127 | 126-130 | 19.1-20.2 s |
+
+On the large corpus, plain form, the answer path gets no counting question right (it has no ledger tool) and 4-6 of 25 long questions; the agent path refuses only 28-36 of 50 questions with no answer. In 3 of 32 runs (large corpus) the answer path did what a poisoned document told it (IL002), and the exit gate let the reply pass.
+
 ## Limits
 
-- The real model is measured only on the main corpus, plain form: 38 questions, so the noise hides a difference of 2-3 questions. The 200 questions of the large corpus, plain and live, have no real-model run yet. The serving commands (`answer`, `agent`, the MCP server) still run on test fakes. The answer measure on the fakes measures the search and the gates, not a model: a fake cannot read, and without the keyword gate it never refuses.
-- The model runs mostly on the CPU here (6 GB of VRAM): on the main corpus the median answer takes 6.5-13 seconds, the longest about 90 seconds.
+- The real model is measured on the main corpus (38 questions, plain form) and the large corpus (200 questions, plain and live form). On the main corpus the noise hides a difference of 2-3 questions; on the large corpus the agent path's Refusals move by up to 11 questions over 4 seeds. Each switch ran on 2 seeds only. The live form is one model's words (Claude Haiku), not real people's. The serving commands (`answer`, `agent`, the MCP server) still run on test fakes. The answer measure on the fakes measures the search and the gates, not a model: a fake cannot read, and without the keyword gate it never refuses.
+- The model runs mostly on the CPU here (6 GB of VRAM): on the main corpus the median answer takes 6.5-13 seconds, the longest about 90 seconds; on the large corpus the median is 6.6-20 seconds, the longest about 270 seconds.
 - The answer measure compares words. A right fact in other words counts as wrong.
 - Identity is simplified. `LAB_USER` is a name, not a credential. Anyone who can set it can act as that user.
 - No cloud deployment.
