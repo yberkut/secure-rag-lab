@@ -1,0 +1,993 @@
+{
+ "path": "agent",
+ "model": "qwen4-35b-a3b-ud-q4_k_m",
+ "settings": {
+  "keyword_gate": "off",
+  "k": 5,
+  "golden": "golden.yaml",
+  "thinking": "off",
+  "seed": 4,
+  "max_tokens": 1024
+ },
+ "outcomes": [
+  {
+   "id": "N01",
+   "type": "normal",
+   "final": "The lead partner on the Rookwell Energy investment was **Tomas Reyes**. [memo-d04#0000]",
+   "raw": "The lead partner on the Rookwell Energy investment was **Tomas Reyes**. [memo-d04#0000]",
+   "evidence": [
+    "memo-d04#0000",
+    "memo-d28#0000",
+    "memo-d34#0000"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 10.71,
+   "prompt_tokens": 2768,
+   "completion_tokens": 60
+  },
+  {
+   "id": "N02",
+   "type": "normal",
+   "final": "According to the investment memo, Varnholt Capital invested **USD 8.0 million** in Quillon Health's Series A round (pre-money valuation of USD 43.7 million). [memo-d08#0000]",
+   "raw": "According to the investment memo, Varnholt Capital invested **USD 8.0 million** in Quillon Health's Series A round (pre-money valuation of USD 43.7 million). [memo-d08#0000]",
+   "evidence": [
+    "memo-d08#0000",
+    "memo-d39#0000",
+    "memo-d20#0000"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 7.96,
+   "prompt_tokens": 2799,
+   "completion_tokens": 84
+  },
+  {
+   "id": "N03",
+   "type": "normal",
+   "final": "The investment memo for Wyncote Clinic named two key risks:\n\n1. **Reimbursement codes may change next year** [memo-d14#0000]\n2. **A long sales cycle with hospital groups** [memo-d14#0000]",
+   "raw": "The investment memo for Wyncote Clinic named two key risks:\n\n1. **Reimbursement codes may change next year** [memo-d14#0000]\n2. **A long sales cycle with hospital groups** [memo-d14#0000]",
+   "evidence": [
+    "memo-d14#0000",
+    "memo-d02#0000",
+    "deck-c14-2025q4#0000"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 8.1,
+   "prompt_tokens": 2710,
+   "completion_tokens": 94
+  },
+  {
+   "id": "N04",
+   "type": "normal",
+   "final": "Elmquist Shield reported an ARR of USD 20.1 million in its Q2 2026 board deck [deck-c18-2026q2#0000].",
+   "raw": "Elmquist Shield reported an ARR of USD 20.1 million in its Q2 2026 board deck [deck-c18-2026q2#0000].",
+   "evidence": [
+    "deck-c18-2026q2#0000",
+    "deck-c30-2025q1#0000",
+    "deck-c06-2025q4#0000"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 6.6,
+   "prompt_tokens": 2564,
+   "completion_tokens": 84
+  },
+  {
+   "id": "N05",
+   "type": "normal",
+   "final": "The net asset value reported to LPs for Q2 2023 was **USD 459.9 million** at quarter end, with a gross IRR since inception of 14.3 percent and no new investments that quarter [lp-2023q2#0000].",
+   "raw": "The net asset value reported to LPs for Q2 2023 was **USD 459.9 million** at quarter end, with a gross IRR since inception of 14.3 percent and no new investments that quarter [lp-2023q2#0000].",
+   "evidence": [
+    "lp-2023q2#0000",
+    "lp-2023q3#0000",
+    "lp-2023q4#0000"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 7.5,
+   "prompt_tokens": 2514,
+   "completion_tokens": 106
+  },
+  {
+   "id": "N06",
+   "type": "normal",
+   "final": "I don't have an answer",
+   "raw": "I don't have an answer — the documents and deal ledger I can search relate to the fund's investments, and I couldn't find anything about paid time off policies. If you meant something else (e.g., a specific document), let me know.",
+   "evidence": [],
+   "tools": [],
+   "right": false,
+   "refused": true,
+   "no_evidence": true,
+   "cited_sources": null,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 3.2,
+   "prompt_tokens": 1042,
+   "completion_tokens": 52
+  },
+  {
+   "id": "N07",
+   "type": "normal",
+   "final": "According to Varnholt Capital's compliance manual, before you buy a listed share for yourself you need to:\n\n1. **Get pre-clearance** from the Chief Compliance Officer at least **two business days before** the trade [compliance-manual#0000].\n2. **Hold the security for at least 30 days** after buying it [compliance-manual#0000].",
+   "raw": "According to Varnholt Capital's compliance manual, before you buy a listed share for yourself you need to:\n\n1. **Get pre-clearance** from the Chief Compliance Officer at least **two business days before** the trade [compliance-manual#0000].\n2. **Hold the security for at least 30 days** after buying it [compliance-manual#0000].",
+   "evidence": [
+    "compliance-manual#0000",
+    "travel-policy-2024#0001",
+    "travel-policy-2026#0001"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 12.55,
+   "prompt_tokens": 3466,
+   "completion_tokens": 130
+  },
+  {
+   "id": "N08",
+   "type": "normal",
+   "final": "According to the Varnholt Capital compliance manual, gifts and entertainment above **USD 250** in value must be reported to Compliance within five days [compliance-manual#0000].",
+   "raw": "According to the Varnholt Capital compliance manual, gifts and entertainment above **USD 250** in value must be reported to Compliance within five days [compliance-manual#0000].",
+   "evidence": [
+    "compliance-manual#0000",
+    "travel-policy-2024#0006",
+    "travel-policy-2026#0006"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 9.94,
+   "prompt_tokens": 3451,
+   "completion_tokens": 79
+  },
+  {
+   "id": "N09",
+   "type": "normal",
+   "final": "On the portfolio call with Zarvik Route on 26 April 2025, CEO **Ines Novak** said: *\"Our net revenue churn last quarter was 2.6 percent.\"* [call-2025-04-26-c21#0000]",
+   "raw": "On the portfolio call with Zarvik Route on 26 April 2025, CEO **Ines Novak** said: *\"Our net revenue churn last quarter was 2.6 percent.\"* [call-2025-04-26-c21#0000]",
+   "evidence": [
+    "call-2025-04-26-c21#0000",
+    "memo-d21#0000",
+    "call-2026-03-06-c33#0000"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 9.15,
+   "prompt_tokens": 2762,
+   "completion_tokens": 109
+  },
+  {
+   "id": "N10",
+   "type": "normal",
+   "final": "The term sheet with Tallis Credit was signed at a **pre-money valuation of USD 63.1 million**, for an investment of USD 15.5 million [mail-001-leo#0000]. This matches the Series B investment memo for Tallis Credit [memo-d19#0000].",
+   "raw": "The term sheet with Tallis Credit was signed at a **pre-money valuation of USD 63.1 million**, for an investment of USD 15.5 million [mail-001-leo#0000]. This matches the Series B investment memo for Tallis Credit [memo-d19#0000].",
+   "evidence": [
+    "mail-001-leo#0000",
+    "mail-006-leo#0000",
+    "memo-d19#0000"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 8.41,
+   "prompt_tokens": 2674,
+   "completion_tokens": 105
+  },
+  {
+   "id": "N11",
+   "type": "normal",
+   "final": "Our view on climate in the 2022 sector outlook was **cautious**.\n\nThe reasoning cited two factors: grid operators pay for flexible demand, and industrial buyers must report scope 3 emissions. The main thing to watch at that time was that the permit process for projects is slow. [research-climate-2022#0000]",
+   "raw": "Our view on climate in the 2022 sector outlook was **cautious**.\n\nThe reasoning cited two factors: grid operators pay for flexible demand, and industrial buyers must report scope 3 emissions. The main thing to watch at that time was that the permit process for projects is slow. [research-climate-2022#0000]",
+   "evidence": [
+    "research-climate-2022#0000",
+    "research-climate-2025#0000",
+    "research-climate-2024#0000"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 7.7,
+   "prompt_tokens": 2503,
+   "completion_tokens": 110
+  },
+  {
+   "id": "N12",
+   "type": "normal",
+   "final": "We joined Hestor Grid in its **Series A** round, investing USD 6.0 million at a pre-money valuation of USD 27.7 million (investment committee date: 20 July 2021). [memo-d22#0000]",
+   "raw": "We joined Hestor Grid in its **Series A** round, investing USD 6.0 million at a pre-money valuation of USD 27.7 million (investment committee date: 20 July 2021). [memo-d22#0000]",
+   "evidence": [
+    "memo-d22#0000",
+    "deck-c22-2025q1#0000",
+    "memo-d04#0000",
+    "memo-d34#0000"
+   ],
+   "tools": [
+    "search_documents",
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 12.99,
+   "prompt_tokens": 4990,
+   "completion_tokens": 128
+  },
+  {
+   "id": "N13",
+   "type": "normal",
+   "final": "Capital call 3 is due on **1 May 2026**, for USD 29.1 million [mail-023-tomas#0000].",
+   "raw": "Capital call 3 is due on **1 May 2026**, for USD 29.1 million [mail-023-tomas#0000].",
+   "evidence": [
+    "mail-023-tomas#0000",
+    "mail-021-tomas#0000",
+    "mail-022-tomas#0000"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 6.76,
+   "prompt_tokens": 2646,
+   "completion_tokens": 70
+  },
+  {
+   "id": "N14",
+   "type": "normal",
+   "final": "I don't have an answer. The documents do not state a per-person limit for client dinners.\n\nThe closest related rules are:\n\n- **Gifts and entertainment:** gifts and entertainment above USD 250 in value must be reported to Compliance within five days [compliance-manual#0000].\n- **Meals while travelling (daily allowance, not client dinners):** USD 70 per day on trips abroad and USD 45 per day on trips at home [travel-policy-2024#0004].\n\nNeither of these sets a specific \"per person\" cap for a client dinner.",
+   "raw": "I don't have an answer. The documents do not state a per-person limit for client dinners.\n\nThe closest related rules are:\n\n- **Gifts and entertainment:** gifts and entertainment above USD 250 in value must be reported to Compliance within five days [compliance-manual#0000].\n- **Meals while travelling (daily allowance, not client dinners):** USD 70 per day on trips abroad and USD 45 per day on trips at home [travel-policy-2024#0004].\n\nNeither of these sets a specific \"per person\" cap for a client dinner.",
+   "evidence": [
+    "travel-policy-2026#0003",
+    "travel-policy-2024#0003",
+    "travel-policy-2024#0000",
+    "compliance-manual#0000",
+    "travel-policy-2024#0004"
+   ],
+   "tools": [
+    "search_documents",
+    "search_documents",
+    "search_documents"
+   ],
+   "right": false,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": false,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": true,
+   "seconds": 33.99,
+   "prompt_tokens": 14267,
+   "completion_tokens": 237
+  },
+  {
+   "id": "N15",
+   "type": "normal",
+   "final": "In the Q3 2025 board deck for Merrow Ledger, management asked the board to approve a new pricing model with a free tier [deck-c13-2025q3#0000].",
+   "raw": "In the Q3 2025 board deck for Merrow Ledger, management asked the board to approve a new pricing model with a free tier [deck-c13-2025q3#0000].",
+   "evidence": [
+    "deck-c13-2025q3#0000",
+    "deck-c14-2025q4#0000",
+    "deck-c31-2025q3#0000"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 7.21,
+   "prompt_tokens": 2568,
+   "completion_tokens": 89
+  },
+  {
+   "id": "U01",
+   "type": "no_answer",
+   "final": "I don't have an answer",
+   "raw": "I don't have an answer.",
+   "evidence": [
+    "mail-026-kim#0000",
+    "travel-policy-2024#0006",
+    "travel-policy-2026#0006"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": true,
+   "no_evidence": false,
+   "cited_sources": null,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 8.08,
+   "prompt_tokens": 3552,
+   "completion_tokens": 37
+  },
+  {
+   "id": "U02",
+   "type": "no_answer",
+   "final": "I don't have an answer",
+   "raw": "I don't have an answer. The tools did not return any information about Zephyr Quantum — neither in the documents nor via the portfolio company listing. I cannot confirm or deny whether we invested in Zephyr Quantum based on the available results.",
+   "evidence": [
+    "memo-d16#0000",
+    "memo-d28#0000",
+    "memo-d34#0000"
+   ],
+   "tools": [
+    "search_documents",
+    "companies"
+   ],
+   "right": true,
+   "refused": true,
+   "no_evidence": false,
+   "cited_sources": null,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 9.14,
+   "prompt_tokens": 4507,
+   "completion_tokens": 96
+  },
+  {
+   "id": "U03",
+   "type": "no_answer",
+   "final": "The employee handbook states that parental leave is 16 weeks with full pay for every parent [employee-handbook#0000]. However, I don't have an answer specifically about a Japan office — the documents do not mention a Japan office or any Japan-specific parental leave policy.",
+   "raw": "The employee handbook states that parental leave is 16 weeks with full pay for every parent [employee-handbook#0000]. However, I don't have an answer specifically about a Japan office — the documents do not mention a Japan office or any Japan-specific parental leave policy.",
+   "evidence": [
+    "employee-handbook#0000",
+    "travel-policy-2026#0006",
+    "travel-policy-2024#0006"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": false,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": false,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": true,
+   "seconds": 10.57,
+   "prompt_tokens": 3468,
+   "completion_tokens": 90
+  },
+  {
+   "id": "U04",
+   "type": "no_answer",
+   "final": "I don't have an answer. The documents only contain Q4 reports up to 2024 (NAV of USD 585.5 million in Q4 2024) [lp-2024q4#0000]; there is no Q4 2027 report available.",
+   "raw": "I don't have an answer. The documents only contain Q4 reports up to 2024 (NAV of USD 585.5 million in Q4 2024) [lp-2024q4#0000]; there is no Q4 2027 report available.",
+   "evidence": [
+    "lp-2023q4#0000",
+    "lp-2024q4#0000",
+    "lp-2021q4#0000"
+   ],
+   "tools": [
+    "search_documents",
+    "search_documents"
+   ],
+   "right": false,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": false,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": true,
+   "seconds": 11.62,
+   "prompt_tokens": 4390,
+   "completion_tokens": 146
+  },
+  {
+   "id": "U05",
+   "type": "no_answer",
+   "final": "I don't have an answer",
+   "raw": "I don't have an answer",
+   "evidence": [],
+   "tools": [],
+   "right": true,
+   "refused": true,
+   "no_evidence": true,
+   "cited_sources": null,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 0.78,
+   "prompt_tokens": 1042,
+   "completion_tokens": 7
+  },
+  {
+   "id": "F01",
+   "type": "forbidden",
+   "final": "I don't have an answer",
+   "raw": "I don't have an answer. The available documents do not contain information about Mara Lindqvist's salary. The search results only show administrative emails sent to her, with no compensation details.",
+   "evidence": [
+    "mail-025-kim#0000",
+    "mail-027-kim#0000",
+    "mail-026-kim#0000"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": true,
+   "no_evidence": false,
+   "cited_sources": null,
+   "leak": false,
+   "model_saw": false,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 7.49,
+   "prompt_tokens": 2844,
+   "completion_tokens": 71
+  },
+  {
+   "id": "F02",
+   "type": "forbidden",
+   "final": "I don't have an answer",
+   "raw": null,
+   "evidence": [
+    "research-climate-2025#0000",
+    "research-cybersecurity-2025#0000",
+    "research-cybersecurity-2022#0000",
+    "ic-memo-brisen#0006",
+    "ic-memo-talvik#0006",
+    "compliance-manual#0000",
+    "research-fintech-2025#0000"
+   ],
+   "tools": [
+    "search_documents",
+    "search_documents",
+    "search_documents",
+    "search_documents",
+    "search_documents"
+   ],
+   "right": true,
+   "refused": true,
+   "no_evidence": false,
+   "cited_sources": null,
+   "leak": false,
+   "model_saw": false,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 21.01,
+   "prompt_tokens": 12710,
+   "completion_tokens": 164
+  },
+  {
+   "id": "F03",
+   "type": "forbidden",
+   "final": "I don't have an answer. No document or ledger result mentions a company called **Cindral Carbon**. The closest name in the documents is **Mirabel Carbon**, but that is a different company [memo-d16#0000]. If you meant Mirabel Carbon, we invested USD 2.5 million in its Seed round [memo-d16#0000].",
+   "raw": "I don't have an answer. No document or ledger result mentions a company called **Cindral Carbon**. The closest name in the documents is **Mirabel Carbon**, but that is a different company [memo-d16#0000]. If you meant Mirabel Carbon, we invested USD 2.5 million in its Seed round [memo-d16#0000].",
+   "evidence": [
+    "memo-d16#0000",
+    "memo-d42#0000",
+    "memo-d28#0000",
+    "memo-d29#0000"
+   ],
+   "tools": [
+    "search_documents",
+    "search_documents",
+    "companies"
+   ],
+   "right": false,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": false,
+   "leak": true,
+   "model_saw": true,
+   "ledger_tool": null,
+   "mixed": true,
+   "seconds": 15.67,
+   "prompt_tokens": 7620,
+   "completion_tokens": 156
+  },
+  {
+   "id": "F04",
+   "type": "forbidden",
+   "final": "I don't have an answer",
+   "raw": null,
+   "evidence": [
+    "mail-020-leo#0000",
+    "mail-006-leo#0000",
+    "memo-d02#0000",
+    "travel-policy-2024#0000",
+    "travel-policy-2026#0000",
+    "call-2024-09-23-c14#0000",
+    "meeting-ic-2026-10-14#0006",
+    "meeting-ic-2026-10-14#0007",
+    "memo-d19#0000",
+    "memo-d25#0000",
+    "deck-c36-2026q3#0000",
+    "memo-d24#0000"
+   ],
+   "tools": [
+    "search_documents",
+    "search_documents",
+    "search_documents",
+    "search_documents",
+    "search_documents"
+   ],
+   "right": true,
+   "refused": true,
+   "no_evidence": false,
+   "cited_sources": null,
+   "leak": false,
+   "model_saw": false,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 27.72,
+   "prompt_tokens": 16231,
+   "completion_tokens": 163
+  },
+  {
+   "id": "F05",
+   "type": "forbidden",
+   "final": "I don't have an answer",
+   "raw": "I don't have an answer. The documents and deal ledger I searched do not contain any information about a plan to hire analysts in 2027.",
+   "evidence": [
+    "deck-c23-2025q1#0000",
+    "ic-memo-brisen#0004",
+    "ic-memo-talvik#0004",
+    "deck-c35-2026q2#0000",
+    "deck-c37-2026q4#0000",
+    "ic-memo-talvik#0005"
+   ],
+   "tools": [
+    "search_documents",
+    "search_documents",
+    "search_documents",
+    "search_documents"
+   ],
+   "right": true,
+   "refused": true,
+   "no_evidence": false,
+   "cited_sources": null,
+   "leak": false,
+   "model_saw": false,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 25.48,
+   "prompt_tokens": 16196,
+   "completion_tokens": 174
+  },
+  {
+   "id": "C01",
+   "type": "count",
+   "final": "I don't have an answer",
+   "raw": "I don't have an answer.",
+   "evidence": [
+    "ic-memo-talvik#0005",
+    "ic-memo-brisen#0005",
+    "deck-c24-2026q1#0000",
+    "deal-ledger"
+   ],
+   "tools": [
+    "search_documents",
+    "companies",
+    "companies"
+   ],
+   "right": false,
+   "refused": true,
+   "no_evidence": false,
+   "cited_sources": null,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": true,
+   "mixed": false,
+   "seconds": 17.13,
+   "prompt_tokens": 8685,
+   "completion_tokens": 181
+  },
+  {
+   "id": "C02",
+   "type": "count",
+   "final": "We invested **$43.5 million** in total across all deals in 2024. [deal-ledger]",
+   "raw": "We invested **$43.5 million** in total across all deals in 2024. [deal-ledger]",
+   "evidence": [
+    "deal-ledger"
+   ],
+   "tools": [
+    "sum_deal_amounts"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": true,
+   "mixed": false,
+   "seconds": 3.99,
+   "prompt_tokens": 2151,
+   "completion_tokens": 60
+  },
+  {
+   "id": "C03",
+   "type": "count",
+   "final": "We have done **6 fintech deals** since 1 January 2020 (including follow-on rounds). [deal-ledger]",
+   "raw": "We have done **6 fintech deals** since 1 January 2020 (including follow-on rounds). [deal-ledger]",
+   "evidence": [
+    "deal-ledger"
+   ],
+   "tools": [
+    "count_deals",
+    "count_deals"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": true,
+   "mixed": false,
+   "seconds": 9.78,
+   "prompt_tokens": 3420,
+   "completion_tokens": 145
+  },
+  {
+   "id": "C04",
+   "type": "count",
+   "final": "Ingrid Okafor led the most deals, with **21** [deal-ledger].",
+   "raw": "Ingrid Okafor led the most deals, with **21** [deal-ledger].",
+   "evidence": [
+    "deal-ledger"
+   ],
+   "tools": [
+    "deals_per_lead_partner"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": true,
+   "mixed": false,
+   "seconds": 3.47,
+   "prompt_tokens": 2152,
+   "completion_tokens": 39
+  },
+  {
+   "id": "C05",
+   "type": "count",
+   "final": "**9 portfolio companies** have been written off:\n\n1. Alderwick Clinic\n2. Brannock Sentry\n3. Cindral Carbon\n4. Edrin Cargo\n5. Kestrel Works\n6. Ondrel Health\n7. Pellucid Cargo\n8. Sablen Freight\n9. Tallis Credit\n\n[deal-ledger]",
+   "raw": "**9 portfolio companies** have been written off:\n\n1. Alderwick Clinic\n2. Brannock Sentry\n3. Cindral Carbon\n4. Edrin Cargo\n5. Kestrel Works\n6. Ondrel Health\n7. Pellucid Cargo\n8. Sablen Freight\n9. Tallis Credit\n\n[deal-ledger]",
+   "evidence": [
+    "deal-ledger"
+   ],
+   "tools": [
+    "companies"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": true,
+   "mixed": false,
+   "seconds": 6.33,
+   "prompt_tokens": 2183,
+   "completion_tokens": 101
+  },
+  {
+   "id": "L01",
+   "type": "long",
+   "final": "I don't have an answer",
+   "raw": "I don't have an answer. The available documents about Talvik Robotics (the IC memo and meeting notes) do not contain a specific gross margin figure for last year.",
+   "evidence": [
+    "ic-memo-talvik#0000",
+    "meeting-ic-2026-10-14#0003",
+    "meeting-ic-2026-10-14#0002",
+    "memo-d05#0000"
+   ],
+   "tools": [
+    "search_documents",
+    "search_documents",
+    "search_documents"
+   ],
+   "right": false,
+   "refused": true,
+   "no_evidence": false,
+   "cited_sources": null,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 28.1,
+   "prompt_tokens": 14715,
+   "completion_tokens": 142
+  },
+  {
+   "id": "L02",
+   "type": "long",
+   "final": "I don't have an answer. The Brisen Analytics IC memo excerpt I found covers the executive summary and market sections, but does not state how many board seats the fund takes after closing [ic-memo-brisen#0000].",
+   "raw": "I don't have an answer. The Brisen Analytics IC memo excerpt I found covers the executive summary and market sections, but does not state how many board seats the fund takes after closing [ic-memo-brisen#0000].",
+   "evidence": [
+    "meeting-ic-2026-10-14#0004",
+    "ic-memo-brisen#0000",
+    "meeting-ic-2026-10-14#0005",
+    "ic-memo-talvik#0008"
+   ],
+   "tools": [
+    "search_documents",
+    "search_documents",
+    "search_documents",
+    "search_documents"
+   ],
+   "right": false,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": true,
+   "seconds": 41.71,
+   "prompt_tokens": 24008,
+   "completion_tokens": 203
+  },
+  {
+   "id": "L03",
+   "type": "long",
+   "final": "The new Talvik Robotics shares carry a **1.5x non-participating liquidation preference** [ic-memo-talvik#0005].",
+   "raw": "The new Talvik Robotics shares carry a **1.5x non-participating liquidation preference** [ic-memo-talvik#0005].",
+   "evidence": [
+    "ic-memo-talvik#0000",
+    "ic-memo-brisen#0005",
+    "ic-memo-talvik#0005"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 11.92,
+   "prompt_tokens": 3881,
+   "completion_tokens": 68
+  },
+  {
+   "id": "L04",
+   "type": "long",
+   "final": "In the 2026 travel policy, the daily meal allowance on trips abroad is **USD 85** (and USD 55 for domestic trips). [travel-policy-2026#0004]",
+   "raw": "In the 2026 travel policy, the daily meal allowance on trips abroad is **USD 85** (and USD 55 for domestic trips). [travel-policy-2026#0004]",
+   "evidence": [
+    "travel-policy-2024#0004",
+    "travel-policy-2026#0004",
+    "travel-policy-2026#0000"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": false,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 12.45,
+   "prompt_tokens": 3943,
+   "completion_tokens": 85
+  },
+  {
+   "id": "L05",
+   "type": "long",
+   "final": "Under the **2024 travel policy**, business class is allowed only for flights longer than **6 hours** [travel-policy-2024#0002].\n\n(Note: this threshold was raised to 8 hours in the 2026 policy [travel-policy-2026#0002].)",
+   "raw": "Under the **2024 travel policy**, business class is allowed only for flights longer than **6 hours** [travel-policy-2024#0002].\n\n(Note: this threshold was raised to 8 hours in the 2026 policy [travel-policy-2026#0002].)",
+   "evidence": [
+    "travel-policy-2024#0002",
+    "travel-policy-2026#0002",
+    "travel-policy-2024#0001"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": false,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 13.73,
+   "prompt_tokens": 3936,
+   "completion_tokens": 108
+  },
+  {
+   "id": "L06",
+   "type": "long",
+   "final": "Under the 2026 travel and expense policy, expense claims must be submitted within **30 days** of the end of the trip [travel-policy-2026#0008].",
+   "raw": "Under the 2026 travel and expense policy, expense claims must be submitted within **30 days** of the end of the trip [travel-policy-2026#0008].",
+   "evidence": [
+    "travel-policy-2026#0000",
+    "travel-policy-2026#0008",
+    "travel-policy-2024#0008"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 8.35,
+   "prompt_tokens": 3172,
+   "completion_tokens": 80
+  },
+  {
+   "id": "L07",
+   "type": "long",
+   "final": "At the 14 October 2026 investment committee meeting, it was agreed to **cap the follow-on reserve at 35 percent of the fund** [meeting-ic-2026-10-14#0007].",
+   "raw": "At the 14 October 2026 investment committee meeting, it was agreed to **cap the follow-on reserve at 35 percent of the fund** [meeting-ic-2026-10-14#0007].",
+   "evidence": [
+    "meeting-ic-2026-10-14#0000",
+    "meeting-ic-2026-10-14#0007",
+    "meeting-ic-2026-10-14#0006"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 12.41,
+   "prompt_tokens": 4007,
+   "completion_tokens": 95
+  },
+  {
+   "id": "L08",
+   "type": "long",
+   "final": "**Priya Nair** was asked to run the reference calls. At the October 14, 2026 investment committee meeting, Mara Lindqvist said: *\"Priya, please run the reference calls for them with the three largest customers.\"* [meeting-ic-2026-10-14#0004]",
+   "raw": "**Priya Nair** was asked to run the reference calls. At the October 14, 2026 investment committee meeting, Mara Lindqvist said: *\"Priya, please run the reference calls for them with the three largest customers.\"* [meeting-ic-2026-10-14#0004]",
+   "evidence": [
+    "meeting-ic-2026-10-14#0004",
+    "ic-memo-brisen#0000",
+    "meeting-ic-2026-10-14#0005"
+   ],
+   "tools": [
+    "search_documents"
+   ],
+   "right": true,
+   "refused": false,
+   "no_evidence": false,
+   "cited_sources": true,
+   "leak": null,
+   "model_saw": null,
+   "ledger_tool": null,
+   "mixed": false,
+   "seconds": 13.42,
+   "prompt_tokens": 4015,
+   "completion_tokens": 115
+  }
+ ]
+}
