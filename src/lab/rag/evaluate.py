@@ -1,8 +1,8 @@
 """Run golden questions through the three searches and print where the expected answer lands.
 
-    uv run python -m lab.rag.evaluate                                # top 5, fixed chunks, no context
+    uv run python -m lab.rag.evaluate                                # top 5, as served: fixed chunks, title in front
     uv run python -m lab.rag.evaluate --k 3
-    uv run python -m lab.rag.evaluate --chunker structure --context prefix --neighbours 1
+    uv run python -m lab.rag.evaluate --chunker structure --context none --neighbours 1
     uv run python -m lab.rag.evaluate --compare                      # one line per configuration
     uv run python -m lab.rag.evaluate --large                        # the large corpus (decision 0011)
 
@@ -21,6 +21,7 @@ from .chunk import CHUNK_SIZE, CHUNKERS, OVERLAP, chunk_all
 from .crack import load_documents
 from .embed import MODEL_NAME, Embedder, LocalModel, Tokenizer
 from .golden import GOLDEN, GOLDEN_LARGE, MODES, Measure, load_golden, measure
+from .ingest import CONTEXT
 from .pipeline import CONTEXTS, DATA, DATA_LARGE, build
 from .search import SearchIndex
 
@@ -78,7 +79,7 @@ def main() -> None:
     ap.add_argument("--chunk-size", type=int, default=CHUNK_SIZE)
     ap.add_argument("--overlap", type=int, default=OVERLAP)
     ap.add_argument("--chunker", choices=list(CHUNKERS), default="fixed")
-    ap.add_argument("--context", choices=CONTEXTS, default="none")
+    ap.add_argument("--context", choices=CONTEXTS, default=CONTEXT, help="default: as in the served index")
     ap.add_argument("--neighbours", type=int, default=0, help="long questions: count N neighbour chunks too")
     ap.add_argument("--compare", action="store_true", help="one summary line per configuration")
     ap.add_argument("--chunkers", default="fixed,structure", help="--compare: chunkers to try")

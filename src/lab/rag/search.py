@@ -16,19 +16,24 @@ from .rrf import rrf
 from .vector import VectorIndex
 
 DEPTH = 50  # how many results each search gives to RRF
-MIN_KEYWORD_SCORE = 4.0  # weaker best keyword match = "nothing relevant". Measured on the golden set:
-# the weakest normal question scored 4.57; U01, U02, U04, U05, F01, F04 scored below 4. U03 scored 7.24.
+MIN_KEYWORD_SCORE = 4.0  # weaker best keyword match = "nothing relevant". Measured on both
+# golden sets with the title on every chunk (decision 0016): the weakest question that search must answer scored
+# 5.10 on the main corpus and 6.07 on the large one. On the main corpus 6 of the 10 to refuse score below 4.
 
 
 class SearchIndex:
     def __init__(self, chunks: list[Chunk], embedder: Embedder, vectors: np.ndarray | None = None,
-                 fast: bool = False):
+                 fast: bool = False, indexed: list[Chunk] | None = None):
         """`vectors`: stored vectors of the chunks, one row each (ingest.py). None: embed the chunks now.
-        `fast`: numpy cosine for the large corpus (vector.py)."""
+        `fast`: numpy cosine for the large corpus (vector.py).
+        `indexed`: the same chunks with context in front of the text (contextualize.py). The two searches read
+        these; the user and the model get `chunks`, the original text. None: no context."""
+        indexed = chunks if indexed is None else indexed
+        assert [c.chunk_id for c in indexed] == [c.chunk_id for c in chunks], "the same chunks, in the same order"
         self.chunks = {c.chunk_id: c for c in chunks}
         # Two indexes over the same chunks. We must keep them in sync ourselves.
-        self.bm25 = BM25Index(chunks)
-        self.vectors = VectorIndex(chunks, embedder, vectors, fast)
+        self.bm25 = BM25Index(indexed)
+        self.vectors = VectorIndex(indexed, embedder, vectors, fast)
 
     def keyword(self, query: str, k: int = 10, allowed: Allowed = None) -> list[tuple[str, float]]:
         return self.bm25.search(query, k, allowed)

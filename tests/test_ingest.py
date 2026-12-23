@@ -102,6 +102,27 @@ def test_the_store_loads_into_a_search_index_without_embedding_again(source, tmp
     assert index.keyword("word9", 5)
 
 
+def test_the_search_reads_the_title_and_the_user_reads_the_chunk(source, tmp_path, word_tokenizer):
+    """Decision 0016: only the first chunk of a document has the title in its own text, and still every chunk
+    is found by it. The text that goes to the model and the user has no context in it."""
+    folder, _ = source
+    ingest(folder, tmp_path / "store", word_tokenizer)
+    index = load_index(tmp_path / "store", FakeEmbedder())
+    of_c = {chunk_id for chunk_id in index.chunks if chunk_id.startswith("c#")}
+    found = {chunk_id for chunk_id, _ in index.keyword("Document Call c", 50) if chunk_id.startswith("c#")}
+    assert len(of_c) > 1 and found == of_c
+    assert not [c for c in index.chunks.values() if "Document:" in c.text or "Source:" in c.text]
+
+
+def test_a_new_title_alone_counts_as_a_change(source, tmp_path, word_tokenizer):
+    folder, rows = source
+    ingest(folder, tmp_path / "store", word_tokenizer)
+    rows[1]["title"] = "Board minutes"
+    write_manifest(folder, rows)
+    assert ingest(folder, tmp_path / "store", word_tokenizer).changed == 1
+    assert load_index(tmp_path / "store", FakeEmbedder()).keyword("minutes", 5)[0][0].startswith("b#")
+
+
 # --- retries ---
 
 

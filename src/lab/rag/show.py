@@ -25,6 +25,7 @@ from .chunk import CHUNK_SIZE, CHUNKERS, OVERLAP
 from .crack import Document, load_documents, load_file
 from .embed import MODEL_NAME, LocalModel
 from .expand import expand
+from .ingest import CONTEXT
 from .pipeline import CONTEXTS, DATA, build
 from .search import DEPTH
 from .vector import cosine
@@ -144,7 +145,7 @@ def main() -> None:
     ap.add_argument("--chunker", choices=list(CHUNKERS), default="fixed")
     ap.add_argument("--chunk-size", type=int, default=CHUNK_SIZE)
     ap.add_argument("--overlap", type=int, default=OVERLAP)
-    ap.add_argument("--context", choices=CONTEXTS, default="none")
+    ap.add_argument("--context", choices=CONTEXTS, default=CONTEXT, help="default: as in the served index")
     ap.add_argument("--mode", choices=["keyword", "vector", "hybrid"], default="hybrid")
     ap.add_argument("--k", type=int, default=5)
     ap.add_argument("--neighbours", type=int, default=0, help="search: add N neighbour chunks to each hit")

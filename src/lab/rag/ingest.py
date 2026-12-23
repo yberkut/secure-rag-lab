@@ -1,13 +1,15 @@
 """Incremental ingestion: a manifest with a fingerprint per file, retries with backoff, a dead-letter list.
 
 One pass:
-    1. For every document in the data folder, make a fingerprint: sha256 of the file bytes + its rights
-       + the chunk settings. A change in the rights also counts as a change (requirement O2).
+    1. For every document in the data folder, make a fingerprint: sha256 of the file bytes + its rights,
+       title and path + the chunk settings. A change in the rights also counts as a change (requirement O2).
     2. The same fingerprint as last time: skip the file. Nothing is cracked, chunked or embedded.
     3. A new or changed file: crack, chunk, embed, and REPLACE all its chunks in the store. Chunk ids are
        "doc_id#0000", so the new chunks overwrite the old ones; old chunks past the new end are removed.
     4. A file that was in the manifest but is gone now: all its chunks leave the store.
-    5. Embedding goes in batches. Each batch is one call through `with_retry`.
+    5. The search reads every chunk with its context in front: the document's title and folder (decision 0016).
+       The chunk itself is stored as it is, and the context next to it.
+    6. Embedding goes in batches. Each batch is one call through `with_retry`.
 
 Retries (`with_retry`):
     - Retry only errors that may pass by themselves: rate limit (HTTP 429) and timeout.
@@ -20,7 +22,7 @@ failed one keeps its old chunks (if it had any) and is tried again on the next p
 
 The store (`.cache/index/`, not in git):
     manifest.json        doc_id -> {path, fingerprint, chunk ids}
-    chunks/<doc_id>.json the chunks of one document and their vectors
+    chunks/<doc_id>.json the chunks of one document, the context of each and their vectors
     dead-letter.json     the documents that failed in the last pass, with the error
 
     uv run python -m lab.rag.ingest
@@ -36,12 +38,13 @@ import random
 import sys
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
 
 from .chunk import CHUNK_SIZE, OVERLAP, Chunk, chunk_document
+from .contextualize import PrefixContextualizer, contextualize
 from .crack import Document, crack
 from .embed import Embedder, Tokenizer
 from .search import SearchIndex
@@ -122,9 +125,14 @@ class Counters:
     dead_letter: list[dict] = field(default_factory=list)
 
 
-def fingerprint(path: Path, acl: dict, size: int, overlap: int) -> str:
+CONTEXT = "prefix"  # what the search reads in front of a chunk (contextualize.PrefixContextualizer)
+
+
+def fingerprint(path: Path, row: dict, size: int, overlap: int) -> str:
+    """`row`: the document's line in manifest.jsonl. Its title and path are in the context of every chunk."""
     digest = hashlib.sha256(path.read_bytes())
-    digest.update(json.dumps([acl, size, overlap], sort_keys=True).encode())
+    digest.update(json.dumps([row["acl"], row["title"], row["path"], size, overlap, CONTEXT],
+                             sort_keys=True).encode())
     return digest.hexdigest()
 
 
@@ -159,7 +167,7 @@ def run_pass(data_dir: Path, store: Path, tokenizer: Tokenizer, embedder: Embedd
         path = data_dir / row["path"]
         counters.files_seen += 1
         doc_id, before = row["id"], old.get(row["id"])
-        now = fingerprint(path, row["acl"], size, overlap)
+        now = fingerprint(path, row, size, overlap)
         if before and before["fingerprint"] == now:
             counters.unchanged_skipped += 1
             new[doc_id] = before
@@ -168,14 +176,15 @@ def run_pass(data_dir: Path, store: Path, tokenizer: Tokenizer, embedder: Embedd
             doc = Document(doc_id, row["title"], row["path"], tuple(row["acl"]["groups"]),
                            tuple(row["acl"]["users"]), crack(path))
             chunks = chunk_document(doc, tokenizer, size, overlap)
-            vectors = embed_in_batches([c.text for c in chunks], embedder, counters, batch, sleep, attempts)
+            indexed = contextualize(chunks, {doc_id: doc}, PrefixContextualizer())
+            vectors = embed_in_batches([c.text for c in indexed], embedder, counters, batch, sleep, attempts)
         except Exception as error:  # noqa: BLE001 - out of retries, or not retryable at all: park it, go on
             counters.failed_documents += 1
             counters.dead_letter.append({"doc_id": doc_id, "path": row["path"], "error": repr(error)})
             if before:
                 new[doc_id] = before  # keep serving the old version
             continue
-        write_chunks(store, doc_id, chunks, vectors)
+        write_chunks(store, doc_id, chunks, indexed, vectors)
         ids = [c.chunk_id for c in chunks]
         counters.chunks_written += len(ids)
         counters.chunks_removed += len(set(before["chunks"]) - set(ids)) if before else 0
@@ -210,25 +219,29 @@ def read_manifest(store: Path) -> dict[str, dict]:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
-def write_chunks(store: Path, doc_id: str, chunks: list[Chunk], vectors: np.ndarray) -> None:
-    rows = [{**asdict(c), "vector": [float(x) for x in v]} for c, v in zip(chunks, vectors)]
+def write_chunks(store: Path, doc_id: str, chunks: list[Chunk], indexed: list[Chunk], vectors: np.ndarray) -> None:
+    rows = [{**asdict(c), "context": i.text.removesuffix(c.text), "vector": [float(x) for x in v]}
+            for c, i, v in zip(chunks, indexed, vectors)]
     (store / "chunks" / f"{doc_id}.json").write_text(json.dumps(rows), encoding="utf-8")
 
 
-def load_chunks(store: Path) -> tuple[list[Chunk], np.ndarray]:
-    """Every stored chunk and its vector, in manifest order (the order of manifest.jsonl)."""
-    chunks, vectors = [], []
+def load_chunks(store: Path) -> tuple[list[Chunk], list[Chunk], np.ndarray]:
+    """Every stored chunk as it is, the same chunk as the search reads it (with context), and its vector, in
+    manifest order (the order of manifest.jsonl)."""
+    chunks, indexed, vectors = [], [], []
     for doc_id in read_manifest(store):
         for row in json.loads((store / "chunks" / f"{doc_id}.json").read_text(encoding="utf-8")):
             vectors.append(row.pop("vector"))
+            context = row.pop("context", "")  # "": stored before decision 0016
             chunks.append(Chunk(**{**row, "group_ids": tuple(row["group_ids"]), "user_ids": tuple(row["user_ids"])}))
-    return chunks, np.array(vectors)
+            indexed.append(replace(chunks[-1], text=context + chunks[-1].text))
+    return chunks, indexed, np.array(vectors)
 
 
 def load_index(store: Path, embedder: Embedder) -> SearchIndex:
     """The in-memory SearchIndex, built from stored vectors: no embedding of the chunks."""
-    chunks, vectors = load_chunks(store)
-    return SearchIndex(chunks, embedder, vectors)
+    chunks, indexed, vectors = load_chunks(store)
+    return SearchIndex(chunks, embedder, vectors, indexed=indexed)
 
 
 def open_index(data_dir: Path = DATA, store: Path = STORE, model=None) -> SearchIndex:
