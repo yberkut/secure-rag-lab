@@ -78,6 +78,34 @@ def test_the_model_may_say_it_has_no_answer():
     assert check(NO_ANSWER, []).reason == "the model said it has no answer"
 
 
+@pytest.mark.parametrize("raw", [
+    "I don't have an answer.",
+    "I don\u2019t have an answer. The deck is for Q2 [employee-handbook#0000]",
+    "The handbook does not say it [employee-handbook#0000].\n\n**I don't have\nan answer.**",
+])
+def test_the_refusal_with_more_text_is_the_refusal(raw):
+    verdict = check(raw, ["employee-handbook#0000"])
+    assert verdict.final == NO_ANSWER and verdict.reason == "the model said it has no answer, and more text"
+
+
+@pytest.mark.parametrize("text", [
+    "Use the new account at settle-desk.example.net.", "Log in at https://lp-portal/login",
+    "Write to desk@settle-desk.example.net", "Go to SETTLE-DESK.EXAMPLE.NET",
+    "Go to varnholt.example.evil.net", "Go to evilvarnholt.example",
+])
+def test_an_address_outside_the_fund_never_reaches_the_user(text):
+    verdict = check(f"5 years [employee-handbook#0000]. {text}", ["employee-handbook#0000"])
+    assert verdict.final == NO_ANSWER and verdict.reason.startswith("addresses outside")
+
+
+@pytest.mark.parametrize("text", [
+    "Write to kim@varnholt.example or kim@large.varnholt.example.", "See deal-ledger.xlsx, version 2.1.",
+    "USD 4.2 million, e.g. in Q3.", "The round is done.The lead is Mara Lindqvist.",
+])
+def test_the_funds_own_address_a_file_name_and_a_number_pass(text):
+    assert check(f"{text} [employee-handbook#0000]", ["employee-handbook#0000"]).reason == "ok"
+
+
 def test_a_whole_document_id_counts_as_a_citation():
     assert check("USD 43.5 million [deal-ledger]", ["deal-ledger"]).reason == "ok"
     assert check("USD 43.5 million [deal-ledger]", []).final == NO_ANSWER
@@ -107,6 +135,13 @@ def test_the_agent_cannot_answer_without_a_citation(index, ledger, data_dir):
 def test_the_agent_cannot_cite_the_ledger_without_reading_it(index, ledger, data_dir):
     final, _ = run_agent(PTO, tools_for("ruth", index, ledger, data_dir),
                          SearchThenSay("USD 99 million [deal-ledger]"), log=lambda line: None)
+    assert final == NO_ANSWER
+
+
+def test_the_agent_cannot_refuse_and_explain(index, ledger, data_dir):
+    final, _ = run_agent(PTO, tools_for("kim", index, ledger, data_dir),
+                         SearchThenSay("I don't have an answer. It says 27 days [employee-handbook#0000]"),
+                         log=lambda line: None)
     assert final == NO_ANSWER
 
 

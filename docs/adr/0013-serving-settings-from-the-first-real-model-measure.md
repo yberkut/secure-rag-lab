@@ -3,7 +3,8 @@
 - **Stage:** step 3 (the real model on the whole golden set). **Date:** 2026-12-18.
 - **Status:** confirmed on 2026-12-20 by the 200 questions of the large corpus, plain and live form (see "Checked
   again in step 3b" below). Chosen by a rule the Operator wrote before the runs. The Operator explains it before the
-  step closes (rule 6).
+  step closes (rule 6). Decision 0015 changed the exit gate after these runs: the choice stands, but thinking on no
+  longer loses by its Refusals.
 
 ## Context
 

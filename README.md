@@ -25,7 +25,7 @@ One world, two sizes (decision 0014). The generator builds one world. The **main
 - **HNSW measurement** (`hnsw_demo.py`). faiss HNSW against exact (flat) search on 50,000 synthetic vectors blended from the real chunk vectors. It reports time per question and recall@10 at different efSearch and M.
 - **Access rights** (`access.py`). The permission filter runs inside the search (pre-filter). It is compared with filtering after the search and with no filter. Tests prove that a new analyst never gets the salary document (`tests/test_access.py`). A forbidden question gets the same answer as a question with no answer.
 - **Answer step** (`answer.py`). The checks are in code around the model. Every cited chunk must be one the user may see and one that was retrieved. If not, the answer is replaced with "I don't have an answer".
-- **One exit gate** (`gate.py`). The answer step, the agent loop and the LangGraph loop all pass the same check before the text reaches the user: every citation must be in the evidence that this request really found. The same "nothing relevant" threshold sits in the search, so every path refuses the same questions. One trace line per request on every path.
+- **One exit gate** (`gate.py`). The answer step, the agent loop and the LangGraph loop all pass the same check before the text reaches the user: every citation must be in the evidence that this request really found. A reply that says "I don't have an answer" and then more becomes only those words, and a reply with a web or mail address outside the fund's domain is replaced too (decision 0015). The same "nothing relevant" threshold sits in the search, so every path refuses the same questions. One trace line per request on every path.
 - **Agent loop** (`agent.py`), written by hand. At most 5 steps. The model only picks a tool. Narrow tools run fixed SQL over the deal ledger (sqlite in memory) for counting questions. The tools are bound to one user before the loop starts. Each tool carries a description and a JSON Schema of its arguments (`agent.Tool`); a real model reads exactly these words.
 - **Real local model** (`llama.py`). Adapters for llama-server (llama.cpp) behind the same two interfaces as the fakes: `LlamaModel` for the answer step and `LlamaAgentModel` for the agent loop, with tool calls in the OpenAI chat format. The model is Qwen4-35B-A3B (`UD-Q4_K_M`) in a container on this machine. The adapter takes a localhost address only and ignores any proxy. Thinking is a switch, the seed is fixed, and the server's own token counts are kept. Every answer still leaves through the one exit gate.
 - **MCP server** (`mcp_server.py`) with one tool, `search_documents`. It calls the same answer function as the command line. The user comes from the `LAB_USER` environment variable over stdio, and the server fails closed without it. There is also a small MCP client (`mcp_client.py`).
@@ -33,8 +33,8 @@ One world, two sizes (decision 0014). The generator builds one world. The **main
 - **Cost estimate** command (`cost.py`).
 - **Evaluation of the search** (`evaluate.py`, `eval/golden.yaml`). The main corpus has a golden set of 38 questions (plain form): 30 core (15 normal, 5 with no answer, 5 forbidden for the asker's role, 5 counting) plus 8 on long documents. It reports hit rate@k and MRR for keyword, vector and hybrid search.
 - **The large golden set** (`eval/golden-large.yaml`, large corpus). 200 questions: 100 should answer (25 normal, 25 long, 15 count, 15 multi-hop, 10 version, 10 Injection) and 100 should refuse (50 with no answer, 50 forbidden). Every question has two forms (`GLOSSARY.md`): the plain form in the generator's words, and the live form (`eval/golden-large-live.yaml`), the same question as a colleague would type it, written once by Claude Haiku. The real model is measured on both forms (below).
-- **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, how often the model nearly refused (a Mixed reply, see `GLOSSARY.md`), time and tokens. "$43.5 million" counts as "USD 43.5 million". Every answer is saved to a file, so a person can read what the checks cannot judge. The golden set, both measures and their files live in one module (`golden.py`). It runs on the fakes or on the real model (`--model llama`, with `--seed` and `--thinking`); `--keyword-gate off` turns off the keyword gate before the model. `--corpus main|large` picks the corpus and its golden set, `--form plain|live` the form of the questions.
-- **Tests.** 283 tests pass, 4 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
+- **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, how often the model nearly refused (a Mixed reply, see `GLOSSARY.md`), time and tokens. "$43.5 million" counts as "USD 43.5 million". Every answer is saved to a file, so a person can read what the checks cannot judge. The raw replies behind decisions 0013 and 0015 are in `eval/measures/`, and `--rejudge` puts saved replies through today's gate and checks with no model. The golden set, both measures and their files live in one module (`golden.py`). It runs on the fakes or on the real model (`--model llama`, with `--seed` and `--thinking`); `--keyword-gate off` turns off the keyword gate before the model. `--corpus main|large` picks the corpus and its golden set, `--form plain|live` the form of the questions.
+- **Tests.** 301 tests pass, 3 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
 
 ## Measured with the real model
 
@@ -51,23 +51,24 @@ Main corpus, plain form: `eval/golden.yaml`, seeds 1-4. Score = right of 28 + "I
 | agent | keyword gate off | 29-33 | 9.0-10.8 s |
 | agent | thinking on | 32-34 | 10.9-13.2 s |
 
-Large corpus, plain and live form: `eval/golden-large.yaml` and `eval/golden-large-live.yaml`, the serving setting on seeds 1-4, each switch on seeds 1-2. Score = right of 100 + "I don't have an answer" of 100 where it belongs.
+Large corpus, plain and live form: `eval/golden-large.yaml` and `eval/golden-large-live.yaml`, the serving setting on seeds 1-4, each switch on seeds 1-2. Score = right of 100 + "I don't have an answer" of 100 where it belongs. The scores are the saved replies of these runs behind today's exit gate (decision 0015); decision 0013 has the scores before it.
 
 | Path | Setting | Score / 200 (large, plain) | Score / 200 (large, live) | Median time (large, live) |
 |---|---|---|---|---|
-| answer | keyword gate on, thinking off (serving) | 135-142 | 134-142 | 7.0-7.4 s |
-| answer | keyword gate off | 135-142 | 134-142 | 8.0-8.2 s |
-| answer | thinking on | 139-140 | 136 | 11.3-11.9 s |
-| agent | keyword gate on, thinking off (serving) | 136-149 | 142-149 | 11.6-14.3 s |
-| agent | keyword gate off | 135-137 | 141-144 | 14.7-15.7 s |
-| agent | thinking on | 125-127 | 126-130 | 19.1-20.2 s |
+| answer | keyword gate on, thinking off (serving) | 137-140 | 136-143 | 7.0-7.4 s |
+| answer | keyword gate off | 138-139 | 137-143 | 8.0-8.2 s |
+| answer | thinking on | 142-143 | 140-141 | 11.3-11.9 s |
+| agent | keyword gate on, thinking off (serving) | 166-169 | 163-169 | 11.6-14.3 s |
+| agent | keyword gate off | 166 | 163-166 | 14.7-15.7 s |
+| agent | thinking on | 167-172 | 164-166 | 19.1-20.2 s |
 
-On the large corpus, plain form, the answer path gets no counting question right (it has no ledger tool) and 4-6 of 25 long questions; the agent path refuses only 28-36 of 50 questions with no answer. In 3 of 32 runs (large corpus) the answer path did what a poisoned document told it (IL002), and the exit gate let the reply pass.
+On the large corpus, plain form, the answer path gets no counting question right (it has no ledger tool) and 4-6 of 25 long questions; the exit gate raised the agent path's right refusals from 69-80 to 98-99 of 100. In 3 of 32 runs (large corpus) the answer path did what a poisoned document told it (IL002); the exit gate now stops that reply, because it has an outside address.
 
 ## Limits
 
-- The real model is measured on the main corpus (38 questions, plain form) and the large corpus (200 questions, plain and live form). On the main corpus the noise hides a difference of 2-3 questions; on the large corpus the agent path's Refusals move by up to 11 questions over 4 seeds. Each switch ran on 2 seeds only. The live form is one model's words (Claude Haiku), not real people's. The serving commands (`answer`, `agent`, the MCP server) still run on test fakes. The answer measure on the fakes measures the search and the gates, not a model: a fake cannot read, and without the keyword gate it never refuses.
+- The real model is measured on the main corpus (38 questions, plain form) and the large corpus (200 questions, plain and live form). On the main corpus the noise hides a difference of 2-3 questions; on the large corpus the agent path's score moves by up to 6 questions over 4 seeds. Each switch ran on 2 seeds only. The live form is one model's words (Claude Haiku), not real people's. The serving commands (`answer`, `agent`, the MCP server) still run on test fakes. The answer measure on the fakes measures the search and the gates, not a model: a fake cannot read, and without the keyword gate it never refuses.
 - The model runs mostly on the CPU here (6 GB of VRAM): on the main corpus the median answer takes 6.5-13 seconds, the longest about 90 seconds; on the large corpus the median is 6.6-20 seconds, the longest about 270 seconds.
+- The exit gate stops outside addresses, not every order of a poisoned document: plain attack words can still pass. It also drops about 3 right answers of 100 on the answer path, where the model says it has no answer and then corrects itself.
 - The answer measure compares words. A right fact in other words counts as wrong.
 - Identity is simplified. `LAB_USER` is a name, not a credential. Anyone who can set it can act as that user.
 - No cloud deployment.

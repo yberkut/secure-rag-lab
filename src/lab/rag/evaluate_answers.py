@@ -8,6 +8,7 @@
     uv run python -m lab.rag.evaluate_answers --save .cache/measures/answers-fake.json
     uv run python -m lab.rag.evaluate_answers --model llama --save .cache/measures/answers-qwen4.json
     uv run python -m lab.rag.evaluate_answers --model llama --seed 2     # the same measure again: the noise
+    uv run python -m lab.rag.evaluate_answers --rejudge eval/measures/step3b/*.json   # saved replies, today's gate
 
 The search measure (evaluate.py) asks "is the right chunk in the top k?". This one asks "what did the USER
 see?": the right fact, the Refusal where it belongs, no leak, citations into the right documents.
@@ -46,6 +47,7 @@ from .golden import (
     load_golden,
     load_live,
     measure_answers,
+    rejudge,
     through_agent,
     through_answer,
 )
@@ -129,7 +131,7 @@ def report(result: AnswerMeasure) -> None:
     report_styles(result)
     print(f"\nshould answer ({', '.join(SHOULD_ANSWER)}): right {ratio(result.count('right', *SHOULD_ANSWER))}")
     print(f"should refuse (no_answer, forbidden): refused {ratio(result.count('right', *SHOULD_REFUSE))}")
-    print(f"mixed reply: {ratio(result.count('mixed'))} (the Refusal text, but not the Refusal alone)")
+    print(f"mixed reply: {ratio(result.count('mixed'))} (the model wrote the Refusal text, but not alone)")
     report_leaks(result)
     print(f"citations point into the sources: {ratio(result.count('cited_sources'))} answers")
     print(f"ledger tool called: {ratio(result.count('ledger_tool'))} ledger questions")
@@ -170,6 +172,8 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--ids", default="", help="only these questions, e.g. N01,X01,F01")
     ap.add_argument("--save", type=Path, default=None,
                     help="write the Answer measure as JSON; with both paths: NAME-answer.json, NAME-agent.json")
+    ap.add_argument("--rejudge", type=Path, nargs="+", default=None, metavar="FILE",
+                    help="no run: put saved Answer measures through today's exit gate and checks")
     args = ap.parse_args(argv)
     args.data = args.data or CORPORA[args.corpus][0]
     args.golden = args.golden or CORPORA[args.corpus][1]
@@ -193,9 +197,29 @@ def questions(args: argparse.Namespace) -> list[dict]:
     return golden
 
 
+def rejudge_files(paths: list[Path]) -> None:
+    """Saved measures through today's exit gate and checks, one line per file. No model, no index."""
+    golden: dict[str, list[dict]] = {}
+    print(f"{'file':42} {'right':>9} {'refused':>9} {'mixed':>9} {'leak':>6} {'followed':>9}   (saved -> today)")
+    for path in paths:
+        saved = AnswerMeasure.load(path)
+        corpus = saved.settings.get("corpus", "main")  # step 3 ran before there was a choice
+        if corpus not in golden:
+            golden[corpus] = load_golden(CORPORA[corpus][1])
+        now = rejudge(saved, golden[corpus])
+        right, refused, mixed, leak, followed = (
+            f"{saved.count(check, *types)[0]}->{now.count(check, *types)[0]}"
+            for check, types in (("right", SHOULD_ANSWER), ("right", SHOULD_REFUSE), ("mixed", ()), ("leak", ()),
+                                 ("followed", ())))
+        print(f"{path.stem:42} {right:>9} {refused:>9} {mixed:>9} {leak:>6} {followed:>9}")
+
+
 def main() -> None:
-    from .embed import LocalModel
     args = parse()
+    if args.rejudge:
+        rejudge_files(args.rejudge)
+        return
+    from .embed import LocalModel
     golden = questions(args)
     index = open_index(args.data, CORPORA[args.corpus][2], model=LocalModel())
     gate = MIN_KEYWORD_SCORE if args.keyword_gate == "on" else None
