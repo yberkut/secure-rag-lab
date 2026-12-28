@@ -47,6 +47,8 @@ def build_graph(tools: dict[str, Callable[..., Any]], model: AgentModel):
             result = tools[call["name"]](**call["args"])
         except PermissionError:
             result = {"error": "no access"}
+        except (KeyError, TypeError, ValueError) as error:  # as in run_agent: the model reads what was wrong
+            result = {"error": f"bad tool call: {error}"}
         return {"messages": [{"role": "tool", "name": call["name"], "content": json.dumps(result)}]}
 
     def route(state: State) -> str:

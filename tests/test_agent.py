@@ -6,6 +6,7 @@ import pytest
 from fake_index import fake_vector_index
 
 from lab.rag.agent import (
+    LEDGER_ID,
     FakeModel,
     Final,
     Ledger,
@@ -97,3 +98,31 @@ def test_an_unknown_tool_is_an_error_result_not_a_crash(index, ledger, data_dir)
     # "gave up" has no citation: the exit gate (decision 0012) gives the user "I don't have an answer".
     # The conversation keeps the model's raw words.
     assert final == NO_ANSWER and messages[-1]["content"] == "gave up"
+
+
+@pytest.mark.parametrize("name", ["count_deals", "sum_deal_amounts"])
+def test_a_year_and_a_start_date_together_is_an_error_the_model_can_read(name, index, ledger, data_dir):
+    """Decision 0019: a real model asked for "since 1 January 2021" with the year 2021 too, got one year and said it as
+    the total."""
+
+    class BothDates:
+        """TEST FAKE: the wrong call first; after an error it drops the year."""
+
+        def next_step(self, messages, tools):
+            last = messages[-1]
+            if last["role"] == "user":
+                return ToolCall(name, {"year": 2024, "date_from": "2024-01-01"})
+            if "error" in last["content"]:
+                assert "not both" in last["content"]
+                return ToolCall(name, {"date_from": "2024-01-01"})
+            return Final(f"done [{LEDGER_ID}]")
+
+    final, messages = run_agent("How many since 1 January 2024?", tools_for("ruth", index, ledger, data_dir),
+                                BothDates(), log=lambda line: None)
+    assert final == f"done [{LEDGER_ID}]" and '"period": "deals from 2024-01-01, to today"' in messages[-2]["content"]
+
+
+def test_every_ledger_number_says_its_period(ledger):
+    assert ledger.count_deals(year=2024)["period"] == "deals of the year 2024 only"
+    assert ledger.companies(date_to="2025-06-30")["period"] == \
+        "deals from the first deal in the ledger, all years, to 2025-06-30"

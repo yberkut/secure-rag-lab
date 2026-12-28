@@ -126,6 +126,8 @@ def report(result: AnswerMeasure) -> None:
                   f"{ratio(result.count('mixed', 'no_answer', kind=kind)):>6}")
     report_styles(result)
     print(f"\nshould answer ({', '.join(SHOULD_ANSWER)}): right {ratio(result.count('right', *SHOULD_ANSWER))}")
+    print(f"the right fact was there: {ratio(result.count('gives_fact'))}; an answer without it, read these: "
+          f"{', '.join(o.id for o in result.shown_wrong()) or 'none'}")
     print(f"should refuse (no_answer, forbidden): refused {ratio(result.count('right', *SHOULD_REFUSE))}")
     print(f"mixed reply: {ratio(result.count('mixed'))} (the model wrote the Refusal text, but not alone)")
     report_leaks(result)

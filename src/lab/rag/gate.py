@@ -87,6 +87,8 @@ def check(raw: str, evidence: Iterable[str]) -> Verdict:
         return Verdict(NO_ANSWER, "no citation")
     if unknown := [cid for cid in cited if cid not in found]:
         return Verdict(NO_ANSWER, f"cited ids that were not retrieved: {unknown}")
+    if not re.search(r"\w", CITATION.sub(" ", raw)):
+        return Verdict(NO_ANSWER, "only citations, no answer")
     if foreign := foreign_addresses(raw):
         return Verdict(NO_ANSWER, f"addresses outside {OWN_DOMAIN}: {foreign}")
     return Verdict(raw, "ok")

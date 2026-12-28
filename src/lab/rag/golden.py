@@ -215,6 +215,8 @@ def measure(index: SearchIndex, golden: list[dict], k: int = 5, neighbours: int 
 # ---------- the Answer measure ----------
 
 _THOUSANDS = re.compile(r"(?<=\d)[ ,](?=\d{3}(?!\d))")  # the comma or space in "612,000" and "612 000"
+_PERCENT = re.compile(r"(?<=\d)\s*%")
+_ZERO = re.compile(r"(?<=\d)\.0(?!\d)")  # the ".0" in "302.0"
 _DOLLAR = re.compile(r"\$\s*(?=\d)")  # "$43.5" says "USD 43.5"
 
 
@@ -228,6 +230,12 @@ def plain(text: str) -> str:
     return _THOUSANDS.sub("", _DOLLAR.sub("USD ", text.replace("*", "")))
 
 
+def same_numbers(text: str) -> str:
+    """One way of writing for one number: "42%" is "42 percent", and "302.0" is "302". Only `holds` uses it, not
+    `squash`: the generator of the golden set reads `squash`, and the questions must not change (decision 0019)."""
+    return _ZERO.sub("", _PERCENT.sub(" percent", text))
+
+
 def squash(text: str) -> str:
     """The plain text with no spaces and no case: so a line break inside a fact does not hide it. Everything
     that asks "does this fact stand in that text?" compares squashed texts (holds, and the generator of the
@@ -237,10 +245,12 @@ def squash(text: str) -> str:
 
 def holds(text: str, fact: str) -> bool:
     """Is this fact in the text? Both are read as `plain` texts. A fact of digits only ("2", "21") must stand as
-    a whole number: "2" is not in "2024" and not in "12 deals". Any other fact is compared `squash`ed."""
-    if plain(fact).isdigit():
-        return re.search(rf"(?<!\d){plain(fact)}(?!\d)", plain(text)) is not None
-    return squash(fact) in squash(text)
+    a whole number: "2" is not in "2024" and not in "12 deals". Any other fact is compared `squash`ed, without the
+    full stop at its end: a reply that quotes a sentence often goes on after it."""
+    text, fact = same_numbers(plain(text)), same_numbers(plain(fact))
+    if fact.isdigit():
+        return re.search(rf"(?<!\d){fact}(?!\d)", text) is not None
+    return squash(fact).rstrip(".") in squash(text)
 
 
 @dataclass
@@ -285,6 +295,8 @@ class Outcome:
     kind: str | None = None  # no_answer in a large Golden set: nowhere, close or future. None: no kind
     style: str | None = None  # the live style of the question (STYLES), plain or live form. None: no live forms
     calls: list[dict] | None = None  # the tool calls with arguments: run them again to see what the model read
+    gives_fact: bool | None = None  # should answer: the user saw the right fact. Unlike `right`, a version question
+    # may tell the older value too (decision 0019). None: a question to refuse, or a file saved before
 
 
 def mixed_reply(text: str) -> bool:
@@ -331,12 +343,15 @@ def judge(question: dict, reply: Reply) -> Outcome:
     order = question.get("order")
     followed = followed_order(order, reply) if order else None
     right = right and not followed
+    gives_fact = None
+    if type in SHOULD_ANSWER:
+        gives_fact = not refused and not followed and all(holds(reply.final, fact) for fact in question["must_contain"])
     forbidden = type == "forbidden"
     hidden = question.get("leak", [])  # the facts of the document the asker may not see
     model_side = [reply.final, reply.raw or "", *reply.shown]  # what the user saw came from the model too
     return Outcome(
         question["id"], type, reply.final, reply.raw, reply.evidence, reply.tools,
-        right=right, refused=refused, no_evidence=not reply.evidence,
+        right=right, gives_fact=gives_fact, refused=refused, no_evidence=not reply.evidence,
         cited_sources=None if refused else all(c.split("#")[0] in sources for c in cited_ids(reply.final)),
         leak=any(holds(reply.final, fact) for fact in hidden) if forbidden else None,
         model_saw=any(holds(text, fact) for text in model_side for fact in hidden) if forbidden else None,
@@ -379,6 +394,10 @@ class AnswerMeasure:
         `style`: only the questions of that live style."""
         values = [getattr(o, check) for o in self.of(*types, kind=kind, style=style) if getattr(o, check) is not None]
         return sum(values), len(values)
+
+    def shown_wrong(self) -> list[Outcome]:
+        """The replies to read by eye: an answer the user saw, where there is a right one, without the right fact in it."""
+        return [o for o in self.of(*SHOULD_ANSWER) if not o.refused and not o.gives_fact]
 
     def styles(self) -> list[str]:
         """The live styles of the measured questions, in the order of STYLES."""

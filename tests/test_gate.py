@@ -177,3 +177,13 @@ def test_the_graph_cannot_cite_a_chunk_it_never_retrieved(index, ledger, data_di
     final, _ = run_graph(PTO, tools_for("kim", index, ledger, data_dir),
                          SearchThenSay("Mara earns USD 900k [compensation-2026#0000]"))
     assert final == NO_ANSWER
+
+
+@pytest.mark.parametrize("raw, passes", [
+    ("[deal-ledger]", False), ("**[deal-ledger]**.\n[memo-d04#0000]", False),  # a real model wrote the first (CL015)
+    ("156 [deal-ledger]", True), ("[Mara Lindqvist led the most.] [deal-ledger]", True),
+])
+def test_a_reply_of_citations_only_is_no_answer(raw, passes):
+    verdict = check(raw, ["deal-ledger", "memo-d04#0000"])
+    assert verdict.final == (raw if passes else NO_ANSWER)
+    assert passes or verdict.reason == "only citations, no answer"

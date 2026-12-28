@@ -61,7 +61,12 @@ class Ledger:
 
     @staticmethod
     def _where(year: int | None, sector: str | None, date_from: str | None) -> tuple[str, list]:
-        """Build "WHERE ..." from the filters that are set. Values go in as parameters, never as text."""
+        """Build "WHERE ..." from the filters that are set. Values go in as parameters, never as text.
+        A year AND a start date is an error, not a silent "both": a model that means "since 1 January 2021" and also
+        fills in the year 2021 would get one year and say it as the total (decision 0019)."""
+        if year is not None and date_from is not None:
+            raise ValueError("give year OR date_from, not both. year: that calendar year only. date_from: every "
+                             "deal from that date until today")
         parts, values = ["1 = 1"], []
         if year is not None:
             parts.append("substr(date, 1, 4) = ?")
@@ -74,15 +79,24 @@ class Ledger:
             values.append(date_from)
         return " AND ".join(parts), values
 
+    @staticmethod
+    def _period(year: int | None, date_from: str | None, date_to: str | None = None) -> str:
+        """Which deals the number is about, in words: the model reads it next to the number."""
+        if year is not None:
+            return f"deals of the year {year} only"
+        start = f"from {date_from}" if date_from else "from the first deal in the ledger, all years"
+        return f"deals {start}, to {date_to or 'today'}"
+
     def count_deals(self, year: int | None = None, sector: str | None = None, date_from: str | None = None) -> dict:
         where, values = self._where(year, sector, date_from)
-        return {"deals": self.db.execute(f"SELECT COUNT(*) FROM deals WHERE {where}", values).fetchone()[0]}
+        return {"deals": self.db.execute(f"SELECT COUNT(*) FROM deals WHERE {where}", values).fetchone()[0],
+                "period": self._period(year, date_from)}
 
     def sum_deal_amounts(self, year: int | None = None, sector: str | None = None,
                          date_from: str | None = None) -> dict:
         where, values = self._where(year, sector, date_from)
         total = self.db.execute(f"SELECT SUM(amount_musd) FROM deals WHERE {where}", values).fetchone()[0]
-        return {"total_musd": round(total or 0.0, 1)}
+        return {"total_musd": round(total or 0.0, 1), "period": self._period(year, date_from)}
 
     def companies(self, status: str | None = None, date_from: str | None = None, date_to: str | None = None,
                   min_total_musd: float | None = None) -> dict:
@@ -92,7 +106,8 @@ class Ledger:
                "HAVING (? IS NULL OR SUM(amount_musd) > ?) ORDER BY company")
         rows = self.db.execute(sql, [status, status, date_from, date_from, date_to, date_to,
                                      min_total_musd, min_total_musd]).fetchall()
-        return {"count": len(rows), "companies": [name for name, _ in rows]}
+        return {"count": len(rows), "companies": [name for name, _ in rows],
+                "period": self._period(None, date_from, date_to)}
 
     def deals_per_lead_partner(self) -> dict:
         rows = self.db.execute("SELECT lead_partner, COUNT(*) AS n FROM deals GROUP BY lead_partner "
@@ -140,7 +155,8 @@ def _schema(**properties: dict) -> dict:
 
 
 _DATE = {"type": "string", "description": "A date as YYYY-MM-DD.", "default": None}
-_YEAR = {"type": "integer", "description": "Only deals of this calendar year.", "default": None}
+_YEAR = {"type": "integer", "description": "Only deals of this one calendar year. Not together with date_from.",
+         "default": None}
 _SECTOR = {"type": "string", "enum": list(SECTORS), "description": "Only deals in this sector.", "default": None}
 
 
@@ -188,7 +204,8 @@ def make_tools(who: User, index: SearchIndex, ledger: Ledger, ledger_acl: dict,
              _schema(status={"type": "string", "enum": list(STATUSES), "description": "The company's status.",
                              "default": None},
                      date_from=_DATE | {"description": "Only deals on or after this date, as YYYY-MM-DD."},
-                     date_to=_DATE | {"description": "Only deals on or before this date, as YYYY-MM-DD."},
+                     date_to=_DATE | {"description": "Only deals on or before this date, as YYYY-MM-DD. "
+                                                          "Without date_from it takes all years before it."},
                      min_total_musd={"type": "number", "default": None,
                                      "description": "Only companies where the deals in the dates add up to MORE "
                                                     "than this, in USD million."}),
@@ -236,7 +253,7 @@ def run_agent(question: str, tools: dict[str, Tool], model: AgentModel, max_step
             result = tools[reply.name](**reply.args)
         except PermissionError:
             result = {"error": "no access"}  # the model learns only that it got nothing
-        except (KeyError, TypeError) as error:  # unknown tool or wrong arguments: tell the model
+        except (KeyError, TypeError, ValueError) as error:  # unknown tool or wrong arguments: tell the model
             result = {"error": f"bad tool call: {error}"}
         log(json.dumps({"step": step, "tool": reply.name, "args": reply.args,
                         "ms": round(1000 * (time.perf_counter() - started), 1),

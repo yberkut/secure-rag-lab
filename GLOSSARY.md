@@ -18,7 +18,7 @@ _Avoid_: allowed set, caller
 
 **Exit gate**:
 The one check after the model on every path: a reply with the Refusal words in it, with no citation, with a
-citation to evidence the model was not given, or with an address outside the fund's domain becomes the Refusal.
+citation to evidence the model was not given, with nothing but citations, or with an address outside the fund's domain becomes the Refusal.
 _Avoid_: gate (alone), citation check, answer gate
 
 **Refusal**:
