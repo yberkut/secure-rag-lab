@@ -12,6 +12,10 @@ data/generated/
 data/tables-demo/
 data/generated-large/
 
+# C4 diagrams: what Structurizr and the export write. The pictures of the docs are in docs/images/
+docs/structurizr/.structurizr/
+docs/structurizr/export/
+
 # Private notes and local agent rules: never public
 private/
 CLAUDE.md

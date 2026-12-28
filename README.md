@@ -14,8 +14,28 @@ One world, two sizes (decision 0014). The generator builds one world. The **main
 
 - An AI coding agent writes the code.
 - I design the system, set the requirements, make each decision and check the result.
-- Each step ends with a short decision record in `docs/adr/`: two options, the choice, why, and what is lost. There are 14 records now.
+- Each step ends with a short decision record in `docs/adr/`: two options, the choice, why, and what is lost. There are 19 records now.
 - The rule of the project: first build a part by hand in its simplest form, then compare it with a ready tool. Measure first, then tune.
+
+## Architecture
+
+Secure RAG Lab answers from the documents of a made-up fund with sources, or says: I don't have an answer. Today it runs on one machine, with no web chat or HTTP API yet.
+
+![Container view of Secure RAG Lab: the MCP server, the Answer Engine, the Search index, the Ingestion job, the Model server and the Trace log, with the planned Web chat and Identity provider](docs/images/c2-containers.png)
+
+What answers a question.
+
+![Dynamic view: a Fund employee asks a question in seven steps, from the Web chat through the Answer Engine to the Trace log](docs/images/flow-ask.png)
+
+An employee asks a question. Steps 1 to 3 are planned.
+
+How to read the lines:
+
+- solid: built and tested
+- dashed: works in part or is simplified
+- dotted: planned, not built
+
+All seven views are in [docs/architecture.md](docs/architecture.md).
 
 ## What is built
 

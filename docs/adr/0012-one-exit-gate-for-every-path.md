@@ -32,7 +32,7 @@ made-up content with a real-looking citation.
 - B does not close the hole. The agent writes its final answer after the tool returns. That text is still
   unchecked. B also calls a model twice per question: slower and more expensive.
 - The model is not trusted, so the check belongs where the answer leaves the system, not inside one path.
-  A new channel or a new loop (the Telegram bot, LangGraph) cannot forget it: it has one function to call.
+  A new channel or a new loop (a web chat, LangGraph) cannot forget it: it has one function to call.
 - Evidence comes only from tool results. An id that the user or the model writes is not evidence.
 - Measured after the change: all four cases above end in "I don't have an answer". 177 tests pass, 4 skip.
 
