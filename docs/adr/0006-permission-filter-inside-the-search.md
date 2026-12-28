@@ -1,7 +1,8 @@
 # 0006. The permission filter goes inside the search (pre-filter), not after it and not into the prompt
 
 - **Stage:** 4 (lesson 10). **Date:** 2026-12-04.
-- **Status:** proposed by Claude; the Operator explains it before the sitting closes (rule 6).
+- **Status:** proposed by Claude; the Operator explains it before the sitting closes (rule 6). Since decision 0018
+  the search takes the user itself; `allowed` is inside `SearchIndex`.
 
 ## Context
 

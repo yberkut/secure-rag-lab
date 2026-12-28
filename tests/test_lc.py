@@ -6,7 +6,6 @@ import pytest
 from fake_index import fake_vector_index
 from langchain_core.documents import Document
 
-from lab.rag.access import allowed_for, user
 from lab.rag.agent import (
     FakeModel,
     Ledger,
@@ -19,6 +18,7 @@ from lab.rag.agent import (
 from lab.rag.answer import NO_ANSWER
 from lab.rag.lc import OurRetriever, make_chain
 from lab.rag.lc_graph import run_graph
+from lab.rag.rights import user
 
 PTO = "How many days of paid time off do I get per year?"
 
@@ -37,7 +37,7 @@ def test_the_retriever_returns_the_same_top_k_as_our_search(index):
     kim = user("kim")
     docs = OurRetriever(index=index, who=kim, k=5).invoke(PTO)
     assert all(isinstance(d, Document) for d in docs)
-    ours = index.hybrid(PTO, 5, allowed=allowed_for(index, kim))
+    ours = index.hybrid(PTO, kim, 5)
     assert [d.metadata["chunk_id"] for d in docs] == [cid for cid, _ in ours]
     assert docs[0].metadata["title"] and "group_ids" in docs[0].metadata
 

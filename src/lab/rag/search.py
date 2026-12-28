@@ -1,17 +1,18 @@
 """One place that holds both indexes and gives three searches: keyword, vector, hybrid.
 
-Every search takes an optional `allowed` (see allowed.py). It is a PRE-filter: the permission check runs
-inside the search, before the ranking. access.py makes `allowed` from the user's groups.
+Every search takes the user, `who`, and there is no default (decision 0018): a caller that forgets the rights gets
+an error, not a leak. The index itself finds the chunks this user may see and gives them to the two searches as a
+PRE-filter (allowed.py): the check runs before the ranking. rights.NO_FILTER is the one, loud way around it.
 """
 
 from __future__ import annotations
 
 import numpy as np
 
-from .allowed import Allowed
 from .bm25 import BM25Index
 from .chunk import Chunk
 from .embed import Embedder
+from .rights import NO_FILTER, Reader, User, can_see
 from .rrf import rrf
 from .vector import VectorIndex
 
@@ -35,28 +36,41 @@ class SearchIndex:
         self.bm25 = BM25Index(indexed)
         self.vectors = VectorIndex(indexed, embedder, vectors, fast)
 
-    def keyword(self, query: str, k: int = 10, allowed: Allowed = None) -> list[tuple[str, float]]:
-        return self.bm25.search(query, k, allowed)
+        self._visible: dict[User, frozenset[str]] = {}
 
-    def vector(self, query: str, k: int = 10, allowed: Allowed = None) -> list[tuple[str, float]]:
-        return self.vectors.search(query, k, allowed)
+    def visible_to(self, who: Reader) -> frozenset[str] | None:
+        """The ids of every chunk `who` may see; None means no filter, and only NO_FILTER gives it. Found once per
+        user: the chunks of an index never change, new rights make a new index (ingest.py)."""
+        if who is NO_FILTER:
+            return None
+        if not isinstance(who, User):
+            raise TypeError(f"a search needs a User (rights.user), got {who!r}")
+        if who not in self._visible:
+            self._visible[who] = frozenset(cid for cid, chunk in self.chunks.items() if can_see(chunk, who))
+        return self._visible[who]
 
-    def hybrid(self, query: str, k: int = 10, allowed: Allowed = None) -> list[tuple[str, float]]:
+    def keyword(self, query: str, who: Reader, k: int = 10) -> list[tuple[str, float]]:
+        return self.bm25.search(query, k, self.visible_to(who))
+
+    def vector(self, query: str, who: Reader, k: int = 10) -> list[tuple[str, float]]:
+        return self.vectors.search(query, k, self.visible_to(who))
+
+    def hybrid(self, query: str, who: Reader, k: int = 10) -> list[tuple[str, float]]:
         # SIMPLIFICATION: the two searches run one after the other. A real service runs them at the
         # same time. The result is the same; only the waiting time differs.
         # The filter goes into BOTH searches: RRF then merges two lists that hold only allowed chunks.
-        by_keyword = [chunk_id for chunk_id, _ in self.bm25.search(query, DEPTH, allowed)]
-        by_vector = [chunk_id for chunk_id, _ in self.vectors.search(query, DEPTH, allowed)]
+        by_keyword = [chunk_id for chunk_id, _ in self.keyword(query, who, DEPTH)]
+        by_vector = [chunk_id for chunk_id, _ in self.vector(query, who, DEPTH)]
         return rrf([by_keyword, by_vector])[:k]
 
-    def relevant(self, query: str, k: int = 10, allowed: Allowed = None,
+    def relevant(self, query: str, who: Reader, k: int = 10,
                  min_keyword_score: float | None = MIN_KEYWORD_SCORE) -> list[str]:
         """Hybrid top k chunk ids, or NOTHING when even the best keyword match is weak ("nothing relevant").
         The answer pipeline and the agent's search tool both use it, so both refuse the same questions.
         `min_keyword_score` None: no keyword gate, the model reads the top k of every question (the Answer
         measure switches it off to see what the model does without it)."""
         if min_keyword_score is not None:
-            best = self.keyword(query, 1, allowed)
+            best = self.keyword(query, who, 1)
             if not best or best[0][1] < min_keyword_score:
                 return []
-        return [chunk_id for chunk_id, _ in self.hybrid(query, k, allowed)]
+        return [chunk_id for chunk_id, _ in self.hybrid(query, who, k)]

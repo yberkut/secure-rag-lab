@@ -62,13 +62,12 @@ from pathlib import Path
 
 import yaml
 
-from .access import user
 from .agent import LEDGER_ID, LEDGER_TOOLS, make_tools, run_agent
 from .answer import answer
-from .chunk import Chunk
 from .expand import expand
 from .gate import NO_ANSWER, check, cited_ids, evidence_in, says_no_answer
 from .pipeline import GOLDEN, GOLDEN_LARGE  # noqa: F401 (GOLDEN_LARGE: for callers)
+from .rights import user
 from .search import MIN_KEYWORD_SCORE, SearchIndex
 
 MODES = ("keyword", "vector", "hybrid")
@@ -140,25 +139,25 @@ def mrr(places: list[Place]) -> float:
 
 def place_of_expected(index: SearchIndex, mode: str, question: dict, k: int) -> Place:
     """Place (1 = first) of the first chunk from an expected document, or None if it is not in the top k."""
-    hits = getattr(index, mode)(question["question"], k)
+    hits = getattr(index, mode)(question["question"], user(question["asker"]), k)
     for place, (chunk_id, _) in enumerate(hits, start=1):
         if index.chunks[chunk_id].doc_id in question["sources"]:
             return place
     return None
 
 
-def place_of_answer(index: SearchIndex, chunks: dict[str, Chunk], mode: str, question: dict, k: int,
+def place_of_answer(index: SearchIndex, mode: str, question: dict, k: int,
                     neighbours: int = 0) -> Place:
-    """Place of the first result from an expected document whose ORIGINAL text (`chunks`) holds the answer."""
-    hits = getattr(index, mode)(question["question"], k)
+    """Place of the first result from an expected document whose text holds the answer."""
+    hits = getattr(index, mode)(question["question"], user(question["asker"]), k)
     if neighbours:
-        results = [(e.chunk_id, e.text) for e in expand(hits, list(chunks.values()), neighbours)]
+        results = [(e.chunk_id, e.text) for e in expand(hits, list(index.chunks.values()), neighbours)]
     else:
-        results = [(chunk_id, chunks[chunk_id].text) for chunk_id, _ in hits]
+        results = [(chunk_id, index.chunks[chunk_id].text) for chunk_id, _ in hits]
     answer_text = question["must_contain"][0]
     for place, (chunk_id, text) in enumerate(results, start=1):
         # " ".join(split()): a PDF wraps long lines, so a new line can stand where the answer has a space
-        if chunks[chunk_id].doc_id in question["sources"] and answer_text in " ".join(text.split()):
+        if index.chunks[chunk_id].doc_id in question["sources"] and answer_text in " ".join(text.split()):
             return place
     return None
 
@@ -198,18 +197,16 @@ class Measure:
 
 
 def measure(index: SearchIndex, golden: list[dict], k: int = 5, neighbours: int = 0,
-            chunks: dict[str, Chunk] | None = None, types: tuple[str, ...] = MEASURED) -> Measure:
-    """Search every question of `types` once per mode. `chunks`: the ORIGINAL chunks, when the index was built
-    over chunks with context (pipeline.py); default: the index's own. `neighbours`: long questions count N
-    neighbour chunks of each hit too."""
-    chunks = chunks or index.chunks
+            types: tuple[str, ...] = MEASURED) -> Measure:
+    """Search every question of `types` once per mode, as its asker: with that person's rights, as in serving.
+    `neighbours`: long questions count N neighbour chunks of each hit too."""
     result = Measure(k, {})
     for type in (t for t in MEASURED if t in types):
         for question in of_type(golden, type):
             if type == "normal":
                 places = {mode: place_of_expected(index, mode, question, k) for mode in MODES}
             else:
-                places = {mode: place_of_answer(index, chunks, mode, question, k, neighbours) for mode in MODES}
+                places = {mode: place_of_answer(index, mode, question, k, neighbours) for mode in MODES}
             result.places[question["id"]] = places
             result.types[question["id"]] = type
     return result

@@ -25,8 +25,8 @@ import os
 
 from mcp.server import MCPServer
 
-from .access import user
 from .answer import HonestModel, Model, answer
+from .rights import user
 from .search import SearchIndex
 
 mcp = MCPServer("secure-rag-lab")
@@ -37,8 +37,8 @@ MODEL: Model = HonestModel()  # TEST FAKE behind the Model protocol: no real LLM
 def current_index() -> SearchIndex:
     global _index
     if _index is None:
-        from .ingest import open_index
-        _index = open_index()
+        from .corpus import open_corpus
+        _index = open_corpus().index
     return _index
 
 

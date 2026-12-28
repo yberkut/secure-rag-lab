@@ -8,7 +8,6 @@ import re
 import pytest
 from fake_index import fake_vector_index
 
-from lab.rag.access import user
 from lab.rag.agent import (
     LEDGER_TOOLS,
     FakeModel,
@@ -34,6 +33,7 @@ from lab.rag.golden import (
     through_agent,
     through_answer,
 )
+from lab.rag.rights import user
 
 GOLDEN = load_golden()
 BY_ID = {question["id"]: question for question in GOLDEN}

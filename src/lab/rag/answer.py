@@ -32,9 +32,9 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Protocol
 
-from .access import User, allowed_for, user
 from .bm25 import terms
 from .gate import NO_ANSWER, TRACE, check, cited_ids, write_trace  # noqa: F401 (cited_ids: used by callers)
+from .rights import User, user
 from .search import MIN_KEYWORD_SCORE, SearchIndex
 
 K = 5  # chunks that go into the prompt
@@ -113,7 +113,7 @@ def answer(question: str, who: User, index: SearchIndex, model: Model, k: int = 
            min_keyword_score: float | None = MIN_KEYWORD_SCORE,
            count_tokens: Callable[[str], int] = lambda text: len(text.split()),
            trace: Path | None = TRACE) -> Answer:
-    retrieved = index.relevant(question, k, allowed_for(index, who), min_keyword_score)
+    retrieved = index.relevant(question, who, k, min_keyword_score)
 
     # BEFORE the model
     if not retrieved:
@@ -135,8 +135,8 @@ def _traced(result: Answer, trace: Path | None) -> Answer:
 
 
 def main() -> None:
+    from .corpus import open_corpus
     from .embed import LocalModel
-    from .ingest import open_index
 
     ap = argparse.ArgumentParser()
     ap.add_argument("question")
@@ -147,7 +147,7 @@ def main() -> None:
     args = ap.parse_args()
 
     local = LocalModel()
-    index = open_index(model=local)
+    index = open_corpus(model=local).index
     result = answer(args.question, user(args.user), index, MODELS[args.model](), args.k, args.min_keyword_score,
                     count_tokens=lambda text: len(local.spans(text)))
     print(f"retrieved:     {result.retrieved}")

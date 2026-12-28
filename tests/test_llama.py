@@ -11,7 +11,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from fake_index import fake_vector_index
 
-from lab.rag.access import user
 from lab.rag.agent import (
     AGENT_RULE,
     Final,
@@ -32,6 +31,7 @@ from lab.rag.llama import (
     LlamaServer,
     chat_messages,
 )
+from lab.rag.rights import user
 
 PTO = "How many days of paid time off do I get per year?"  # N06
 TOTAL_2024 = "How much did we invest in total in 2024?"  # C02

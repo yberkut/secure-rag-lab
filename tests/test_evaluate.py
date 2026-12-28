@@ -1,6 +1,8 @@
 """The measure for search (rule 3): golden questions, and is the expected document in the top k?
 
 These numbers were measured on 2026-12-04. A change that makes search worse fails here.
+Since decision 0018 the search runs as in serving: with the title on every chunk and with the asker's rights. First
+places before that: keyword 13, vector 11, hybrid 14.
 The 5 long documents (datagen/long_docs.py) were added the same day. The normal numbers stayed. N14
 "client dinner" is only at place 5 for vector search, behind "7. Meals while travelling" of the travel
 policies: close in meaning.
@@ -15,7 +17,8 @@ from lab.rag.crack import load_documents
 from lab.rag.embed import MODEL_NAME
 from lab.rag.evaluate import build_index
 from lab.rag.golden import MODES, Measure, load_golden, measure
-from lab.rag.pipeline import build
+from lab.rag.pipeline import IndexConfig, build
+from lab.rag.rights import NO_FILTER
 
 GOLDEN = load_golden()
 
@@ -32,7 +35,7 @@ def hits(index, k: int) -> dict[str, int]:
 
 
 def test_expected_document_is_first(index):
-    assert hits(index, k=1) == {"keyword": 13, "vector": 11, "hybrid": 14}
+    assert hits(index, k=1) == {"keyword": 14, "vector": 13, "hybrid": 15}
 
 
 def test_expected_document_is_in_top_5(index):
@@ -41,9 +44,9 @@ def test_expected_document_is_in_top_5(index):
 
 def test_keyword_wins_on_an_exact_date_and_name(index):
     question = "What did the CEO of Zarvik Route say about net revenue churn on the call of 26 April 2025?"
-    assert index.keyword(question, 1)[0][0] == "call-2025-04-26-c21#0000"
-    assert "call-2025-04-26-c21#0000" not in [chunk_id for chunk_id, _ in index.vector(question, 5)]
-    assert index.hybrid(question, 1)[0][0] == "call-2025-04-26-c21#0000"  # hybrid keeps the keyword hit
+    assert index.keyword(question, NO_FILTER, 1)[0][0] == "call-2025-04-26-c21#0000"
+    assert "call-2025-04-26-c21#0000" not in [chunk_id for chunk_id, _ in index.vector(question, NO_FILTER, 5)]
+    assert index.hybrid(question, NO_FILTER, 1)[0][0] == "call-2025-04-26-c21#0000"  # hybrid keeps the keyword hit
 
 
 # --- long questions: is the CHUNK that holds the answer in the top 5? ---
@@ -61,18 +64,18 @@ def cached(local_model):
 
 
 def long_hits(pipe) -> dict[str, int]:
-    result = measure(pipe.index, GOLDEN, 5, chunks=pipe.chunks, types=("long",))
+    result = measure(pipe.index, GOLDEN, 5, types=("long",))
     assert len(result.ids("long")) == 8
     return {mode: result.hits(mode, "long") for mode in MODES}
 
 
 def test_long_questions_without_context(docs, local_model, cached):
-    pipe = build(docs, local_model, cached)  # fixed 510 / 128, no context: the default
+    pipe = build(docs, local_model, cached, IndexConfig(context="none"))
     assert long_hits(pipe) == {"keyword": 6, "vector": 6, "hybrid": 7}
 
 
 def test_prefix_context_finds_every_long_answer(docs, local_model, cached):
-    pipe = build(docs, local_model, cached, context="prefix")  # title, source, section before each chunk
+    pipe = build(docs, local_model, cached)  # as served: the title and the folder before each chunk
     assert long_hits(pipe) == {"keyword": 8, "vector": 8, "hybrid": 8}
 
 

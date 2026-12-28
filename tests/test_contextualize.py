@@ -15,7 +15,8 @@ from lab.rag.contextualize import (
 )
 from lab.rag.crack import Document
 from lab.rag.embed import FakeEmbedder
-from lab.rag.pipeline import build
+from lab.rag.pipeline import IndexConfig, build
+from lab.rag.rights import NO_FILTER
 
 MEMO = Document("memo-t", "Memo: Talvik Robotics", "sharepoint/committee/memo-t.docx", ("partners",), (),
                 "Memo: Talvik Robotics\n1. Summary\nWe propose to lead the round.\n5. Unit economics\n"
@@ -72,7 +73,8 @@ def test_with_context_the_right_memo_wins():
 
 
 def test_pipeline_indexes_with_context_and_shows_the_original(word_tokenizer):
-    pipe = build([MEMO], word_tokenizer, FakeEmbedder(), "structure", 100, 0, "prefix")
+    pipe = build([MEMO], word_tokenizer, FakeEmbedder(), IndexConfig("structure", 100, 0, "prefix"))
     [chunk_id] = pipe.chunks
     assert pipe.chunks[chunk_id].text == MEMO.text  # what the user and the LLM see
-    assert pipe.index.chunks[chunk_id].text.startswith("Document: Memo: Talvik Robotics")  # what search sees
+    assert pipe.index.chunks[chunk_id].text == MEMO.text
+    assert pipe.index.keyword("Document", NO_FILTER, 1)[0][0] == chunk_id  # a word of the context: what search sees

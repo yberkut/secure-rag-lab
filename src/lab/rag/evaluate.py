@@ -17,18 +17,17 @@ import sys
 from pathlib import Path
 
 from .cache import CACHE_DIR_LARGE, BatchedEmbedder, CachedEmbedder
-from .chunk import CHUNK_SIZE, CHUNKERS, OVERLAP, chunk_all
+from .chunk import CHUNKERS
 from .crack import load_documents
 from .embed import MODEL_NAME, Embedder, LocalModel, Tokenizer
 from .golden import GOLDEN, GOLDEN_LARGE, MODES, Measure, load_golden, measure
-from .ingest import CONTEXT
-from .pipeline import CONTEXTS, DATA, DATA_LARGE, build
+from .pipeline import CONTEXTS, DATA, DATA_LARGE, SERVED, IndexConfig, build
 from .search import SearchIndex
 
 
 def build_index(data_dir: Path, tokenizer: Tokenizer, embedder: Embedder,
-                size: int = CHUNK_SIZE, overlap: int = OVERLAP) -> SearchIndex:
-    return SearchIndex(chunk_all(load_documents(data_dir), tokenizer, "fixed", size, overlap), embedder)
+                config: IndexConfig = SERVED) -> SearchIndex:
+    return build(load_documents(data_dir), tokenizer, embedder, config).index
 
 
 def print_table(result: Measure, golden: list[dict], type: str, extra: str = "") -> None:
@@ -63,8 +62,8 @@ def compare(docs, model, embedder, golden, args) -> None:
         for pair in args.sizes.split(","):
             size, overlap = map(int, pair.split(":"))
             for context in args.contexts.split(","):
-                pipe = build(docs, model, embedder, chunker, size, overlap, context, fast=args.large)
-                result = measure(pipe.index, golden, args.k, args.neighbours, pipe.chunks)
+                pipe = build(docs, model, embedder, IndexConfig(chunker, size, overlap, context), fast=args.large)
+                result = measure(pipe.index, golden, args.k, args.neighbours)
                 print(f"{chunker:9} {size:>4} {overlap:>3} {context:8} {len(pipe.chunks):>6} | "
                       f"{summary(result, 'normal'):<26} | {summary(result, 'long'):<26}", flush=True)
 
@@ -76,10 +75,10 @@ def main() -> None:
     ap.add_argument("--data", type=Path, default=None, help="default: data/generated (--large: data/generated-large)")
     ap.add_argument("--golden", type=Path, default=None, help="default: eval/golden.yaml (--large: eval/golden-large.yaml)")
     ap.add_argument("--k", type=int, default=5)
-    ap.add_argument("--chunk-size", type=int, default=CHUNK_SIZE)
-    ap.add_argument("--overlap", type=int, default=OVERLAP)
-    ap.add_argument("--chunker", choices=list(CHUNKERS), default="fixed")
-    ap.add_argument("--context", choices=CONTEXTS, default=CONTEXT, help="default: as in the served index")
+    ap.add_argument("--chunk-size", type=int, default=SERVED.size)
+    ap.add_argument("--overlap", type=int, default=SERVED.overlap)
+    ap.add_argument("--chunker", choices=list(CHUNKERS), default=SERVED.chunker)
+    ap.add_argument("--context", choices=CONTEXTS, default=SERVED.context, help="default: as in the served index")
     ap.add_argument("--neighbours", type=int, default=0, help="long questions: count N neighbour chunks too")
     ap.add_argument("--compare", action="store_true", help="one summary line per configuration")
     ap.add_argument("--chunkers", default="fixed,structure", help="--compare: chunkers to try")
@@ -99,11 +98,12 @@ def main() -> None:
         compare(docs, model, embedder, golden, args)
         return report_time(embedder)
 
-    pipe = build(docs, model, embedder, args.chunker, args.chunk_size, args.overlap, args.context, fast=args.large)
+    pipe = build(docs, model, embedder, IndexConfig(args.chunker, args.chunk_size, args.overlap, args.context),
+                 fast=args.large)
     print(f"{len(pipe.chunks)} chunks ({args.chunker}, size {args.chunk_size}, overlap {args.overlap}, "
           f"context {args.context}).\n")
     print(f"NORMAL questions: place of the expected DOCUMENT in the top {args.k} ('-' = not there).\n")
-    result = measure(pipe.index, golden, args.k, args.neighbours, pipe.chunks)
+    result = measure(pipe.index, golden, args.k, args.neighbours)
     print_table(result, golden, "normal")
     print(f"LONG questions: place of the CHUNK that holds the answer in the top {args.k}"
           f"{f', with {args.neighbours} neighbour(s) on each side' if args.neighbours else ''}.\n")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -15,8 +16,12 @@ from lab.rag.ingest import (
     run_pass,
     with_retry,
 )
+from lab.rag.pipeline import IndexConfig
+from lab.rag.rights import user
 
-SIZE, OVERLAP = 8, 2  # small chunks, so one call has many words and a change moves chunk counts
+KIM = user("kim")
+
+CONFIG = IndexConfig(size=8, overlap=2)  # small chunks, so one call has many words and a change moves chunk counts
 
 
 def write_call(folder, name: str, words: int, acl_users=("kim",)) -> dict:
@@ -40,7 +45,7 @@ def source(tmp_path):
 
 
 def ingest(source_dir, store, word_tokenizer, embedder=None, **kw):
-    return run_pass(source_dir, store, word_tokenizer, embedder or FakeEmbedder(), SIZE, OVERLAP,
+    return run_pass(source_dir, store, word_tokenizer, embedder or FakeEmbedder(), kw.pop("config", CONFIG),
                     sleep=lambda seconds: None, **kw)
 
 
@@ -98,8 +103,8 @@ def test_the_store_loads_into_a_search_index_without_embedding_again(source, tmp
     folder, _ = source
     ingest(folder, tmp_path / "store", word_tokenizer)
     index = load_index(tmp_path / "store", FakeEmbedder())
-    assert index.vector("word3 dividend", 1)[0][0].startswith(("a#", "b#"))
-    assert index.keyword("word9", 5)
+    assert index.vector("word3 dividend", KIM, 1)[0][0].startswith(("a#", "b#"))
+    assert index.keyword("word9", KIM, 5)
 
 
 def test_the_search_reads_the_title_and_the_user_reads_the_chunk(source, tmp_path, word_tokenizer):
@@ -109,7 +114,7 @@ def test_the_search_reads_the_title_and_the_user_reads_the_chunk(source, tmp_pat
     ingest(folder, tmp_path / "store", word_tokenizer)
     index = load_index(tmp_path / "store", FakeEmbedder())
     of_c = {chunk_id for chunk_id in index.chunks if chunk_id.startswith("c#")}
-    found = {chunk_id for chunk_id, _ in index.keyword("Document Call c", 50) if chunk_id.startswith("c#")}
+    found = {chunk_id for chunk_id, _ in index.keyword("Document Call c", KIM, 50) if chunk_id.startswith("c#")}
     assert len(of_c) > 1 and found == of_c
     assert not [c for c in index.chunks.values() if "Document:" in c.text or "Source:" in c.text]
 
@@ -120,7 +125,37 @@ def test_a_new_title_alone_counts_as_a_change(source, tmp_path, word_tokenizer):
     rows[1]["title"] = "Board minutes"
     write_manifest(folder, rows)
     assert ingest(folder, tmp_path / "store", word_tokenizer).changed == 1
-    assert load_index(tmp_path / "store", FakeEmbedder()).keyword("minutes", 5)[0][0].startswith("b#")
+    assert load_index(tmp_path / "store", FakeEmbedder()).keyword("minutes", KIM, 5)[0][0].startswith("b#")
+
+
+@pytest.mark.parametrize("change", [{"size": 6}, {"overlap": 1}, {"chunker": "structure"}, {"context": "none"},
+                                    {"model": "another"}])
+def test_every_part_of_the_index_config_counts_as_a_change(source, tmp_path, word_tokenizer, change):
+    folder, _ = source
+    ingest(folder, tmp_path / "store", word_tokenizer)
+    assert ingest(folder, tmp_path / "store", word_tokenizer, config=replace(CONFIG, **change)).changed == 3
+
+
+def test_a_failed_document_keeps_its_old_chunks_only_with_the_same_rights_and_config(source, tmp_path, word_tokenizer):
+    """The old chunks carry the old rights. If they stayed, Leo would still read what was taken from him."""
+    folder, rows = source
+    store = tmp_path / "store"
+    rows[0]["acl"]["users"] = ["kim", "leo"]
+    write_manifest(folder, rows)
+    ingest(folder, store, word_tokenizer)
+
+    def fail(**kw) -> set[str]:
+        counters = ingest(folder, store, word_tokenizer, FlakyEmbedder(FakeEmbedder(), 99), attempts=1, **kw)
+        assert counters.failed_documents > 0
+        return {c.doc_id for c in load_chunks(store)[0]}
+
+    write_call(folder, "a", 4)  # only the text is new: the old version stays
+    assert fail() == {"a", "b", "c"}
+    rows[0]["acl"]["users"] = ["kim"]  # Leo lost the right
+    write_manifest(folder, rows)
+    assert fail() == {"b", "c"}
+    assert load_index(store, FakeEmbedder()).keyword("dividend", user("leo"), 5) == []
+    assert fail(config=replace(CONFIG, model="another")) == set()  # vectors of two models do not mix
 
 
 # --- retries ---

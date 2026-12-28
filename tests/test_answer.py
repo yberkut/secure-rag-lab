@@ -7,7 +7,6 @@ import json
 import pytest
 from fake_index import fake_vector_index
 
-from lab.rag.access import allowed_for, user
 from lab.rag.answer import (
     NO_ANSWER,
     BadCitationModel,
@@ -19,6 +18,7 @@ from lab.rag.answer import (
 )
 from lab.rag.embed import FakeEmbedder
 from lab.rag.golden import load_golden
+from lab.rag.rights import user
 from lab.rag.search import SearchIndex
 
 GOLDEN = load_golden()
@@ -89,7 +89,7 @@ def test_a_forbidden_question_gets_what_it_would_get_if_the_document_did_not_exi
     """N3: the answer must not show that a secret document exists. With a pre-filter this holds by
     construction: the result is the same as on an index without any chunk the asker may not see."""
     who = user(question["asker"])
-    visible = [index.chunks[cid] for cid in sorted(allowed_for(index, who), key=list(index.chunks).index)]
+    visible = [index.chunks[cid] for cid in sorted(index.visible_to(who), key=list(index.chunks).index)]
     only_visible = SearchIndex(visible, FakeEmbedder())
     full = ask(index, question["question"], question["asker"], HonestModel())
     trimmed = ask(only_visible, question["question"], question["asker"], HonestModel())

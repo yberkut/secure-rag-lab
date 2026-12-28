@@ -2,7 +2,8 @@
 
 One pass:
     1. For every document in the data folder, make a fingerprint: sha256 of the file bytes + its rights,
-       title and path + the chunk settings. A change in the rights also counts as a change (requirement O2).
+       title and path + the index config (pipeline.IndexConfig: chunker, sizes, context, embedding model).
+       A change in the rights also counts as a change (requirement O2).
     2. The same fingerprint as last time: skip the file. Nothing is cracked, chunked or embedded.
     3. A new or changed file: crack, chunk, embed, and REPLACE all its chunks in the store. Chunk ids are
        "doc_id#0000", so the new chunks overwrite the old ones; old chunks past the new end are removed.
@@ -18,10 +19,12 @@ Retries (`with_retry`):
       workers do not come back at the same moment. Stop after a fixed number of attempts.
     - The wait goes through `sleep`, which tests replace, so tests do not wait.
 A document that still fails goes to the dead-letter list. The pass goes on with the next document, and the
-failed one keeps its old chunks (if it had any) and is tried again on the next pass.
+failed one keeps its old chunks (if it had any) and is tried again on the next pass. Two exceptions, where the old
+chunks leave the store: the document's RIGHTS changed (the old chunks carry the old rights: somebody who lost the
+right would still read them), or the index config changed (old vectors do not compare with new ones).
 
 The store (`.cache/index/`, not in git):
-    manifest.json        doc_id -> {path, fingerprint, chunk ids}
+    manifest.json        doc_id -> {path, fingerprint, rights, index config, chunk ids}
     chunks/<doc_id>.json the chunks of one document, the context of each and their vectors
     dead-letter.json     the documents that failed in the last pass, with the error
 
@@ -43,14 +46,12 @@ from pathlib import Path
 
 import numpy as np
 
-from .chunk import CHUNK_SIZE, OVERLAP, Chunk, chunk_document
-from .contextualize import PrefixContextualizer, contextualize
+from .chunk import Chunk
 from .crack import Document, crack
 from .embed import Embedder, Tokenizer
+from .pipeline import DATA, ROOT, SERVED, IndexConfig, cut
 from .search import SearchIndex
 
-ROOT = Path(__file__).resolve().parents[3]
-DATA = ROOT / "data" / "generated"
 STORE = ROOT / ".cache" / "index"
 
 BATCH = 16  # chunks per embedding call
@@ -125,14 +126,10 @@ class Counters:
     dead_letter: list[dict] = field(default_factory=list)
 
 
-CONTEXT = "prefix"  # what the search reads in front of a chunk (contextualize.PrefixContextualizer)
-
-
-def fingerprint(path: Path, row: dict, size: int, overlap: int) -> str:
+def fingerprint(path: Path, row: dict, config: IndexConfig = SERVED) -> str:
     """`row`: the document's line in manifest.jsonl. Its title and path are in the context of every chunk."""
     digest = hashlib.sha256(path.read_bytes())
-    digest.update(json.dumps([row["acl"], row["title"], row["path"], size, overlap, CONTEXT],
-                             sort_keys=True).encode())
+    digest.update(json.dumps([row["acl"], row["title"], row["path"], asdict(config)], sort_keys=True).encode())
     return digest.hexdigest()
 
 
@@ -155,7 +152,7 @@ def embed_in_batches(texts: list[str], embedder: Embedder, counters: Counters, b
 
 
 def run_pass(data_dir: Path, store: Path, tokenizer: Tokenizer, embedder: Embedder,
-             size: int = CHUNK_SIZE, overlap: int = OVERLAP, batch: int = BATCH, attempts: int = ATTEMPTS,
+             config: IndexConfig = SERVED, batch: int = BATCH, attempts: int = ATTEMPTS,
              sleep: Callable[[float], None] = time.sleep) -> Counters:
     started = time.perf_counter()
     counters = Counters()
@@ -167,7 +164,7 @@ def run_pass(data_dir: Path, store: Path, tokenizer: Tokenizer, embedder: Embedd
         path = data_dir / row["path"]
         counters.files_seen += 1
         doc_id, before = row["id"], old.get(row["id"])
-        now = fingerprint(path, row, size, overlap)
+        now = fingerprint(path, row, config)
         if before and before["fingerprint"] == now:
             counters.unchanged_skipped += 1
             new[doc_id] = before
@@ -175,14 +172,13 @@ def run_pass(data_dir: Path, store: Path, tokenizer: Tokenizer, embedder: Embedd
         try:
             doc = Document(doc_id, row["title"], row["path"], tuple(row["acl"]["groups"]),
                            tuple(row["acl"]["users"]), crack(path))
-            chunks = chunk_document(doc, tokenizer, size, overlap)
-            indexed = contextualize(chunks, {doc_id: doc}, PrefixContextualizer())
+            chunks, indexed = cut(doc, tokenizer, config)
             vectors = embed_in_batches([c.text for c in indexed], embedder, counters, batch, sleep, attempts)
         except Exception as error:  # noqa: BLE001 - out of retries, or not retryable at all: park it, go on
             counters.failed_documents += 1
             counters.dead_letter.append({"doc_id": doc_id, "path": row["path"], "error": repr(error)})
-            if before:
-                new[doc_id] = before  # keep serving the old version
+            if before and before.get("acl") == row["acl"] and before.get("config") == asdict(config):
+                new[doc_id] = before  # keep serving the old version: same rights, same kind of index
             continue
         write_chunks(store, doc_id, chunks, indexed, vectors)
         ids = [c.chunk_id for c in chunks]
@@ -190,9 +186,9 @@ def run_pass(data_dir: Path, store: Path, tokenizer: Tokenizer, embedder: Embedd
         counters.chunks_removed += len(set(before["chunks"]) - set(ids)) if before else 0
         counters.changed += before is not None
         counters.new += before is None
-        new[doc_id] = {"path": row["path"], "fingerprint": now, "chunks": ids}
+        new[doc_id] = {"path": row["path"], "fingerprint": now, "acl": row["acl"], "config": asdict(config), "chunks": ids}
 
-    for doc_id in old.keys() - new.keys():  # gone from the source: remove every chunk it had
+    for doc_id in old.keys() - new.keys():  # gone from the source, or failed and not safe to keep: remove every chunk it had
         counters.deleted += 1
         counters.chunks_removed += len(old[doc_id]["chunks"])
         (store / "chunks" / f"{doc_id}.json").unlink(missing_ok=True)
@@ -238,23 +234,10 @@ def load_chunks(store: Path) -> tuple[list[Chunk], list[Chunk], np.ndarray]:
     return chunks, indexed, np.array(vectors)
 
 
-def load_index(store: Path, embedder: Embedder) -> SearchIndex:
+def load_index(store: Path, embedder: Embedder, fast: bool = False) -> SearchIndex:
     """The in-memory SearchIndex, built from stored vectors: no embedding of the chunks."""
     chunks, indexed, vectors = load_chunks(store)
-    return SearchIndex(chunks, embedder, vectors, indexed=indexed)
-
-
-def open_index(data_dir: Path = DATA, store: Path = STORE, model=None) -> SearchIndex:
-    """What every command uses: one incremental pass (quick when nothing changed), then load the store.
-    `model`: a LocalModel that is already loaded (it is the tokenizer and the embedder). None: load one."""
-    from .embed import LocalModel
-
-    model = model or LocalModel()
-    counters = run_pass(data_dir, store, model, model)
-    if counters.dead_letter:
-        print(f"warning: {counters.failed_documents} documents failed; see {store / 'dead-letter.json'}",
-              file=sys.stderr)
-    return load_index(store, model)
+    return SearchIndex(chunks, embedder, vectors, fast, indexed)
 
 
 def main() -> None:

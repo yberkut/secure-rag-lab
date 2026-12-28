@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 from fake_index import fake_vector_index
 
-from lab.rag.access import user
 from lab.rag.agent import (
     FakeModel,
     Final,
@@ -18,6 +17,7 @@ from lab.rag.agent import (
 )
 from lab.rag.answer import NO_ANSWER
 from lab.rag.golden import load_golden
+from lab.rag.rights import user
 
 GOLDEN = load_golden()
 COUNTING = [q for q in GOLDEN if q["type"] == "count"]

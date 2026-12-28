@@ -11,7 +11,6 @@ import json
 import pytest
 from fake_index import fake_vector_index
 
-from lab.rag.access import user
 from lab.rag.agent import (
     FakeModel,
     Final,
@@ -26,6 +25,7 @@ from lab.rag.answer import HonestModel, answer
 from lab.rag.gate import NO_ANSWER, check, evidence_in
 from lab.rag.golden import load_golden
 from lab.rag.lc_graph import run_graph
+from lab.rag.rights import user
 
 GOLDEN = load_golden()
 REFUSED = [q for q in GOLDEN if q["type"] in ("no_answer", "forbidden")]

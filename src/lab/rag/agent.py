@@ -38,9 +38,9 @@ from typing import Any, Protocol
 
 from openpyxl import load_workbook
 
-from .access import User, allowed_for, has_right, user
 from .bm25 import terms
 from .gate import NO_ANSWER, TRACE, leave_conversation
+from .rights import User, has_right, user
 from .search import MIN_KEYWORD_SCORE, SearchIndex
 
 LEDGER_ID = "deal-ledger"  # the document id of the ledger in manifest.jsonl
@@ -150,7 +150,7 @@ def make_tools(who: User, index: SearchIndex, ledger: Ledger, ledger_acl: dict,
     `min_keyword_score`: the keyword gate of search_documents (None: off; SearchIndex.relevant)."""
 
     def search_documents(question: str) -> dict:
-        ids = index.relevant(question, 3, allowed_for(index, who), min_keyword_score)
+        ids = index.relevant(question, who, 3, min_keyword_score)
         return {"chunks": [{"id": cid, "title": index.chunks[cid].title, "text": index.chunks[cid].text}
                            for cid in ids],
                 "evidence": ids}
@@ -310,7 +310,7 @@ def ledger_path(data_dir: Path) -> Path:
 
 
 def main() -> None:
-    from .ingest import DATA, open_index
+    from .corpus import open_corpus
 
     ap = argparse.ArgumentParser()
     ap.add_argument("question")
@@ -318,7 +318,7 @@ def main() -> None:
     ap.add_argument("--max-steps", type=int, default=MAX_STEPS)
     args = ap.parse_args()
 
-    tools = make_tools(user(args.user), open_index(), Ledger(ledger_path(DATA)), ledger_acl(DATA))
+    tools = open_corpus().tools(user(args.user))
     final, messages = run_agent(args.question, tools, FakeModel(), args.max_steps, who=args.user, trace=TRACE)
     print(f"answer: {final}")
     print(f"messages: {len(messages)} ({', '.join(m['role'] for m in messages)})")

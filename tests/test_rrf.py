@@ -6,6 +6,7 @@ import pytest
 
 from lab.rag.chunk import Chunk
 from lab.rag.embed import FakeEmbedder
+from lab.rag.rights import NO_FILTER
 from lab.rag.rrf import rrf
 from lab.rag.search import SearchIndex
 
@@ -37,6 +38,6 @@ def test_hybrid_puts_a_chunk_from_both_lists_first():
 
     index = SearchIndex([chunk("a", "acme dividend cut"), chunk("b", "acme office"), chunk("c", "weather report")],
                         FakeEmbedder())
-    hits = index.hybrid("acme dividend", k=3)
+    hits = index.hybrid("acme dividend", NO_FILTER, k=3)
     assert hits[0][0] == "a"
     assert {chunk_id for chunk_id, _ in hits} == {"a", "b", "c"}  # vector search ranks every chunk

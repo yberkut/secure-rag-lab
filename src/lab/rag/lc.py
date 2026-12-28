@@ -28,8 +28,8 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.retrievers import BaseRetriever
 from langchain_core.runnables import Runnable, RunnablePassthrough
 
-from .access import User, allowed_for, user
 from .answer import RULE, HonestModel
+from .rights import User, user
 from .search import SearchIndex
 
 
@@ -41,7 +41,7 @@ class OurRetriever(BaseRetriever):
     k: int = 5
 
     def _get_relevant_documents(self, query: str, **kwargs: Any) -> list[Document]:
-        hits = self.index.hybrid(query, self.k, allowed=allowed_for(self.index, self.who))
+        hits = self.index.hybrid(query, self.who, self.k)
         return [Document(page_content=self.index.chunks[cid].text,
                          metadata={"chunk_id": cid, "title": self.index.chunks[cid].title, "score": score,
                                    "group_ids": list(self.index.chunks[cid].group_ids),
@@ -77,7 +77,7 @@ def make_chain(retriever: BaseRetriever) -> Runnable:
 
 
 def main() -> None:
-    from .ingest import open_index
+    from .corpus import open_corpus
 
     ap = argparse.ArgumentParser()
     ap.add_argument("question")
@@ -85,8 +85,8 @@ def main() -> None:
     ap.add_argument("--k", type=int, default=5)
     args = ap.parse_args()
 
-    index, who = open_index(), user(args.user)
-    ours = index.hybrid(args.question, args.k, allowed=allowed_for(index, who))
+    index, who = open_corpus().index, user(args.user)
+    ours = index.hybrid(args.question, who, args.k)
     retriever = OurRetriever(index=index, who=who, k=args.k)
     theirs = retriever.invoke(args.question)
 

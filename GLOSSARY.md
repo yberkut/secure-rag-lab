@@ -12,6 +12,10 @@ The check before the model: if no allowed chunk shares enough words with the que
 and the user sees the Refusal.
 _Avoid_: gate (alone), relevance gate
 
+**User**:
+The person a search runs for, with their groups. Every search needs one; nothing is found without it.
+_Avoid_: allowed set, caller
+
 **Exit gate**:
 The one check after the model on every path: a reply with the Refusal words in it, with no citation, with a
 citation to evidence the model was not given, or with an address outside the fund's domain becomes the Refusal.

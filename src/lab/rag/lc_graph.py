@@ -76,9 +76,9 @@ def run_graph(question: str, tools: dict[str, Callable[..., Any]], model: AgentM
 
 
 def main() -> None:
-    from .access import user
-    from .agent import FakeModel, Ledger, ledger_acl, ledger_path, make_tools
-    from .ingest import DATA, open_index
+    from .agent import FakeModel
+    from .corpus import open_corpus
+    from .rights import user
 
     ap = argparse.ArgumentParser()
     ap.add_argument("question")
@@ -86,7 +86,7 @@ def main() -> None:
     ap.add_argument("--max-steps", type=int, default=MAX_STEPS)
     args = ap.parse_args()
 
-    tools = make_tools(user(args.user), open_index(), Ledger(ledger_path(DATA)), ledger_acl(DATA))
+    tools = open_corpus().tools(user(args.user))
     final, messages = run_graph(args.question, tools, FakeModel(), args.max_steps)
     for m in messages:
         print(f"  {m['role']:9} {m.get('tool_call') or m.get('content')}")

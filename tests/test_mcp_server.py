@@ -10,6 +10,8 @@ from mcp import Client
 from lab.rag import mcp_server
 from lab.rag.answer import NO_ANSWER
 
+PTO = "How many days of paid time off do I get per year?"
+
 
 @pytest.fixture(scope="module")
 def index(data_dir, local_model):
@@ -43,7 +45,7 @@ def test_a_client_sees_one_tool_and_can_call_it(server, monkeypatch):
     async def talk():
         async with Client(server.mcp) as client:  # in-process: no subprocess, the same protocol messages
             tools = await client.list_tools()
-            result = await client.call_tool("search_documents", {"question": "How many days of paid time off?"})
+            result = await client.call_tool("search_documents", {"question": PTO})
             return tools, result
 
     tools, result = anyio.run(talk)

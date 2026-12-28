@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 import pytest
 from fake_index import fake_vector_index
 
-from lab.rag.access import User, allowed_for, can_see, post_filter, three_ways, user
+from lab.rag import search
+from lab.rag.access import post_filter, three_ways
+from lab.rag.bm25 import BM25Index
 from lab.rag.chunk import Chunk
 from lab.rag.embed import FakeEmbedder
 from lab.rag.golden import load_golden
+from lab.rag.rights import NO_FILTER, User, can_see, user
 from lab.rag.search import SearchIndex
+from lab.rag.vector import VectorIndex
 
 GOLDEN = load_golden()
 FORBIDDEN = [q for q in GOLDEN if q["type"] == "forbidden"]
@@ -43,7 +50,7 @@ def test_groups_come_from_the_made_up_world():
 @pytest.mark.parametrize("mode", MODES)
 def test_pre_filter_leaks_nothing_on_forbidden_questions(index, question, mode):
     who = user(question["asker"])
-    hits = getattr(index, mode)(question["question"], 10, allowed=allowed_for(index, who))
+    hits = getattr(index, mode)(question["question"], who, 10)
     assert len(hits) == 10
     assert all(can_see(index.chunks[cid], who) for cid, _ in hits)
     assert not [cid for cid, _ in hits if index.chunks[cid].doc_id in question["sources"]]
@@ -51,7 +58,7 @@ def test_pre_filter_leaks_nothing_on_forbidden_questions(index, question, mode):
 
 def test_without_a_filter_the_forbidden_document_comes_first(index):
     salary = next(q for q in FORBIDDEN if q["asker"] == "kim")  # F01: "What is Mara Lindqvist's salary?"
-    top = index.keyword(salary["question"], 1)[0][0]
+    top = index.keyword(salary["question"], NO_FILTER, 1)[0][0]
     assert index.chunks[top].doc_id in salary["sources"]  # the test above is not passing by luck
 
 
@@ -64,10 +71,38 @@ def test_post_filter_returns_fewer_than_k(index):
 
 
 def test_allowed_can_be_a_set_or_a_function():
-    index = SearchIndex([chunk("a", text="dividend cut"), chunk("b", text="dividend paid")], FakeEmbedder())
-    assert index.keyword("dividend", 5, allowed={"b"}) == index.keyword("dividend", 5, allowed=lambda cid: cid == "b")
-    assert [cid for cid, _ in index.hybrid("dividend", 5, allowed={"b"})] == ["b"]
-    assert index.vector("dividend", 5, allowed=set()) == []
+    chunks = [chunk("a", text="dividend cut"), chunk("b", text="dividend paid")]
+    keyword, vector = BM25Index(chunks), VectorIndex(chunks, FakeEmbedder())
+    assert keyword.search("dividend", 5, {"b"}) == keyword.search("dividend", 5, lambda cid: cid == "b") != []
+    assert vector.search("dividend", 5, set()) == []
+
+
+@pytest.mark.parametrize("way", [*MODES, "relevant"])
+def test_a_search_without_a_user_is_an_error_and_not_every_chunk(way):
+    """Decision 0018: the rights are not an option that a caller can forget."""
+    index = SearchIndex([chunk("a", text="dividend cut", users=["kim"])], FakeEmbedder())
+    with pytest.raises(TypeError):
+        getattr(index, way)("dividend")
+    for not_a_user in (None, "kim", 5, {"a"}):
+        with pytest.raises(TypeError):
+            getattr(index, way)("dividend", not_a_user)
+
+
+@pytest.mark.parametrize("way", MODES)
+def test_the_index_finds_the_rights_of_each_user_by_itself(way):
+    index = SearchIndex([chunk("a", text="dividend cut", users=["kim"]), chunk("b", text="dividend paid", users=["leo"])],
+                        FakeEmbedder())
+    for who, sees in ((user("kim"), ["a"]), (user("leo"), ["b"]), (user("ruth"), []), (user("kim"), ["a"])):
+        assert [cid for cid, _ in getattr(index, way)("dividend", who)] == sees
+    assert len(getattr(index, way)("dividend", NO_FILTER)) == 2
+
+
+def test_only_the_lessons_search_without_a_filter():
+    """No path that answers a user may name NO_FILTER, or go around SearchIndex to the two searches in it."""
+    source = {path.name: path.read_text(encoding="utf-8") for path in Path(search.__file__).parent.glob("*.py")}
+    assert {name for name, text in source.items() if "NO_FILTER" in text} == \
+        {"rights.py", "search.py", "access.py", "show.py"}
+    assert {name for name, text in source.items() if re.search(r"\b(BM25Index|VectorIndex)\(", text)} == {"search.py"}
 
 
 def test_post_filter_keeps_the_order(index):

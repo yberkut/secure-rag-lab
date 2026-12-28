@@ -428,9 +428,9 @@ def test_the_answer_measure_takes_the_corpus():
     large = parse(["--corpus", "large"])
     assert (large.data, large.golden) == (DATA_LARGE, GOLDEN_LARGE)
     assert parse(["--corpus", "large", "--golden", "x.yaml"]).golden == Path("x.yaml")
-    from lab.rag.evaluate_answers import CORPORA
+    from lab.rag.corpus import CORPORA
 
-    assert CORPORA["main"][2] != CORPORA["large"][2]  # one index store per corpus
+    assert CORPORA["main"].store != CORPORA["large"].store  # one index store per corpus
 
 
 def test_forbidden_questions_are_asked_by_people_with_fewer_rights_than_a_reader_of_the_source(large):

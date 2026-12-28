@@ -68,7 +68,7 @@ def recall(exact: np.ndarray, approximate: np.ndarray) -> float:
 
 
 def main() -> None:
-    from .ingest import open_index
+    from .corpus import open_corpus
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--total", type=int, default=TOTAL)
@@ -85,7 +85,7 @@ def main() -> None:
         compare_indexes(real, real_questions, args)
         print("\nSYNTHETIC, as in the main demo but blended from the large corpus:")
     else:
-        real = unit(open_index().vectors.vectors)
+        real = unit(open_corpus().index.vectors.vectors)
     vectors = blends(real, args.total, args.noise, seed=1)
     questions = blends(real, QUESTIONS, args.noise, seed=2)
     print(f"{len(vectors)} vectors (all synthetic, blended from {len(real)} real), {vectors.shape[1]} numbers each; "
@@ -94,21 +94,15 @@ def main() -> None:
 
 
 def large_vectors() -> tuple[np.ndarray, np.ndarray]:
-    """The large corpus (decision 0011): its real chunks (fixed, 510 / 128) and its golden questions, as
-    vectors of length 1. The vectors come from the same cache as `evaluate --large`."""
-    from .cache import CACHE_DIR_LARGE, BatchedEmbedder, CachedEmbedder
-    from .chunk import chunk_all
-    from .crack import load_documents
-    from .embed import MODEL_NAME, LocalModel
+    """The large corpus (decision 0011): the vectors of its served index and of its golden questions, each of
+    length 1."""
+    from .corpus import open_corpus
+    from .embed import LocalModel
     from .golden import GOLDEN_LARGE, load_golden
-    from .pipeline import DATA_LARGE
 
     model = LocalModel()
-    embedder = BatchedEmbedder(CachedEmbedder(model, MODEL_NAME, CACHE_DIR_LARGE))
-    chunks = chunk_all(load_documents(DATA_LARGE), model)
-    golden = load_golden(GOLDEN_LARGE)
-    questions = np.array([embedder.embed_query(q["question"]) for q in golden])
-    return unit(embedder.embed_documents([c.text for c in chunks])), unit(questions)
+    questions = np.array([model.embed_query(q["question"]) for q in load_golden(GOLDEN_LARGE)])
+    return unit(np.asarray(open_corpus("large", model).index.vectors.vectors)), unit(questions)
 
 
 def compare_indexes(vectors: np.ndarray, questions: np.ndarray, args) -> None:

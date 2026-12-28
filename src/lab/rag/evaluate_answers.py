@@ -29,15 +29,15 @@ from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import replace
 from pathlib import Path
 
-from .agent import FakeModel, Ledger, ledger_acl, ledger_path
+from .agent import FakeModel
 from .answer import HonestModel, K
+from .corpus import CORPORA, open_corpus
 from .gate import TRACE
 from .golden import (
     FORMS,
-    GOLDEN,
-    GOLDEN_LARGE,
     SHOULD_ANSWER,
     SHOULD_REFUSE,
     AnswerMeasure,
@@ -51,13 +51,9 @@ from .golden import (
     through_agent,
     through_answer,
 )
-from .ingest import STORE, open_index
-from .pipeline import DATA, DATA_LARGE
 from .search import MIN_KEYWORD_SCORE
 
 PATHS = ("answer", "agent")
-# corpus -> (data, golden set, index store): one store per corpus, so switching corpora does not re-embed
-CORPORA = {"main": (DATA, GOLDEN, STORE), "large": (DATA_LARGE, GOLDEN_LARGE, STORE.with_name("index-large"))}
 
 
 def line(outcome: Outcome) -> str:
@@ -175,8 +171,8 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--rejudge", type=Path, nargs="+", default=None, metavar="FILE",
                     help="no run: put saved Answer measures through today's exit gate and checks")
     args = ap.parse_args(argv)
-    args.data = args.data or CORPORA[args.corpus][0]
-    args.golden = args.golden or CORPORA[args.corpus][1]
+    args.data = args.data or CORPORA[args.corpus].data
+    args.golden = args.golden or CORPORA[args.corpus].golden
     args.live = args.live or live_path(args.golden)
     return args
 
@@ -205,7 +201,7 @@ def rejudge_files(paths: list[Path]) -> None:
         saved = AnswerMeasure.load(path)
         corpus = saved.settings.get("corpus", "main")  # step 3 ran before there was a choice
         if corpus not in golden:
-            golden[corpus] = load_golden(CORPORA[corpus][1])
+            golden[corpus] = load_golden(CORPORA[corpus].golden)
         now = rejudge(saved, golden[corpus])
         right, refused, mixed, leak, followed = (
             f"{saved.count(check, *types)[0]}->{now.count(check, *types)[0]}"
@@ -221,7 +217,7 @@ def main() -> None:
         return
     from .embed import LocalModel
     golden = questions(args)
-    index = open_index(args.data, CORPORA[args.corpus][2], model=LocalModel())
+    corpus = open_corpus(replace(CORPORA[args.corpus], data=args.data), model=LocalModel())
     gate = MIN_KEYWORD_SCORE if args.keyword_gate == "on" else None
     settings = {"corpus": args.corpus, "form": args.form, "keyword_gate": args.keyword_gate, "k": args.k, "golden": args.golden.name}
 
@@ -244,7 +240,7 @@ def main() -> None:
                 model, options["count_tokens"] = LlamaModel(server), server.last_prompt_tokens
             else:
                 model = HonestModel()
-            ask = through_answer(index, model, **options)
+            ask = through_answer(corpus.index, model, **options)
         else:
             if server:
                 from .llama import LlamaAgentModel
@@ -252,7 +248,7 @@ def main() -> None:
                 agent_model = LlamaAgentModel(server)
             else:
                 agent_model = FakeModel()
-            ask = through_agent(index, Ledger(ledger_path(args.data)), ledger_acl(args.data), agent_model,
+            ask = through_agent(corpus.index, corpus.ledger, corpus.ledger_acl, agent_model,
                                 min_keyword_score=gate, trace=TRACE)
         print(f"\nANSWER MEASURE: path {path}, model {name}, "
               + ", ".join(f"{k} {v}" for k, v in settings.items()))
