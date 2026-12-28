@@ -29,11 +29,18 @@ What answers a question.
 
 An employee asks a question. Steps 1 to 3 are planned.
 
+How to read the colours:
+
+- sand: a container (a part that runs or a data store)
+- blue frame: the system (Secure RAG Lab itself)
+- grey: a system outside the lab
+- pink figure: a person
+
 How to read the lines:
 
-- solid: built and tested
-- dashed: works in part or is simplified
-- dotted: planned, not built
+- solid, full colour: built and tested
+- dashed, pale colour: works in part or is simplified
+- dotted, white box: planned, not built
 
 All seven views are in [docs/architecture.md](docs/architecture.md).
 

@@ -1,8 +1,9 @@
 // C4 model of the secure RAG lab: a permission-aware assistant over the documents of a made-up investment fund.
-// Shape and line show the kind and the state (the c4 plugin, rules.md, "The look"):
-//   solid line   built and tested
-//   dashed line  tag Partial: built, but a part of it is a simplification or is still planned
-//   dotted line  tag Missing: only in the plan
+// The colour of a box shows its level: system blue, container sand, component green, outside system grey.
+// The line and the strength of the colour show the state (the c4 plugin, rules.md, "The look"):
+//   solid line   built and tested, full colour
+//   dashed line  tag Partial, pale colour: built, but a part of it is a simplification or is still planned
+//   dotted line  tag Missing, white: only in the plan
 // Sources: the code (src/lab/rag/*.py), README.md, docs/adr/ up to 0019, and the plan of the next steps ("planned").
 // State on 2026-12-28. A guess is marked "guess".
 // Identifiers are hierarchical. layout.py keys on them. No autoLayout anywhere.
@@ -17,7 +18,7 @@ workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a
         maintainer = person "Maintainer" "Builds the system, runs the ingestion and measures the answers."
 
         rag = softwareSystem "Secure RAG Lab" "Answers from the fund's documents with sources, or says: I don't have an answer." {
-            tags "Main" "Partial"
+            tags "Partial"
 
             // planned: a web chat as a thin client
             webchat = container "Web chat" "A thin client. Signs the employee in and shows the answer with its sources." "Not chosen yet" {
@@ -33,7 +34,7 @@ workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a
             }
             // source: answer.py, agent.py, gate.py, search.py, rights.py, llama.py. HTTP API: planned.
             core = container "Answer Engine" "Search with rights, an agent with tools, one exit gate. Runs from commands, no HTTP API yet." "Python" {
-                tags "Main" "Partial"
+                tags "Partial"
 
                 // planned: takes a question and the user's token, gives an answer with citations
                 api = component "HTTP API" "One door for every channel. Takes the question and the user's token." "Not chosen yet" {
@@ -57,7 +58,7 @@ workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a
                 }
                 // source: gate.py (decisions 0012, 0015). Groundedness check: planned.
                 gate = component "Exit gate" "Every answer leaves here. Real sources only, no outside address. No groundedness check yet." "gate.py" {
-                    tags "Main" "Partial"
+                    tags "Partial"
                 }
                 // source: llama.py; README.md "Limits" (the serving commands still run on test fakes)
                 client = component "Model client" "Talks to the model on localhost only. The commands still use a test fake instead." "llama.py" {

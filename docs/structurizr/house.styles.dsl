@@ -8,8 +8,27 @@ light {
         background #FFFFFF
         color #272822
         stroke #272822
-        strokeWidth 5
+        strokeWidth 3
         border Solid
+    }
+    element "Person" {
+        shape Person
+        background #EBC8BF
+        stroke #FFFFFF
+        strokeWidth 10
+    }
+    element "Software System" {
+        shape RoundedBox
+        background #C2DBF0
+        stroke #355F7F
+    }
+    element "Container" {
+        background #EFD3AE
+        stroke #745424
+    }
+    element "Component" {
+        background #BEE1CF
+        stroke #3A6551
     }
     element "Boundary" {
         color #272822
@@ -17,40 +36,40 @@ light {
         strokeWidth 2
         border Solid
     }
+    element "Boundary:SoftwareSystem" {
+        shape RoundedBox
+        background #F7FBFE
+        stroke #355F7F
+    }
+    element "Boundary:Container" {
+        shape Box
+        background #FDFAF6
+        stroke #745424
+    }
     element "Deployment Node" {
         stroke #66665F
         strokeWidth 2
     }
-    element "Person" {
-        shape Person
-        background #272822
-        color #FFFFFF
-    }
     element "External" {
         background #E3E3DF
-        stroke #E3E3DF
+        stroke #66665F
     }
     element "Store" {
         shape Cylinder
     }
-    element "Main" {
-        background #D6A96E
-        color #272822
-    }
     element "Partial" {
-        stroke #272822
+        color #000000
         border Dashed
+        opacity 70
     }
     element "Missing" {
         background #FFFFFF
         color #66665F
-        stroke #66665F
-        strokeWidth 3
         border Dotted
     }
     relationship "Relationship" {
         color #272822
-        thickness 3
+        thickness 2
         style Solid
         fontSize 20
         width 260
@@ -69,8 +88,27 @@ dark {
         background #272822
         color #F8F8F2
         stroke #F8F8F2
-        strokeWidth 5
+        strokeWidth 3
         border Solid
+    }
+    element "Person" {
+        shape Person
+        background #533832
+        stroke #111111
+        strokeWidth 10
+    }
+    element "Software System" {
+        shape RoundedBox
+        background #2A4356
+        stroke #8AB7DB
+    }
+    element "Container" {
+        background #4F3C21
+        stroke #CFAA7A
+    }
+    element "Component" {
+        background #2D463A
+        stroke #8FBDA6
     }
     element "Boundary" {
         color #F8F8F2
@@ -78,40 +116,40 @@ dark {
         strokeWidth 2
         border Solid
     }
+    element "Boundary:SoftwareSystem" {
+        shape RoundedBox
+        background #252B30
+        stroke #8AB7DB
+    }
+    element "Boundary:Container" {
+        shape Box
+        background #2E2924
+        stroke #CFAA7A
+    }
     element "Deployment Node" {
         stroke #A1A19A
         strokeWidth 2
     }
-    element "Person" {
-        shape Person
-        background #F8F8F2
-        color #272822
-    }
     element "External" {
         background #3B3C38
-        stroke #3B3C38
+        stroke #A1A19A
     }
     element "Store" {
         shape Cylinder
     }
-    element "Main" {
-        background #D6A96E
-        color #272822
-    }
     element "Partial" {
-        stroke #F8F8F2
+        color #FFFFFF
         border Dashed
+        opacity 70
     }
     element "Missing" {
         background #272822
         color #A1A19A
-        stroke #A1A19A
-        strokeWidth 3
         border Dotted
     }
     relationship "Relationship" {
         color #F8F8F2
-        thickness 3
+        thickness 2
         style Solid
         fontSize 20
         width 260

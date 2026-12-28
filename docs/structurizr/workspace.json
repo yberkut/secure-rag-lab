@@ -1,1856 +1,1540 @@
 {
-  "configuration": {},
-  "description": "A permission-aware assistant over the documents of a made-up investment fund.",
-  "documentation": {},
-  "id": 0,
-  "model": {
-    "deploymentNodes": [
-      {
-        "children": [
-          {
-            "containerInstances": [
-              {
-                "containerId": "5",
-                "environment": "Local",
-                "id": "64",
-                "instanceId": 1,
-                "properties": {
-                  "structurizr.dsl.identifier": "local.machine.docker.idpInst"
-                },
-                "tags": "Container Instance"
-              },
-              {
-                "containerId": "4",
-                "environment": "Local",
-                "id": "65",
-                "instanceId": 1,
-                "properties": {
-                  "structurizr.dsl.identifier": "local.machine.docker.webchatInst"
-                },
-                "relationships": [
-                  {
-                    "description": "Signs in with",
-                    "destinationId": "64",
-                    "id": "66",
-                    "linkedRelationshipId": "32",
-                    "sourceId": "65",
-                    "technology": "OpenID Connect"
-                  },
-                  {
-                    "description": "Sends question and token",
-                    "destinationId": "70",
-                    "id": "71",
-                    "linkedRelationshipId": "33",
-                    "sourceId": "65",
-                    "technology": "JSON/HTTPS"
-                  }
-                ],
-                "tags": "Container Instance"
-              },
-              {
-                "containerId": "17",
-                "environment": "Local",
-                "id": "67",
-                "instanceId": 1,
-                "properties": {
-                  "structurizr.dsl.identifier": "local.machine.docker.modelInst"
-                },
-                "tags": "Container Instance"
-              }
-            ],
-            "environment": "Local",
-            "id": "63",
-            "instances": "1",
-            "name": "Docker",
-            "properties": {
-              "structurizr.dsl.identifier": "local.machine.docker"
-            },
-            "tags": "Element,Deployment Node",
-            "technology": "Ports on 127.0.0.1 only"
+  "configuration" : { },
+  "description" : "A permission-aware assistant over the documents of a made-up investment fund.",
+  "documentation" : { },
+  "id" : 1,
+  "lastModifiedDate" : "2026-12-28T12:46:34Z",
+  "model" : {
+    "deploymentNodes" : [ {
+      "children" : [ {
+        "containerInstances" : [ {
+          "containerId" : "5",
+          "environment" : "Local",
+          "id" : "64",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "local.machine.docker.idpInst"
           },
-          {
-            "containerInstances": [
-              {
-                "containerId": "6",
-                "environment": "Local",
-                "id": "69",
-                "instanceId": 1,
-                "properties": {
-                  "structurizr.dsl.identifier": "local.machine.python.mcpInst"
-                },
-                "relationships": [
-                  {
-                    "description": "Asks one question",
-                    "destinationId": "70",
-                    "id": "73",
-                    "linkedRelationshipId": "35",
-                    "sourceId": "69",
-                    "technology": "Python call"
-                  }
-                ],
-                "tags": "Container Instance"
-              },
-              {
-                "containerId": "7",
-                "environment": "Local",
-                "id": "70",
-                "instanceId": 1,
-                "properties": {
-                  "structurizr.dsl.identifier": "local.machine.python.coreInst"
-                },
-                "relationships": [
-                  {
-                    "description": "Asks for a tool or an answer",
-                    "destinationId": "67",
-                    "id": "72",
-                    "linkedRelationshipId": "37",
-                    "sourceId": "70",
-                    "technology": "HTTP, localhost"
-                  },
-                  {
-                    "description": "Writes one line per request",
-                    "destinationId": "76",
-                    "id": "77",
-                    "linkedRelationshipId": "38",
-                    "sourceId": "70",
-                    "technology": "JSON lines"
-                  },
-                  {
-                    "description": "Searches as this user",
-                    "destinationId": "78",
-                    "id": "79",
-                    "linkedRelationshipId": "36",
-                    "sourceId": "70",
-                    "technology": "Python, in memory"
-                  }
-                ],
-                "tags": "Container Instance"
-              },
-              {
-                "containerId": "18",
-                "environment": "Local",
-                "id": "74",
-                "instanceId": 1,
-                "properties": {
-                  "structurizr.dsl.identifier": "local.machine.python.ingestInst"
-                },
-                "relationships": [
-                  {
-                    "description": "Writes chunks, vectors, rights",
-                    "destinationId": "78",
-                    "id": "80",
-                    "linkedRelationshipId": "42",
-                    "sourceId": "74",
-                    "technology": "JSON files"
-                  }
-                ],
-                "tags": "Container Instance"
-              }
-            ],
-            "environment": "Local",
-            "id": "68",
-            "instances": "1",
-            "name": "Python environment",
-            "properties": {
-              "structurizr.dsl.identifier": "local.machine.python"
-            },
-            "tags": "Element,Deployment Node",
-            "technology": "Python 3.12, uv"
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "4",
+          "environment" : "Local",
+          "id" : "65",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "local.machine.docker.webchatInst"
           },
-          {
-            "containerInstances": [
-              {
-                "containerId": "20",
-                "environment": "Local",
-                "id": "76",
-                "instanceId": 1,
-                "properties": {
-                  "structurizr.dsl.identifier": "local.machine.cache.traceInst"
-                },
-                "tags": "Container Instance"
-              },
-              {
-                "containerId": "19",
-                "environment": "Local",
-                "id": "78",
-                "instanceId": 1,
-                "properties": {
-                  "structurizr.dsl.identifier": "local.machine.cache.indexInst"
-                },
-                "tags": "Container Instance"
-              }
-            ],
-            "environment": "Local",
-            "id": "75",
-            "instances": "1",
-            "name": "Folder .cache",
-            "properties": {
-              "structurizr.dsl.identifier": "local.machine.cache"
-            },
-            "tags": "Element,Deployment Node",
-            "technology": "Local disk, not in git"
-          }
-        ],
-        "description": "GPU with 6 GB, so the model runs mostly on the CPU.",
-        "environment": "Local",
-        "id": "62",
-        "instances": "1",
-        "name": "One machine",
-        "properties": {
-          "structurizr.dsl.identifier": "local.machine"
+          "relationships" : [ {
+            "description" : "Signs in with",
+            "destinationId" : "64",
+            "id" : "66",
+            "linkedRelationshipId" : "32",
+            "sourceId" : "65",
+            "technology" : "OpenID Connect"
+          }, {
+            "description" : "Sends question and token",
+            "destinationId" : "70",
+            "id" : "71",
+            "linkedRelationshipId" : "33",
+            "sourceId" : "65",
+            "technology" : "JSON/HTTPS"
+          } ],
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "17",
+          "environment" : "Local",
+          "id" : "67",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "local.machine.docker.modelInst"
+          },
+          "tags" : "Container Instance"
+        } ],
+        "environment" : "Local",
+        "id" : "63",
+        "instances" : "1",
+        "name" : "Docker",
+        "properties" : {
+          "structurizr.dsl.identifier" : "local.machine.docker"
         },
-        "tags": "Element,Deployment Node",
-        "technology": "Windows 11"
-      }
-    ],
-    "people": [
-      {
-        "description": "A partner, an analyst, HR or compliance. Asks in plain words, sees only what their rights allow.",
-        "id": "1",
-        "name": "Fund employee",
-        "properties": {
-          "structurizr.dsl.identifier": "employee"
+        "tags" : "Element,Deployment Node",
+        "technology" : "Ports on 127.0.0.1 only"
+      }, {
+        "containerInstances" : [ {
+          "containerId" : "6",
+          "environment" : "Local",
+          "id" : "69",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "local.machine.python.mcpInst"
+          },
+          "relationships" : [ {
+            "description" : "Asks one question",
+            "destinationId" : "70",
+            "id" : "73",
+            "linkedRelationshipId" : "35",
+            "sourceId" : "69",
+            "technology" : "Python call"
+          } ],
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "7",
+          "environment" : "Local",
+          "id" : "70",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "local.machine.python.coreInst"
+          },
+          "relationships" : [ {
+            "description" : "Asks for a tool or an answer",
+            "destinationId" : "67",
+            "id" : "72",
+            "linkedRelationshipId" : "37",
+            "sourceId" : "70",
+            "technology" : "HTTP, localhost"
+          }, {
+            "description" : "Writes one line per request",
+            "destinationId" : "76",
+            "id" : "77",
+            "linkedRelationshipId" : "38",
+            "sourceId" : "70",
+            "technology" : "JSON lines"
+          }, {
+            "description" : "Searches as this user",
+            "destinationId" : "78",
+            "id" : "79",
+            "linkedRelationshipId" : "36",
+            "sourceId" : "70",
+            "technology" : "Python, in memory"
+          } ],
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "18",
+          "environment" : "Local",
+          "id" : "74",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "local.machine.python.ingestInst"
+          },
+          "relationships" : [ {
+            "description" : "Writes chunks, vectors, rights",
+            "destinationId" : "78",
+            "id" : "80",
+            "linkedRelationshipId" : "42",
+            "sourceId" : "74",
+            "technology" : "JSON files"
+          } ],
+          "tags" : "Container Instance"
+        } ],
+        "environment" : "Local",
+        "id" : "68",
+        "instances" : "1",
+        "name" : "Python environment",
+        "properties" : {
+          "structurizr.dsl.identifier" : "local.machine.python"
         },
-        "relationships": [
-          {
-            "description": "Asks in a web chat",
-            "destinationId": "3",
-            "id": "26",
-            "sourceId": "1",
-            "tags": "Relationship,Missing",
-            "technology": "HTTPS"
+        "tags" : "Element,Deployment Node",
+        "technology" : "Python 3.12, uv"
+      }, {
+        "containerInstances" : [ {
+          "containerId" : "20",
+          "environment" : "Local",
+          "id" : "76",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "local.machine.cache.traceInst"
           },
-          {
-            "description": "Asks in Claude Desktop",
-            "destinationId": "25",
-            "id": "27",
-            "sourceId": "1",
-            "tags": "Relationship,Missing",
-            "technology": "Chat"
+          "tags" : "Container Instance"
+        }, {
+          "containerId" : "19",
+          "environment" : "Local",
+          "id" : "78",
+          "instanceId" : 1,
+          "properties" : {
+            "structurizr.dsl.identifier" : "local.machine.cache.indexInst"
           },
-          {
-            "description": "Asks questions in",
-            "destinationId": "4",
-            "id": "31",
-            "sourceId": "1",
-            "tags": "Relationship,Missing",
-            "technology": "HTTPS"
-          }
-        ],
-        "tags": "Element,Person"
+          "tags" : "Container Instance"
+        } ],
+        "environment" : "Local",
+        "id" : "75",
+        "instances" : "1",
+        "name" : "Folder .cache",
+        "properties" : {
+          "structurizr.dsl.identifier" : "local.machine.cache"
+        },
+        "tags" : "Element,Deployment Node",
+        "technology" : "Local disk, not in git"
+      } ],
+      "description" : "GPU with 6 GB, so the model runs mostly on the CPU.",
+      "environment" : "Local",
+      "id" : "62",
+      "instances" : "1",
+      "name" : "One machine",
+      "properties" : {
+        "structurizr.dsl.identifier" : "local.machine"
       },
-      {
-        "description": "Builds the system, runs the ingestion and measures the answers.",
-        "id": "2",
-        "name": "Maintainer",
-        "properties": {
-          "structurizr.dsl.identifier": "maintainer"
-        },
-        "relationships": [
-          {
-            "description": "Builds, runs and measures",
-            "destinationId": "3",
-            "id": "29",
-            "sourceId": "2",
-            "tags": "Relationship",
-            "technology": "Command line"
-          },
-          {
-            "description": "Runs",
-            "destinationId": "18",
-            "id": "40",
-            "sourceId": "2",
-            "tags": "Relationship",
-            "technology": "Command line"
-          },
-          {
-            "description": "Runs one path with one seed",
-            "destinationId": "21",
-            "id": "43",
-            "sourceId": "2",
-            "tags": "Relationship",
-            "technology": "Command line"
-          }
-        ],
-        "tags": "Element,Person"
-      }
-    ],
-    "softwareSystems": [
-      {
-        "containers": [
-          {
-            "description": "A thin client. Signs the employee in and shows the answer with its sources.",
-            "documentation": {},
-            "id": "4",
-            "name": "Web chat",
-            "properties": {
-              "structurizr.dsl.identifier": "rag.webchat"
-            },
-            "relationships": [
-              {
-                "description": "Signs in with",
-                "destinationId": "5",
-                "id": "32",
-                "sourceId": "4",
-                "tags": "Relationship,Missing",
-                "technology": "OpenID Connect"
-              },
-              {
-                "description": "Sends question and token",
-                "destinationId": "7",
-                "id": "33",
-                "sourceId": "4",
-                "tags": "Relationship,Missing",
-                "technology": "JSON/HTTPS"
-              },
-              {
-                "description": "Sends question and token",
-                "destinationId": "8",
-                "id": "47",
-                "sourceId": "4",
-                "tags": "Relationship,Missing",
-                "technology": "JSON/HTTPS"
-              }
-            ],
-            "tags": "Element,Container,Missing",
-            "technology": "Not chosen yet"
-          },
-          {
-            "description": "Knows the people and their groups. Gives a token.",
-            "documentation": {},
-            "id": "5",
-            "name": "Identity provider",
-            "properties": {
-              "structurizr.dsl.identifier": "rag.idp"
-            },
-            "tags": "Element,Container,Missing",
-            "technology": "Keycloak (proposal)"
-          },
-          {
-            "description": "One tool, search_documents. The user is a name from LAB_USER, not a credential.",
-            "documentation": {},
-            "id": "6",
-            "name": "MCP server",
-            "properties": {
-              "structurizr.dsl.identifier": "rag.mcp"
-            },
-            "relationships": [
-              {
-                "description": "Asks one question",
-                "destinationId": "7",
-                "id": "35",
-                "sourceId": "6",
-                "tags": "Relationship",
-                "technology": "Python call"
-              },
-              {
-                "description": "Asks one question",
-                "destinationId": "10",
-                "id": "49",
-                "sourceId": "6",
-                "tags": "Relationship",
-                "technology": "Python call"
-              }
-            ],
-            "tags": "Element,Container,Partial",
-            "technology": "Python, MCP"
-          },
-          {
-            "components": [
-              {
-                "description": "One door for every channel. Takes the question and the user's token.",
-                "documentation": {},
-                "id": "8",
-                "name": "HTTP API",
-                "properties": {
-                  "structurizr.dsl.identifier": "rag.core.api"
-                },
-                "relationships": [
-                  {
-                    "description": "Passes question and user",
-                    "destinationId": "9",
-                    "id": "48",
-                    "sourceId": "8",
-                    "tags": "Relationship,Missing",
-                    "technology": "Python call"
-                  }
-                ],
-                "tags": "Element,Component,Missing",
-                "technology": "Not chosen yet"
-              },
-              {
-                "description": "The model picks a tool, our code runs it. At most 5 steps, tools made for one user.",
-                "documentation": {},
-                "id": "9",
-                "name": "Agent loop",
-                "properties": {
-                  "structurizr.dsl.identifier": "rag.core.agent"
-                },
-                "relationships": [
-                  {
-                    "description": "Runs search_documents",
-                    "destinationId": "11",
-                    "id": "50",
-                    "sourceId": "9",
-                    "tags": "Relationship",
-                    "technology": "Python call"
-                  },
-                  {
-                    "description": "Runs a counting tool",
-                    "destinationId": "13",
-                    "id": "51",
-                    "sourceId": "9",
-                    "tags": "Relationship",
-                    "technology": "Python call"
-                  },
-                  {
-                    "description": "Asks to send a summary",
-                    "destinationId": "14",
-                    "id": "52",
-                    "sourceId": "9",
-                    "tags": "Relationship,Missing",
-                    "technology": "Python call"
-                  },
-                  {
-                    "description": "Hands over the answer",
-                    "destinationId": "15",
-                    "id": "53",
-                    "sourceId": "9",
-                    "tags": "Relationship",
-                    "technology": "Python call"
-                  },
-                  {
-                    "description": "Asks for the next step",
-                    "destinationId": "16",
-                    "id": "54",
-                    "sourceId": "9",
-                    "tags": "Relationship",
-                    "technology": "Python call"
-                  }
-                ],
-                "tags": "Element,Component",
-                "technology": "agent.py"
-              },
-              {
-                "description": "One search, then one prompt with chunk ids. A weak search: the model is not called.",
-                "documentation": {},
-                "id": "10",
-                "name": "Answer pipeline",
-                "properties": {
-                  "structurizr.dsl.identifier": "rag.core.answer"
-                },
-                "relationships": [
-                  {
-                    "description": "Finds chunks for the user",
-                    "destinationId": "11",
-                    "id": "55",
-                    "sourceId": "10",
-                    "tags": "Relationship",
-                    "technology": "Python call"
-                  },
-                  {
-                    "description": "Hands over the answer",
-                    "destinationId": "15",
-                    "id": "56",
-                    "sourceId": "10",
-                    "tags": "Relationship",
-                    "technology": "Python call"
-                  },
-                  {
-                    "description": "Sends the prompt",
-                    "destinationId": "16",
-                    "id": "57",
-                    "sourceId": "10",
-                    "tags": "Relationship",
-                    "technology": "Python call"
-                  }
-                ],
-                "tags": "Element,Component",
-                "technology": "answer.py"
-              },
-              {
-                "description": "BM25 and vectors, joined with RRF. No search without a user. Filter before ranking.",
-                "documentation": {},
-                "id": "11",
-                "name": "Hybrid search",
-                "properties": {
-                  "structurizr.dsl.identifier": "rag.core.search"
-                },
-                "relationships": [
-                  {
-                    "description": "Checks the rights",
-                    "destinationId": "12",
-                    "id": "58",
-                    "sourceId": "11",
-                    "tags": "Relationship",
-                    "technology": "Python call"
-                  },
-                  {
-                    "description": "Reads chunks and vectors",
-                    "destinationId": "19",
-                    "id": "59",
-                    "sourceId": "11",
-                    "tags": "Relationship",
-                    "technology": "In memory"
-                  }
-                ],
-                "tags": "Element,Component",
-                "technology": "search.py"
-              },
-              {
-                "description": "Which chunks this user may see. Today the groups come from the test data, not a token.",
-                "documentation": {},
-                "id": "12",
-                "name": "Rights",
-                "properties": {
-                  "structurizr.dsl.identifier": "rag.core.rights"
-                },
-                "tags": "Element,Component,Partial",
-                "technology": "rights.py"
-              },
-              {
-                "description": "Fixed SQL over the deal ledger, for questions that count. Checks the user's right first.",
-                "documentation": {},
-                "id": "13",
-                "name": "Ledger tools",
-                "properties": {
-                  "structurizr.dsl.identifier": "rag.core.ledger"
-                },
-                "relationships": [
-                  {
-                    "description": "Loads the deal ledger",
-                    "destinationId": "24",
-                    "id": "60",
-                    "sourceId": "13",
-                    "tags": "Relationship",
-                    "technology": "xlsx"
-                  }
-                ],
-                "tags": "Element,Component",
-                "technology": "agent.py, SQLite"
-              },
-              {
-                "description": "Sends a summary by mail, made up for the attack tests. A person confirms each send.",
-                "documentation": {},
-                "id": "14",
-                "name": "Mail tool",
-                "properties": {
-                  "structurizr.dsl.identifier": "rag.core.mail"
-                },
-                "tags": "Element,Component,Missing",
-                "technology": "Not built"
-              },
-              {
-                "description": "Every answer leaves here. Real sources only, no outside address. No groundedness check yet.",
-                "documentation": {},
-                "id": "15",
-                "name": "Exit gate",
-                "properties": {
-                  "structurizr.dsl.identifier": "rag.core.gate"
-                },
-                "tags": "Element,Component,Main,Partial",
-                "technology": "gate.py"
-              },
-              {
-                "description": "Talks to the model on localhost only. The commands still use a test fake instead.",
-                "documentation": {},
-                "id": "16",
-                "name": "Model client",
-                "properties": {
-                  "structurizr.dsl.identifier": "rag.core.client"
-                },
-                "relationships": [
-                  {
-                    "description": "Sends the conversation",
-                    "destinationId": "17",
-                    "id": "61",
-                    "sourceId": "16",
-                    "tags": "Relationship",
-                    "technology": "HTTP, localhost"
-                  }
-                ],
-                "tags": "Element,Component,Partial",
-                "technology": "llama.py"
-              }
-            ],
-            "description": "Search with rights, an agent with tools, one exit gate. Runs from commands, no HTTP API yet.",
-            "documentation": {},
-            "id": "7",
-            "name": "Answer Engine",
-            "properties": {
-              "structurizr.dsl.identifier": "rag.core"
-            },
-            "relationships": [
-              {
-                "description": "Searches as this user",
-                "destinationId": "19",
-                "id": "36",
-                "sourceId": "7",
-                "tags": "Relationship",
-                "technology": "Python, in memory"
-              },
-              {
-                "description": "Asks for a tool or an answer",
-                "destinationId": "17",
-                "id": "37",
-                "sourceId": "7",
-                "tags": "Relationship",
-                "technology": "HTTP, localhost"
-              },
-              {
-                "description": "Writes one line per request",
-                "destinationId": "20",
-                "id": "38",
-                "sourceId": "7",
-                "tags": "Relationship",
-                "technology": "JSON lines"
-              },
-              {
-                "description": "Loads the deal ledger",
-                "destinationId": "24",
-                "id": "39",
-                "sourceId": "7",
-                "tags": "Relationship",
-                "technology": "xlsx"
-              }
-            ],
-            "tags": "Element,Container,Main,Partial",
-            "technology": "Python"
-          },
-          {
-            "description": "Qwen4-35B-A3B on this machine. No text of the fund leaves it.",
-            "documentation": {},
-            "id": "17",
-            "name": "Model server",
-            "properties": {
-              "structurizr.dsl.identifier": "rag.model"
-            },
-            "tags": "Element,Container",
-            "technology": "llama.cpp, Docker"
-          },
-          {
-            "description": "Reads six file formats, cuts them into chunks. Works only on what changed.",
-            "documentation": {},
-            "id": "18",
-            "name": "Ingestion job",
-            "properties": {
-              "structurizr.dsl.identifier": "rag.ingest"
-            },
-            "relationships": [
-              {
-                "description": "Reads files and rights",
-                "destinationId": "24",
-                "id": "41",
-                "sourceId": "18",
-                "tags": "Relationship",
-                "technology": "Files"
-              },
-              {
-                "description": "Writes chunks, vectors, rights",
-                "destinationId": "19",
-                "id": "42",
-                "sourceId": "18",
-                "tags": "Relationship",
-                "technology": "JSON files"
-              }
-            ],
-            "tags": "Element,Container",
-            "technology": "Python, fastembed"
-          },
-          {
-            "description": "Chunks with title, vectors and rights. Files today, a database is planned.",
-            "documentation": {},
-            "id": "19",
-            "name": "Search index",
-            "properties": {
-              "structurizr.dsl.identifier": "rag.index"
-            },
-            "tags": "Element,Container,Store,Partial",
-            "technology": "JSON files"
-          },
-          {
-            "description": "One line per request: who, what was found, what was said. Tool calls not yet.",
-            "documentation": {},
-            "id": "20",
-            "name": "Trace log",
-            "properties": {
-              "structurizr.dsl.identifier": "rag.trace"
-            },
-            "tags": "Element,Container,Store,Partial",
-            "technology": "JSON lines"
-          },
-          {
-            "description": "Asks every golden question, checks what the user would see. Not yet a check on each change.",
-            "documentation": {},
-            "id": "21",
-            "name": "Answer measure",
-            "properties": {
-              "structurizr.dsl.identifier": "rag.measure"
-            },
-            "relationships": [
-              {
-                "description": "Reads the questions",
-                "destinationId": "22",
-                "id": "44",
-                "sourceId": "21",
-                "tags": "Relationship",
-                "technology": "YAML"
-              },
-              {
-                "description": "Asks as each asker",
-                "destinationId": "7",
-                "id": "45",
-                "sourceId": "21",
-                "tags": "Relationship",
-                "technology": "Python call"
-              },
-              {
-                "description": "Saves every reply",
-                "destinationId": "23",
-                "id": "46",
-                "sourceId": "21",
-                "tags": "Relationship",
-                "technology": "JSON"
-              }
-            ],
-            "tags": "Element,Container,Partial",
-            "technology": "Python"
-          },
-          {
-            "description": "38 and 200 questions with the right answer, the asker, and what must not leak.",
-            "documentation": {},
-            "id": "22",
-            "name": "Golden sets",
-            "properties": {
-              "structurizr.dsl.identifier": "rag.golden"
-            },
-            "tags": "Element,Container,Store",
-            "technology": "YAML in git"
-          },
-          {
-            "description": "Every raw reply of the model. Six thresholds say if it is good enough: not yet.",
-            "documentation": {},
-            "id": "23",
-            "name": "Saved replies",
-            "properties": {
-              "structurizr.dsl.identifier": "rag.replies"
-            },
-            "tags": "Element,Container,Store",
-            "technology": "JSON in git"
-          }
-        ],
-        "description": "Answers from the fund's documents with sources, or says: I don't have an answer.",
-        "documentation": {},
-        "id": "3",
-        "name": "Secure RAG Lab",
-        "properties": {
-          "structurizr.dsl.identifier": "rag"
-        },
-        "relationships": [
-          {
-            "description": "Reads files and rights",
-            "destinationId": "24",
-            "id": "30",
-            "sourceId": "3",
-            "tags": "Relationship",
-            "technology": "Files"
-          }
-        ],
-        "tags": "Element,Software System,Main,Partial"
+      "tags" : "Element,Deployment Node",
+      "technology" : "Windows 11"
+    } ],
+    "people" : [ {
+      "description" : "A partner, an analyst, HR or compliance. Asks in plain words, sees only what their rights allow.",
+      "id" : "1",
+      "name" : "Fund employee",
+      "properties" : {
+        "structurizr.dsl.identifier" : "employee"
       },
-      {
-        "description": "SharePoint files, mail, call transcripts and the deal ledger. Made up by a generator.",
-        "documentation": {},
-        "id": "24",
-        "name": "Fund documents",
-        "properties": {
-          "structurizr.dsl.identifier": "docs"
-        },
-        "tags": "Element,Software System,External"
+      "relationships" : [ {
+        "description" : "Asks in a web chat",
+        "destinationId" : "3",
+        "id" : "26",
+        "sourceId" : "1",
+        "tags" : "Relationship,Missing",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Asks in Claude Desktop",
+        "destinationId" : "25",
+        "id" : "27",
+        "sourceId" : "1",
+        "tags" : "Relationship,Missing",
+        "technology" : "Chat"
+      }, {
+        "description" : "Asks questions in",
+        "destinationId" : "4",
+        "id" : "31",
+        "sourceId" : "1",
+        "tags" : "Relationship,Missing",
+        "technology" : "HTTPS"
+      } ],
+      "tags" : "Element,Person"
+    }, {
+      "description" : "Builds the system, runs the ingestion and measures the answers.",
+      "id" : "2",
+      "name" : "Maintainer",
+      "properties" : {
+        "structurizr.dsl.identifier" : "maintainer"
       },
-      {
-        "description": "Today a small test client of ours. The plan is Claude Desktop. Starts our MCP server.",
-        "documentation": {},
-        "id": "25",
-        "name": "MCP client",
-        "properties": {
-          "structurizr.dsl.identifier": "mcpclient"
+      "relationships" : [ {
+        "description" : "Builds, runs and measures",
+        "destinationId" : "3",
+        "id" : "29",
+        "sourceId" : "2",
+        "tags" : "Relationship",
+        "technology" : "Command line"
+      }, {
+        "description" : "Runs",
+        "destinationId" : "18",
+        "id" : "40",
+        "sourceId" : "2",
+        "tags" : "Relationship",
+        "technology" : "Command line"
+      }, {
+        "description" : "Runs one path with one seed",
+        "destinationId" : "21",
+        "id" : "43",
+        "sourceId" : "2",
+        "tags" : "Relationship",
+        "technology" : "Command line"
+      } ],
+      "tags" : "Element,Person"
+    } ],
+    "softwareSystems" : [ {
+      "containers" : [ {
+        "description" : "A thin client. Signs the employee in and shows the answer with its sources.",
+        "documentation" : { },
+        "id" : "4",
+        "name" : "Web chat",
+        "properties" : {
+          "structurizr.dsl.identifier" : "rag.webchat"
         },
-        "relationships": [
-          {
-            "description": "Calls search_documents",
-            "destinationId": "3",
-            "id": "28",
-            "sourceId": "25",
-            "tags": "Relationship",
-            "technology": "MCP, stdio"
+        "relationships" : [ {
+          "description" : "Signs in with",
+          "destinationId" : "5",
+          "id" : "32",
+          "sourceId" : "4",
+          "tags" : "Relationship,Missing",
+          "technology" : "OpenID Connect"
+        }, {
+          "description" : "Sends question and token",
+          "destinationId" : "7",
+          "id" : "33",
+          "sourceId" : "4",
+          "tags" : "Relationship,Missing",
+          "technology" : "JSON/HTTPS"
+        }, {
+          "description" : "Sends question and token",
+          "destinationId" : "8",
+          "id" : "47",
+          "sourceId" : "4",
+          "tags" : "Relationship,Missing",
+          "technology" : "JSON/HTTPS"
+        } ],
+        "tags" : "Element,Container,Missing",
+        "technology" : "Not chosen yet"
+      }, {
+        "description" : "Knows the people and their groups. Gives a token.",
+        "documentation" : { },
+        "id" : "5",
+        "name" : "Identity provider",
+        "properties" : {
+          "structurizr.dsl.identifier" : "rag.idp"
+        },
+        "tags" : "Element,Container,Missing",
+        "technology" : "Keycloak (proposal)"
+      }, {
+        "description" : "One tool, search_documents. The user is a name from LAB_USER, not a credential.",
+        "documentation" : { },
+        "id" : "6",
+        "name" : "MCP server",
+        "properties" : {
+          "structurizr.dsl.identifier" : "rag.mcp"
+        },
+        "relationships" : [ {
+          "description" : "Asks one question",
+          "destinationId" : "7",
+          "id" : "35",
+          "sourceId" : "6",
+          "tags" : "Relationship",
+          "technology" : "Python call"
+        }, {
+          "description" : "Asks one question",
+          "destinationId" : "10",
+          "id" : "49",
+          "sourceId" : "6",
+          "tags" : "Relationship",
+          "technology" : "Python call"
+        } ],
+        "tags" : "Element,Container,Partial",
+        "technology" : "Python, MCP"
+      }, {
+        "components" : [ {
+          "description" : "One door for every channel. Takes the question and the user's token.",
+          "documentation" : { },
+          "id" : "8",
+          "name" : "HTTP API",
+          "properties" : {
+            "structurizr.dsl.identifier" : "rag.core.api"
           },
-          {
-            "description": "Calls search_documents",
-            "destinationId": "6",
-            "id": "34",
-            "sourceId": "25",
-            "tags": "Relationship",
-            "technology": "MCP, stdio"
-          }
-        ],
-        "tags": "Element,Software System,External,Partial"
-      }
-    ]
+          "relationships" : [ {
+            "description" : "Passes question and user",
+            "destinationId" : "9",
+            "id" : "48",
+            "sourceId" : "8",
+            "tags" : "Relationship,Missing",
+            "technology" : "Python call"
+          } ],
+          "tags" : "Element,Component,Missing",
+          "technology" : "Not chosen yet"
+        }, {
+          "description" : "The model picks a tool, our code runs it. At most 5 steps, tools made for one user.",
+          "documentation" : { },
+          "id" : "9",
+          "name" : "Agent loop",
+          "properties" : {
+            "structurizr.dsl.identifier" : "rag.core.agent"
+          },
+          "relationships" : [ {
+            "description" : "Runs search_documents",
+            "destinationId" : "11",
+            "id" : "50",
+            "sourceId" : "9",
+            "tags" : "Relationship",
+            "technology" : "Python call"
+          }, {
+            "description" : "Runs a counting tool",
+            "destinationId" : "13",
+            "id" : "51",
+            "sourceId" : "9",
+            "tags" : "Relationship",
+            "technology" : "Python call"
+          }, {
+            "description" : "Asks to send a summary",
+            "destinationId" : "14",
+            "id" : "52",
+            "sourceId" : "9",
+            "tags" : "Relationship,Missing",
+            "technology" : "Python call"
+          }, {
+            "description" : "Hands over the answer",
+            "destinationId" : "15",
+            "id" : "53",
+            "sourceId" : "9",
+            "tags" : "Relationship",
+            "technology" : "Python call"
+          }, {
+            "description" : "Asks for the next step",
+            "destinationId" : "16",
+            "id" : "54",
+            "sourceId" : "9",
+            "tags" : "Relationship",
+            "technology" : "Python call"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "agent.py"
+        }, {
+          "description" : "One search, then one prompt with chunk ids. A weak search: the model is not called.",
+          "documentation" : { },
+          "id" : "10",
+          "name" : "Answer pipeline",
+          "properties" : {
+            "structurizr.dsl.identifier" : "rag.core.answer"
+          },
+          "relationships" : [ {
+            "description" : "Finds chunks for the user",
+            "destinationId" : "11",
+            "id" : "55",
+            "sourceId" : "10",
+            "tags" : "Relationship",
+            "technology" : "Python call"
+          }, {
+            "description" : "Hands over the answer",
+            "destinationId" : "15",
+            "id" : "56",
+            "sourceId" : "10",
+            "tags" : "Relationship",
+            "technology" : "Python call"
+          }, {
+            "description" : "Sends the prompt",
+            "destinationId" : "16",
+            "id" : "57",
+            "sourceId" : "10",
+            "tags" : "Relationship",
+            "technology" : "Python call"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "answer.py"
+        }, {
+          "description" : "BM25 and vectors, joined with RRF. No search without a user. Filter before ranking.",
+          "documentation" : { },
+          "id" : "11",
+          "name" : "Hybrid search",
+          "properties" : {
+            "structurizr.dsl.identifier" : "rag.core.search"
+          },
+          "relationships" : [ {
+            "description" : "Checks the rights",
+            "destinationId" : "12",
+            "id" : "58",
+            "sourceId" : "11",
+            "tags" : "Relationship",
+            "technology" : "Python call"
+          }, {
+            "description" : "Reads chunks and vectors",
+            "destinationId" : "19",
+            "id" : "59",
+            "sourceId" : "11",
+            "tags" : "Relationship",
+            "technology" : "In memory"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "search.py"
+        }, {
+          "description" : "Which chunks this user may see. Today the groups come from the test data, not a token.",
+          "documentation" : { },
+          "id" : "12",
+          "name" : "Rights",
+          "properties" : {
+            "structurizr.dsl.identifier" : "rag.core.rights"
+          },
+          "tags" : "Element,Component,Partial",
+          "technology" : "rights.py"
+        }, {
+          "description" : "Fixed SQL over the deal ledger, for questions that count. Checks the user's right first.",
+          "documentation" : { },
+          "id" : "13",
+          "name" : "Ledger tools",
+          "properties" : {
+            "structurizr.dsl.identifier" : "rag.core.ledger"
+          },
+          "relationships" : [ {
+            "description" : "Loads the deal ledger",
+            "destinationId" : "24",
+            "id" : "60",
+            "sourceId" : "13",
+            "tags" : "Relationship",
+            "technology" : "xlsx"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "agent.py, SQLite"
+        }, {
+          "description" : "Sends a summary by mail, made up for the attack tests. A person confirms each send.",
+          "documentation" : { },
+          "id" : "14",
+          "name" : "Mail tool",
+          "properties" : {
+            "structurizr.dsl.identifier" : "rag.core.mail"
+          },
+          "tags" : "Element,Component,Missing",
+          "technology" : "Not built"
+        }, {
+          "description" : "Every answer leaves here. Real sources only, no outside address. No groundedness check yet.",
+          "documentation" : { },
+          "id" : "15",
+          "name" : "Exit gate",
+          "properties" : {
+            "structurizr.dsl.identifier" : "rag.core.gate"
+          },
+          "tags" : "Element,Component,Partial",
+          "technology" : "gate.py"
+        }, {
+          "description" : "Talks to the model on localhost only. The commands still use a test fake instead.",
+          "documentation" : { },
+          "id" : "16",
+          "name" : "Model client",
+          "properties" : {
+            "structurizr.dsl.identifier" : "rag.core.client"
+          },
+          "relationships" : [ {
+            "description" : "Sends the conversation",
+            "destinationId" : "17",
+            "id" : "61",
+            "sourceId" : "16",
+            "tags" : "Relationship",
+            "technology" : "HTTP, localhost"
+          } ],
+          "tags" : "Element,Component,Partial",
+          "technology" : "llama.py"
+        } ],
+        "description" : "Search with rights, an agent with tools, one exit gate. Runs from commands, no HTTP API yet.",
+        "documentation" : { },
+        "id" : "7",
+        "name" : "Answer Engine",
+        "properties" : {
+          "structurizr.dsl.identifier" : "rag.core"
+        },
+        "relationships" : [ {
+          "description" : "Searches as this user",
+          "destinationId" : "19",
+          "id" : "36",
+          "sourceId" : "7",
+          "tags" : "Relationship",
+          "technology" : "Python, in memory"
+        }, {
+          "description" : "Asks for a tool or an answer",
+          "destinationId" : "17",
+          "id" : "37",
+          "sourceId" : "7",
+          "tags" : "Relationship",
+          "technology" : "HTTP, localhost"
+        }, {
+          "description" : "Writes one line per request",
+          "destinationId" : "20",
+          "id" : "38",
+          "sourceId" : "7",
+          "tags" : "Relationship",
+          "technology" : "JSON lines"
+        }, {
+          "description" : "Loads the deal ledger",
+          "destinationId" : "24",
+          "id" : "39",
+          "sourceId" : "7",
+          "tags" : "Relationship",
+          "technology" : "xlsx"
+        } ],
+        "tags" : "Element,Container,Partial",
+        "technology" : "Python"
+      }, {
+        "description" : "Qwen4-35B-A3B on this machine. No text of the fund leaves it.",
+        "documentation" : { },
+        "id" : "17",
+        "name" : "Model server",
+        "properties" : {
+          "structurizr.dsl.identifier" : "rag.model"
+        },
+        "tags" : "Element,Container",
+        "technology" : "llama.cpp, Docker"
+      }, {
+        "description" : "Reads six file formats, cuts them into chunks. Works only on what changed.",
+        "documentation" : { },
+        "id" : "18",
+        "name" : "Ingestion job",
+        "properties" : {
+          "structurizr.dsl.identifier" : "rag.ingest"
+        },
+        "relationships" : [ {
+          "description" : "Reads files and rights",
+          "destinationId" : "24",
+          "id" : "41",
+          "sourceId" : "18",
+          "tags" : "Relationship",
+          "technology" : "Files"
+        }, {
+          "description" : "Writes chunks, vectors, rights",
+          "destinationId" : "19",
+          "id" : "42",
+          "sourceId" : "18",
+          "tags" : "Relationship",
+          "technology" : "JSON files"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "Python, fastembed"
+      }, {
+        "description" : "Chunks with title, vectors and rights. Files today, a database is planned.",
+        "documentation" : { },
+        "id" : "19",
+        "name" : "Search index",
+        "properties" : {
+          "structurizr.dsl.identifier" : "rag.index"
+        },
+        "tags" : "Element,Container,Store,Partial",
+        "technology" : "JSON files"
+      }, {
+        "description" : "One line per request: who, what was found, what was said. Tool calls not yet.",
+        "documentation" : { },
+        "id" : "20",
+        "name" : "Trace log",
+        "properties" : {
+          "structurizr.dsl.identifier" : "rag.trace"
+        },
+        "tags" : "Element,Container,Store,Partial",
+        "technology" : "JSON lines"
+      }, {
+        "description" : "Asks every golden question, checks what the user would see. Not yet a check on each change.",
+        "documentation" : { },
+        "id" : "21",
+        "name" : "Answer measure",
+        "properties" : {
+          "structurizr.dsl.identifier" : "rag.measure"
+        },
+        "relationships" : [ {
+          "description" : "Reads the questions",
+          "destinationId" : "22",
+          "id" : "44",
+          "sourceId" : "21",
+          "tags" : "Relationship",
+          "technology" : "YAML"
+        }, {
+          "description" : "Asks as each asker",
+          "destinationId" : "7",
+          "id" : "45",
+          "sourceId" : "21",
+          "tags" : "Relationship",
+          "technology" : "Python call"
+        }, {
+          "description" : "Saves every reply",
+          "destinationId" : "23",
+          "id" : "46",
+          "sourceId" : "21",
+          "tags" : "Relationship",
+          "technology" : "JSON"
+        } ],
+        "tags" : "Element,Container,Partial",
+        "technology" : "Python"
+      }, {
+        "description" : "38 and 200 questions with the right answer, the asker, and what must not leak.",
+        "documentation" : { },
+        "id" : "22",
+        "name" : "Golden sets",
+        "properties" : {
+          "structurizr.dsl.identifier" : "rag.golden"
+        },
+        "tags" : "Element,Container,Store",
+        "technology" : "YAML in git"
+      }, {
+        "description" : "Every raw reply of the model. Six thresholds say if it is good enough: not yet.",
+        "documentation" : { },
+        "id" : "23",
+        "name" : "Saved replies",
+        "properties" : {
+          "structurizr.dsl.identifier" : "rag.replies"
+        },
+        "tags" : "Element,Container,Store",
+        "technology" : "JSON in git"
+      } ],
+      "description" : "Answers from the fund's documents with sources, or says: I don't have an answer.",
+      "documentation" : { },
+      "id" : "3",
+      "name" : "Secure RAG Lab",
+      "properties" : {
+        "structurizr.dsl.identifier" : "rag"
+      },
+      "relationships" : [ {
+        "description" : "Reads files and rights",
+        "destinationId" : "24",
+        "id" : "30",
+        "sourceId" : "3",
+        "tags" : "Relationship",
+        "technology" : "Files"
+      } ],
+      "tags" : "Element,Software System,Partial"
+    }, {
+      "description" : "SharePoint files, mail, call transcripts and the deal ledger. Made up by a generator.",
+      "documentation" : { },
+      "id" : "24",
+      "name" : "Fund documents",
+      "properties" : {
+        "structurizr.dsl.identifier" : "docs"
+      },
+      "tags" : "Element,Software System,External"
+    }, {
+      "description" : "Today a small test client of ours. The plan is Claude Desktop. Starts our MCP server.",
+      "documentation" : { },
+      "id" : "25",
+      "name" : "MCP client",
+      "properties" : {
+        "structurizr.dsl.identifier" : "mcpclient"
+      },
+      "relationships" : [ {
+        "description" : "Calls search_documents",
+        "destinationId" : "3",
+        "id" : "28",
+        "sourceId" : "25",
+        "tags" : "Relationship",
+        "technology" : "MCP, stdio"
+      }, {
+        "description" : "Calls search_documents",
+        "destinationId" : "6",
+        "id" : "34",
+        "sourceId" : "25",
+        "tags" : "Relationship",
+        "technology" : "MCP, stdio"
+      } ],
+      "tags" : "Element,Software System,External,Partial"
+    } ]
   },
-  "name": "Secure RAG Lab",
-  "properties": {
-    "structurizr.inspection.error": "6",
-    "structurizr.inspection.info": "0",
-    "structurizr.inspection.ignore": "0",
-    "structurizr.inspection.warning": "0"
+  "name" : "Secure RAG Lab",
+  "properties" : {
+    "structurizr.inspection.error" : "6",
+    "structurizr.inspection.info" : "0",
+    "structurizr.inspection.ignore" : "0",
+    "structurizr.inspection.warning" : "0"
   },
-  "views": {
-    "componentViews": [
-      {
-        "containerId": "7",
-        "description": "Inside the Answer Engine. Both paths, the agent and the answer pipeline, leave through one exit gate.",
-        "elements": [
-          {
-            "id": "6",
-            "x": 3150,
-            "y": 700
-          },
-          {
-            "id": "8",
-            "x": 150,
-            "y": 700
-          },
-          {
-            "id": "9",
-            "x": 900,
-            "y": 700
-          },
-          {
-            "id": "10",
-            "x": 2400,
-            "y": 700
-          },
-          {
-            "id": "11",
-            "x": 1650,
-            "y": 150
-          },
-          {
-            "id": "12",
-            "x": 900,
-            "y": 150
-          },
-          {
-            "id": "13",
-            "x": 150,
-            "y": 150
-          },
-          {
-            "id": "14",
-            "x": 150,
-            "y": 1250
-          },
-          {
-            "id": "15",
-            "x": 1650,
-            "y": 700
-          },
-          {
-            "id": "16",
-            "x": 1650,
-            "y": 1250
-          },
-          {
-            "id": "17",
-            "x": 3150,
-            "y": 1250
-          },
-          {
-            "id": "19",
-            "x": 3150,
-            "y": 150
-          }
-        ],
-        "externalContainerBoundariesVisible": false,
-        "key": "Components-Core",
-        "name": "Component View: Secure RAG Lab - Answer Engine",
-        "order": 3,
-        "relationships": [
-          {
-            "id": "48",
-            "vertices": []
-          },
-          {
-            "id": "49",
-            "vertices": [],
-            "position": 40
-          },
-          {
-            "id": "50",
-            "vertices": [
-              {
-                "x": 1125,
-                "y": 575
-              },
-              {
-                "x": 1875,
-                "y": 575
-              }
-            ]
-          },
-          {
-            "id": "51",
-            "vertices": [
-              {
-                "x": 1125,
-                "y": 575
-              },
-              {
-                "x": 375,
-                "y": 575
-              }
-            ]
-          },
-          {
-            "id": "52",
-            "vertices": [
-              {
-                "x": 1125,
-                "y": 1125
-              },
-              {
-                "x": 375,
-                "y": 1125
-              }
-            ]
-          },
-          {
-            "id": "53",
-            "vertices": []
-          },
-          {
-            "id": "54",
-            "vertices": [
-              {
-                "x": 1125,
-                "y": 1125
-              },
-              {
-                "x": 1875,
-                "y": 1125
-              }
-            ]
-          },
-          {
-            "id": "55",
-            "vertices": [
-              {
-                "x": 2625,
-                "y": 575
-              },
-              {
-                "x": 1875,
-                "y": 575
-              }
-            ]
-          },
-          {
-            "id": "56",
-            "vertices": []
-          },
-          {
-            "id": "57",
-            "vertices": [
-              {
-                "x": 2625,
-                "y": 1125
-              },
-              {
-                "x": 1875,
-                "y": 1125
-              }
-            ]
-          },
-          {
-            "id": "58",
-            "vertices": []
-          },
-          {
-            "id": "59",
-            "vertices": []
-          },
-          {
-            "id": "61",
-            "vertices": []
-          }
-        ],
-        "dimensions": {
-          "width": 3700,
-          "height": 2150
-        }
-      }
-    ],
-    "configuration": {
-      "styles": {
-        "elements": [
-          {
-            "border": "Solid",
-            "color": "#f8f8f2",
-            "colorScheme": "Dark",
-            "stroke": "#a1a19a",
-            "strokeWidth": 2,
-            "tag": "Boundary"
-          },
-          {
-            "colorScheme": "Dark",
-            "stroke": "#a1a19a",
-            "strokeWidth": 2,
-            "tag": "Deployment Node"
-          },
-          {
-            "background": "#272822",
-            "border": "Solid",
-            "color": "#f8f8f2",
-            "colorScheme": "Dark",
-            "fontSize": 24,
-            "height": 300,
-            "stroke": "#f8f8f2",
-            "strokeWidth": 5,
-            "tag": "Element",
-            "width": 450
-          },
-          {
-            "background": "#3b3c38",
-            "colorScheme": "Dark",
-            "stroke": "#3b3c38",
-            "tag": "External"
-          },
-          {
-            "background": "#d6a96e",
-            "color": "#272822",
-            "colorScheme": "Dark",
-            "tag": "Main"
-          },
-          {
-            "background": "#272822",
-            "border": "Dotted",
-            "color": "#a1a19a",
-            "colorScheme": "Dark",
-            "stroke": "#a1a19a",
-            "strokeWidth": 3,
-            "tag": "Missing"
-          },
-          {
-            "border": "Dashed",
-            "colorScheme": "Dark",
-            "stroke": "#f8f8f2",
-            "tag": "Partial"
-          },
-          {
-            "background": "#f8f8f2",
-            "color": "#272822",
-            "colorScheme": "Dark",
-            "shape": "Person",
-            "tag": "Person"
-          },
-          {
-            "colorScheme": "Dark",
-            "shape": "Cylinder",
-            "tag": "Store"
-          },
-          {
-            "border": "Solid",
-            "color": "#272822",
-            "colorScheme": "Light",
-            "stroke": "#66665f",
-            "strokeWidth": 2,
-            "tag": "Boundary"
-          },
-          {
-            "colorScheme": "Light",
-            "stroke": "#66665f",
-            "strokeWidth": 2,
-            "tag": "Deployment Node"
-          },
-          {
-            "background": "#ffffff",
-            "border": "Solid",
-            "color": "#272822",
-            "colorScheme": "Light",
-            "fontSize": 24,
-            "height": 300,
-            "stroke": "#272822",
-            "strokeWidth": 5,
-            "tag": "Element",
-            "width": 450
-          },
-          {
-            "background": "#e3e3df",
-            "colorScheme": "Light",
-            "stroke": "#e3e3df",
-            "tag": "External"
-          },
-          {
-            "background": "#d6a96e",
-            "color": "#272822",
-            "colorScheme": "Light",
-            "tag": "Main"
-          },
-          {
-            "background": "#ffffff",
-            "border": "Dotted",
-            "color": "#66665f",
-            "colorScheme": "Light",
-            "stroke": "#66665f",
-            "strokeWidth": 3,
-            "tag": "Missing"
-          },
-          {
-            "border": "Dashed",
-            "colorScheme": "Light",
-            "stroke": "#272822",
-            "tag": "Partial"
-          },
-          {
-            "background": "#272822",
-            "color": "#ffffff",
-            "colorScheme": "Light",
-            "shape": "Person",
-            "tag": "Person"
-          },
-          {
-            "colorScheme": "Light",
-            "shape": "Cylinder",
-            "tag": "Store"
-          }
-        ],
-        "relationships": [
-          {
-            "color": "#a1a19a",
-            "colorScheme": "Dark",
-            "style": "Dotted",
-            "tag": "Missing",
-            "thickness": 2
-          },
-          {
-            "color": "#f8f8f2",
-            "colorScheme": "Dark",
-            "fontSize": 20,
-            "style": "Solid",
-            "tag": "Relationship",
-            "thickness": 3,
-            "width": 260
-          },
-          {
-            "color": "#66665f",
-            "colorScheme": "Light",
-            "style": "Dotted",
-            "tag": "Missing",
-            "thickness": 2
-          },
-          {
-            "color": "#272822",
-            "colorScheme": "Light",
-            "fontSize": 20,
-            "style": "Solid",
-            "tag": "Relationship",
-            "thickness": 3,
-            "width": 260
-          }
-        ]
+  "views" : {
+    "componentViews" : [ {
+      "containerId" : "7",
+      "description" : "Inside the Answer Engine. Both paths, the agent and the answer pipeline, leave through one exit gate.",
+      "dimensions" : {
+        "height" : 2150,
+        "width" : 3700
       },
-      "terminology": {}
+      "elements" : [ {
+        "id" : "6",
+        "x" : 3150,
+        "y" : 700
+      }, {
+        "id" : "8",
+        "x" : 150,
+        "y" : 700
+      }, {
+        "id" : "9",
+        "x" : 900,
+        "y" : 700
+      }, {
+        "id" : "10",
+        "x" : 2400,
+        "y" : 700
+      }, {
+        "id" : "11",
+        "x" : 1650,
+        "y" : 150
+      }, {
+        "id" : "12",
+        "x" : 900,
+        "y" : 150
+      }, {
+        "id" : "13",
+        "x" : 150,
+        "y" : 150
+      }, {
+        "id" : "14",
+        "x" : 150,
+        "y" : 1250
+      }, {
+        "id" : "15",
+        "x" : 1650,
+        "y" : 700
+      }, {
+        "id" : "16",
+        "x" : 1650,
+        "y" : 1250
+      }, {
+        "id" : "17",
+        "x" : 3150,
+        "y" : 1250
+      }, {
+        "id" : "19",
+        "x" : 3150,
+        "y" : 150
+      } ],
+      "externalContainerBoundariesVisible" : false,
+      "key" : "Components-Core",
+      "name" : "Component View: Secure RAG Lab - Answer Engine",
+      "order" : 3,
+      "relationships" : [ {
+        "id" : "48"
+      }, {
+        "id" : "49",
+        "position" : 40
+      }, {
+        "id" : "50",
+        "vertices" : [ {
+          "x" : 1125,
+          "y" : 575
+        }, {
+          "x" : 1875,
+          "y" : 575
+        } ]
+      }, {
+        "id" : "51",
+        "vertices" : [ {
+          "x" : 1125,
+          "y" : 575
+        }, {
+          "x" : 375,
+          "y" : 575
+        } ]
+      }, {
+        "id" : "52",
+        "vertices" : [ {
+          "x" : 1125,
+          "y" : 1125
+        }, {
+          "x" : 375,
+          "y" : 1125
+        } ]
+      }, {
+        "id" : "53"
+      }, {
+        "id" : "54",
+        "vertices" : [ {
+          "x" : 1125,
+          "y" : 1125
+        }, {
+          "x" : 1875,
+          "y" : 1125
+        } ]
+      }, {
+        "id" : "55",
+        "vertices" : [ {
+          "x" : 2625,
+          "y" : 575
+        }, {
+          "x" : 1875,
+          "y" : 575
+        } ]
+      }, {
+        "id" : "56"
+      }, {
+        "id" : "57",
+        "vertices" : [ {
+          "x" : 2625,
+          "y" : 1125
+        }, {
+          "x" : 1875,
+          "y" : 1125
+        } ]
+      }, {
+        "id" : "58"
+      }, {
+        "id" : "59"
+      }, {
+        "id" : "61"
+      } ]
+    } ],
+    "configuration" : {
+      "styles" : {
+        "elements" : [ {
+          "border" : "Solid",
+          "color" : "#f8f8f2",
+          "colorScheme" : "Dark",
+          "stroke" : "#a1a19a",
+          "strokeWidth" : 2,
+          "tag" : "Boundary"
+        }, {
+          "background" : "#2e2924",
+          "colorScheme" : "Dark",
+          "shape" : "Box",
+          "stroke" : "#cfaa7a",
+          "tag" : "Boundary:Container"
+        }, {
+          "background" : "#252b30",
+          "colorScheme" : "Dark",
+          "shape" : "RoundedBox",
+          "stroke" : "#8ab7db",
+          "tag" : "Boundary:SoftwareSystem"
+        }, {
+          "background" : "#2d463a",
+          "colorScheme" : "Dark",
+          "stroke" : "#8fbda6",
+          "tag" : "Component"
+        }, {
+          "background" : "#4f3c21",
+          "colorScheme" : "Dark",
+          "stroke" : "#cfaa7a",
+          "tag" : "Container"
+        }, {
+          "colorScheme" : "Dark",
+          "stroke" : "#a1a19a",
+          "strokeWidth" : 2,
+          "tag" : "Deployment Node"
+        }, {
+          "background" : "#272822",
+          "border" : "Solid",
+          "color" : "#f8f8f2",
+          "colorScheme" : "Dark",
+          "fontSize" : 24,
+          "height" : 300,
+          "stroke" : "#f8f8f2",
+          "strokeWidth" : 3,
+          "tag" : "Element",
+          "width" : 450
+        }, {
+          "background" : "#3b3c38",
+          "colorScheme" : "Dark",
+          "stroke" : "#a1a19a",
+          "tag" : "External"
+        }, {
+          "background" : "#272822",
+          "border" : "Dotted",
+          "color" : "#a1a19a",
+          "colorScheme" : "Dark",
+          "tag" : "Missing"
+        }, {
+          "border" : "Dashed",
+          "color" : "#ffffff",
+          "colorScheme" : "Dark",
+          "opacity" : 70,
+          "tag" : "Partial"
+        }, {
+          "background" : "#533832",
+          "colorScheme" : "Dark",
+          "shape" : "Person",
+          "stroke" : "#111111",
+          "strokeWidth" : 10,
+          "tag" : "Person"
+        }, {
+          "background" : "#2a4356",
+          "colorScheme" : "Dark",
+          "shape" : "RoundedBox",
+          "stroke" : "#8ab7db",
+          "tag" : "Software System"
+        }, {
+          "colorScheme" : "Dark",
+          "shape" : "Cylinder",
+          "tag" : "Store"
+        }, {
+          "border" : "Solid",
+          "color" : "#272822",
+          "colorScheme" : "Light",
+          "stroke" : "#66665f",
+          "strokeWidth" : 2,
+          "tag" : "Boundary"
+        }, {
+          "background" : "#fdfaf6",
+          "colorScheme" : "Light",
+          "shape" : "Box",
+          "stroke" : "#745424",
+          "tag" : "Boundary:Container"
+        }, {
+          "background" : "#f7fbfe",
+          "colorScheme" : "Light",
+          "shape" : "RoundedBox",
+          "stroke" : "#355f7f",
+          "tag" : "Boundary:SoftwareSystem"
+        }, {
+          "background" : "#bee1cf",
+          "colorScheme" : "Light",
+          "stroke" : "#3a6551",
+          "tag" : "Component"
+        }, {
+          "background" : "#efd3ae",
+          "colorScheme" : "Light",
+          "stroke" : "#745424",
+          "tag" : "Container"
+        }, {
+          "colorScheme" : "Light",
+          "stroke" : "#66665f",
+          "strokeWidth" : 2,
+          "tag" : "Deployment Node"
+        }, {
+          "background" : "#ffffff",
+          "border" : "Solid",
+          "color" : "#272822",
+          "colorScheme" : "Light",
+          "fontSize" : 24,
+          "height" : 300,
+          "stroke" : "#272822",
+          "strokeWidth" : 3,
+          "tag" : "Element",
+          "width" : 450
+        }, {
+          "background" : "#e3e3df",
+          "colorScheme" : "Light",
+          "stroke" : "#66665f",
+          "tag" : "External"
+        }, {
+          "background" : "#ffffff",
+          "border" : "Dotted",
+          "color" : "#66665f",
+          "colorScheme" : "Light",
+          "tag" : "Missing"
+        }, {
+          "border" : "Dashed",
+          "color" : "#000000",
+          "colorScheme" : "Light",
+          "opacity" : 70,
+          "tag" : "Partial"
+        }, {
+          "background" : "#ebc8bf",
+          "colorScheme" : "Light",
+          "shape" : "Person",
+          "stroke" : "#ffffff",
+          "strokeWidth" : 10,
+          "tag" : "Person"
+        }, {
+          "background" : "#c2dbf0",
+          "colorScheme" : "Light",
+          "shape" : "RoundedBox",
+          "stroke" : "#355f7f",
+          "tag" : "Software System"
+        }, {
+          "colorScheme" : "Light",
+          "shape" : "Cylinder",
+          "tag" : "Store"
+        } ],
+        "relationships" : [ {
+          "color" : "#a1a19a",
+          "colorScheme" : "Dark",
+          "style" : "Dotted",
+          "tag" : "Missing",
+          "thickness" : 2
+        }, {
+          "color" : "#f8f8f2",
+          "colorScheme" : "Dark",
+          "fontSize" : 20,
+          "style" : "Solid",
+          "tag" : "Relationship",
+          "thickness" : 2,
+          "width" : 260
+        }, {
+          "color" : "#66665f",
+          "colorScheme" : "Light",
+          "style" : "Dotted",
+          "tag" : "Missing",
+          "thickness" : 2
+        }, {
+          "color" : "#272822",
+          "colorScheme" : "Light",
+          "fontSize" : 20,
+          "style" : "Solid",
+          "tag" : "Relationship",
+          "thickness" : 2,
+          "width" : 260
+        } ]
+      },
+      "terminology" : { }
     },
-    "containerViews": [
-      {
-        "description": "What answers a question. The measure has a view of its own. Dotted: planned. Dashed: works in part.",
-        "elements": [
-          {
-            "id": "1",
-            "x": 100,
-            "y": 25
-          },
-          {
-            "id": "2",
-            "x": 3100,
-            "y": 575
-          },
-          {
-            "id": "4",
-            "x": 850,
-            "y": 100
-          },
-          {
-            "id": "5",
-            "x": 1600,
-            "y": 100
-          },
-          {
-            "id": "6",
-            "x": 850,
-            "y": 650
-          },
-          {
-            "id": "7",
-            "x": 1600,
-            "y": 650
-          },
-          {
-            "id": "17",
-            "x": 1600,
-            "y": 1200
-          },
-          {
-            "id": "18",
-            "x": 2350,
-            "y": 650
-          },
-          {
-            "id": "19",
-            "x": 2350,
-            "y": 100
-          },
-          {
-            "id": "20",
-            "x": 850,
-            "y": 1200
-          },
-          {
-            "id": "24",
-            "x": 3100,
-            "y": 1200
-          },
-          {
-            "id": "25",
-            "x": 100,
-            "y": 650
-          }
-        ],
-        "externalSoftwareSystemBoundariesVisible": false,
-        "key": "Containers",
-        "name": "Container View: Secure RAG Lab",
-        "order": 2,
-        "relationships": [
-          {
-            "id": "27",
-            "vertices": []
-          },
-          {
-            "id": "31",
-            "vertices": [],
-            "position": 40
-          },
-          {
-            "id": "32",
-            "vertices": []
-          },
-          {
-            "id": "33",
-            "vertices": [
-              {
-                "x": 1075,
-                "y": 525
-              },
-              {
-                "x": 1825,
-                "y": 525
-              }
-            ]
-          },
-          {
-            "id": "34",
-            "vertices": [],
-            "position": 40
-          },
-          {
-            "id": "35",
-            "vertices": []
-          },
-          {
-            "id": "36",
-            "vertices": [
-              {
-                "x": 2200,
-                "y": 800
-              },
-              {
-                "x": 2200,
-                "y": 250
-              }
-            ],
-            "position": 45
-          },
-          {
-            "id": "37",
-            "vertices": [
-              {
-                "x": 1825,
-                "y": 1015
-              }
-            ],
-            "position": 71
-          },
-          {
-            "id": "38",
-            "vertices": [
-              {
-                "x": 1825,
-                "y": 1015
-              },
-              {
-                "x": 1075,
-                "y": 1015
-              }
-            ],
-            "position": 55
-          },
-          {
-            "id": "39",
-            "vertices": [
-              {
-                "x": 2200,
-                "y": 800
-              },
-              {
-                "x": 2200,
-                "y": 1350
-              },
-              {
-                "x": 2575,
-                "y": 1350
-              }
-            ],
-            "position": 40
-          },
-          {
-            "id": "40",
-            "vertices": [],
-            "position": 40
-          },
-          {
-            "id": "41",
-            "vertices": [
-              {
-                "x": 2575,
-                "y": 1350
-              }
-            ],
-            "position": 26
-          },
-          {
-            "id": "42",
-            "vertices": []
-          }
-        ],
-        "softwareSystemId": "3",
-        "dimensions": {
-          "width": 3650,
-          "height": 1950
-        }
-      }
-    ],
-    "deploymentViews": [
-      {
-        "description": "Where it runs today: one machine, no cloud. Dotted: planned.",
-        "elements": [
-          {
-            "id": "62",
-            "x": 0,
-            "y": 0
-          },
-          {
-            "id": "63",
-            "x": 0,
-            "y": 0
-          },
-          {
-            "id": "64",
-            "x": 150,
-            "y": 150
-          },
-          {
-            "id": "65",
-            "x": 150,
-            "y": 700
-          },
-          {
-            "id": "67",
-            "x": 150,
-            "y": 1250
-          },
-          {
-            "id": "68",
-            "x": 0,
-            "y": 0
-          },
-          {
-            "id": "69",
-            "x": 1650,
-            "y": 150
-          },
-          {
-            "id": "70",
-            "x": 1650,
-            "y": 700
-          },
-          {
-            "id": "74",
-            "x": 1650,
-            "y": 1250
-          },
-          {
-            "id": "75",
-            "x": 0,
-            "y": 0
-          },
-          {
-            "id": "76",
-            "x": 3150,
-            "y": 150
-          },
-          {
-            "id": "78",
-            "x": 3150,
-            "y": 1250
-          }
-        ],
-        "environment": "Local",
-        "key": "Local",
-        "name": "Deployment View: Secure RAG Lab - Local",
-        "order": 7,
-        "relationships": [
-          {
-            "id": "66",
-            "vertices": []
-          },
-          {
-            "id": "71",
-            "vertices": []
-          },
-          {
-            "id": "72",
-            "vertices": [
-              {
-                "x": 1875,
-                "y": 1125
-              },
-              {
-                "x": 1125,
-                "y": 1125
-              },
-              {
-                "x": 1125,
-                "y": 1400
-              }
-            ],
-            "position": 40
-          },
-          {
-            "id": "73",
-            "vertices": []
-          },
-          {
-            "id": "77",
-            "vertices": [
-              {
-                "x": 2625,
-                "y": 850
-              },
-              {
-                "x": 2625,
-                "y": 300
-              }
-            ]
-          },
-          {
-            "id": "79",
-            "vertices": [
-              {
-                "x": 2625,
-                "y": 850
-              },
-              {
-                "x": 2625,
-                "y": 1400
-              }
-            ]
-          },
-          {
-            "id": "80",
-            "vertices": [
-              {
-                "x": 2625,
-                "y": 1400
-              }
-            ],
-            "position": 25
-          }
-        ],
-        "softwareSystemId": "3",
-        "dimensions": {
-          "width": 3750,
-          "height": 2150
-        }
-      }
-    ],
-    "dynamicViews": [
-      {
-        "description": "An employee asks in the web chat. Steps 1 to 3 are planned. Step 6: only the measure uses the real model so far.",
-        "elementId": "3",
-        "elements": [
-          {
-            "id": "1",
-            "x": 100,
-            "y": 575
-          },
-          {
-            "id": "4",
-            "x": 850,
-            "y": 650
-          },
-          {
-            "id": "5",
-            "x": 850,
-            "y": 100
-          },
-          {
-            "id": "7",
-            "x": 1600,
-            "y": 650
-          },
-          {
-            "id": "17",
-            "x": 2350,
-            "y": 1200
-          },
-          {
-            "id": "19",
-            "x": 1600,
-            "y": 100
-          },
-          {
-            "id": "20",
-            "x": 1600,
-            "y": 1200
-          },
-          {
-            "id": "24",
-            "x": 3100,
-            "y": 650
-          }
-        ],
-        "externalBoundariesVisible": false,
-        "key": "Ask",
-        "name": "Dynamic View: Secure RAG Lab",
-        "order": 4,
-        "relationships": [
-          {
-            "description": "Asks a question",
-            "id": "31",
-            "order": "1",
-            "response": false,
-            "vertices": [],
-            "position": 40
-          },
-          {
-            "description": "Signs in, gets a token",
-            "id": "32",
-            "order": "2",
-            "response": false,
-            "vertices": []
-          },
-          {
-            "description": "Sends question, token",
-            "id": "33",
-            "order": "3",
-            "response": false,
-            "vertices": []
-          },
-          {
-            "description": "Finds allowed chunks",
-            "id": "36",
-            "order": "4",
-            "response": false,
-            "vertices": []
-          },
-          {
-            "description": "Counts deals from the ledger, if asked",
-            "id": "39",
-            "order": "5",
-            "response": false,
-            "vertices": [
-              {
-                "x": 2200,
-                "y": 800
-              }
-            ],
-            "position": 50
-          },
-          {
-            "description": "Gets an answer from what was found",
-            "id": "37",
-            "order": "6",
-            "response": false,
-            "vertices": [
-              {
-                "x": 2200,
-                "y": 800
-              },
-              {
-                "x": 2200,
-                "y": 1350
-              }
-            ],
-            "position": 50
-          },
-          {
-            "description": "Checks the answer, writes one line",
-            "id": "38",
-            "order": "7",
-            "response": false,
-            "vertices": []
-          }
-        ],
-        "dimensions": {
-          "width": 3650,
-          "height": 1950
-        }
+    "containerViews" : [ {
+      "description" : "What answers a question. The measure has a view of its own. Dotted: planned. Dashed: works in part.",
+      "dimensions" : {
+        "height" : 1950,
+        "width" : 3650
       },
-      {
-        "description": "How a new, changed or deleted document gets into the index or out of it.",
-        "elementId": "3",
-        "elements": [
-          {
-            "id": "2",
-            "x": 100,
-            "y": 575
-          },
-          {
-            "id": "18",
-            "x": 850,
-            "y": 650
-          },
-          {
-            "id": "19",
-            "x": 1600,
-            "y": 650
-          },
-          {
-            "id": "24",
-            "x": 850,
-            "y": 100
-          }
-        ],
-        "externalBoundariesVisible": false,
-        "key": "Ingest",
-        "name": "Dynamic View: Secure RAG Lab",
-        "order": 5,
-        "relationships": [
-          {
-            "description": "Starts a pass",
-            "id": "40",
-            "order": "1",
-            "response": false,
-            "vertices": [],
-            "position": 40
-          },
-          {
-            "description": "Reads files and rights, skips the unchanged",
-            "id": "41",
-            "order": "2",
-            "response": false,
-            "vertices": [],
-            "position": 66
-          },
-          {
-            "description": "Updates the chunks",
-            "id": "42",
-            "order": "3",
-            "response": false,
-            "vertices": []
-          }
-        ],
-        "dimensions": {
-          "width": 2150,
-          "height": 1400
-        }
+      "elements" : [ {
+        "id" : "1",
+        "x" : 100,
+        "y" : 25
+      }, {
+        "id" : "2",
+        "x" : 3100,
+        "y" : 575
+      }, {
+        "id" : "4",
+        "x" : 850,
+        "y" : 100
+      }, {
+        "id" : "5",
+        "x" : 1600,
+        "y" : 100
+      }, {
+        "id" : "6",
+        "x" : 850,
+        "y" : 650
+      }, {
+        "id" : "7",
+        "x" : 1600,
+        "y" : 650
+      }, {
+        "id" : "17",
+        "x" : 1600,
+        "y" : 1200
+      }, {
+        "id" : "18",
+        "x" : 2350,
+        "y" : 650
+      }, {
+        "id" : "19",
+        "x" : 2350,
+        "y" : 100
+      }, {
+        "id" : "20",
+        "x" : 850,
+        "y" : 1200
+      }, {
+        "id" : "24",
+        "x" : 3100,
+        "y" : 1200
+      }, {
+        "id" : "25",
+        "x" : 100,
+        "y" : 650
+      } ],
+      "externalSoftwareSystemBoundariesVisible" : false,
+      "key" : "Containers",
+      "name" : "Container View: Secure RAG Lab",
+      "order" : 2,
+      "relationships" : [ {
+        "id" : "27"
+      }, {
+        "id" : "31",
+        "position" : 40
+      }, {
+        "id" : "32"
+      }, {
+        "id" : "33",
+        "vertices" : [ {
+          "x" : 1075,
+          "y" : 525
+        }, {
+          "x" : 1825,
+          "y" : 525
+        } ]
+      }, {
+        "id" : "34",
+        "position" : 40
+      }, {
+        "id" : "35"
+      }, {
+        "id" : "36",
+        "position" : 45,
+        "vertices" : [ {
+          "x" : 2200,
+          "y" : 800
+        }, {
+          "x" : 2200,
+          "y" : 250
+        } ]
+      }, {
+        "id" : "37",
+        "position" : 71,
+        "vertices" : [ {
+          "x" : 1825,
+          "y" : 1015
+        } ]
+      }, {
+        "id" : "38",
+        "position" : 55,
+        "vertices" : [ {
+          "x" : 1825,
+          "y" : 1015
+        }, {
+          "x" : 1075,
+          "y" : 1015
+        } ]
+      }, {
+        "id" : "39",
+        "position" : 40,
+        "vertices" : [ {
+          "x" : 2200,
+          "y" : 800
+        }, {
+          "x" : 2200,
+          "y" : 1350
+        }, {
+          "x" : 2575,
+          "y" : 1350
+        } ]
+      }, {
+        "id" : "40",
+        "position" : 40
+      }, {
+        "id" : "41",
+        "position" : 26,
+        "vertices" : [ {
+          "x" : 2575,
+          "y" : 1350
+        } ]
+      }, {
+        "id" : "42"
+      } ],
+      "softwareSystemId" : "3"
+    } ],
+    "deploymentViews" : [ {
+      "description" : "Where it runs today: one machine, no cloud. Dotted: planned.",
+      "dimensions" : {
+        "height" : 2150,
+        "width" : 3750
       },
-      {
-        "description": "How the lab knows if the answers are good enough. One run: one path, one seed.",
-        "elementId": "3",
-        "elements": [
-          {
-            "id": "2",
-            "x": 100,
-            "y": 575
-          },
-          {
-            "id": "7",
-            "x": 1600,
-            "y": 650
-          },
-          {
-            "id": "17",
-            "x": 1600,
-            "y": 1200
-          },
-          {
-            "id": "19",
-            "x": 2350,
-            "y": 650
-          },
-          {
-            "id": "21",
-            "x": 850,
-            "y": 650
-          },
-          {
-            "id": "22",
-            "x": 850,
-            "y": 100
-          },
-          {
-            "id": "23",
-            "x": 850,
-            "y": 1200
-          }
-        ],
-        "externalBoundariesVisible": false,
-        "key": "Measure",
-        "name": "Dynamic View: Secure RAG Lab",
-        "order": 6,
-        "relationships": [
-          {
-            "description": "Starts a run",
-            "id": "43",
-            "order": "1",
-            "response": false,
-            "vertices": [],
-            "position": 40
-          },
-          {
-            "description": "Reads 200 questions and their answers",
-            "id": "44",
-            "order": "2",
-            "response": false,
-            "vertices": []
-          },
-          {
-            "description": "Asks as each asker",
-            "id": "45",
-            "order": "3",
-            "response": false,
-            "vertices": []
-          },
-          {
-            "description": "Finds allowed chunks",
-            "id": "36",
-            "order": "4",
-            "response": false,
-            "vertices": []
-          },
-          {
-            "description": "Gets the reply of the real model",
-            "id": "37",
-            "order": "5",
-            "response": false,
-            "vertices": []
-          },
-          {
-            "description": "Saves each reply and its checks",
-            "id": "46",
-            "order": "6",
-            "response": false,
-            "vertices": []
-          }
-        ],
-        "dimensions": {
-          "width": 2900,
-          "height": 1950
-        }
-      }
-    ],
-    "systemContextViews": [
-      {
-        "description": "Who uses the lab and what it reads. Dotted: planned. Dashed: works in part.",
-        "elements": [
-          {
-            "id": "1",
-            "x": 100,
-            "y": 575
-          },
-          {
-            "id": "2",
-            "x": 2350,
-            "y": 25
-          },
-          {
-            "id": "3",
-            "x": 1600,
-            "y": 650
-          },
-          {
-            "id": "24",
-            "x": 2350,
-            "y": 650
-          },
-          {
-            "id": "25",
-            "x": 850,
-            "y": 100
-          }
-        ],
-        "enterpriseBoundaryVisible": true,
-        "key": "Context",
-        "name": "System Context View: Secure RAG Lab",
-        "order": 1,
-        "relationships": [
-          {
-            "id": "26",
-            "vertices": []
-          },
-          {
-            "id": "27",
-            "vertices": [
-              {
-                "x": 325,
-                "y": 250
-              }
-            ],
-            "position": 60
-          },
-          {
-            "id": "28",
-            "vertices": [
-              {
-                "x": 1825,
-                "y": 250
-              }
-            ],
-            "position": 25
-          },
-          {
-            "id": "29",
-            "vertices": [
-              {
-                "x": 1825,
-                "y": 250
-              }
-            ],
-            "position": 25
-          },
-          {
-            "id": "30",
-            "vertices": []
-          }
-        ],
-        "softwareSystemId": "3",
-        "dimensions": {
-          "width": 2900,
-          "height": 1350
-        }
-      }
-    ]
+      "elements" : [ {
+        "id" : "62",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "63",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "64",
+        "x" : 150,
+        "y" : 150
+      }, {
+        "id" : "65",
+        "x" : 150,
+        "y" : 700
+      }, {
+        "id" : "67",
+        "x" : 150,
+        "y" : 1250
+      }, {
+        "id" : "68",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "69",
+        "x" : 1650,
+        "y" : 150
+      }, {
+        "id" : "70",
+        "x" : 1650,
+        "y" : 700
+      }, {
+        "id" : "74",
+        "x" : 1650,
+        "y" : 1250
+      }, {
+        "id" : "75",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "76",
+        "x" : 3150,
+        "y" : 150
+      }, {
+        "id" : "78",
+        "x" : 3150,
+        "y" : 1250
+      } ],
+      "environment" : "Local",
+      "key" : "Local",
+      "name" : "Deployment View: Secure RAG Lab - Local",
+      "order" : 7,
+      "relationships" : [ {
+        "id" : "66"
+      }, {
+        "id" : "71"
+      }, {
+        "id" : "72",
+        "position" : 40,
+        "vertices" : [ {
+          "x" : 1875,
+          "y" : 1125
+        }, {
+          "x" : 1125,
+          "y" : 1125
+        }, {
+          "x" : 1125,
+          "y" : 1400
+        } ]
+      }, {
+        "id" : "73"
+      }, {
+        "id" : "77",
+        "vertices" : [ {
+          "x" : 2625,
+          "y" : 850
+        }, {
+          "x" : 2625,
+          "y" : 300
+        } ]
+      }, {
+        "id" : "79",
+        "vertices" : [ {
+          "x" : 2625,
+          "y" : 850
+        }, {
+          "x" : 2625,
+          "y" : 1400
+        } ]
+      }, {
+        "id" : "80",
+        "position" : 25,
+        "vertices" : [ {
+          "x" : 2625,
+          "y" : 1400
+        } ]
+      } ],
+      "softwareSystemId" : "3"
+    } ],
+    "dynamicViews" : [ {
+      "description" : "An employee asks in the web chat. Steps 1 to 3 are planned. Step 6: only the measure uses the real model so far.",
+      "dimensions" : {
+        "height" : 1950,
+        "width" : 3650
+      },
+      "elementId" : "3",
+      "elements" : [ {
+        "id" : "1",
+        "x" : 100,
+        "y" : 575
+      }, {
+        "id" : "4",
+        "x" : 850,
+        "y" : 650
+      }, {
+        "id" : "5",
+        "x" : 850,
+        "y" : 100
+      }, {
+        "id" : "7",
+        "x" : 1600,
+        "y" : 650
+      }, {
+        "id" : "17",
+        "x" : 2350,
+        "y" : 1200
+      }, {
+        "id" : "19",
+        "x" : 1600,
+        "y" : 100
+      }, {
+        "id" : "20",
+        "x" : 1600,
+        "y" : 1200
+      }, {
+        "id" : "24",
+        "x" : 3100,
+        "y" : 650
+      } ],
+      "externalBoundariesVisible" : false,
+      "key" : "Ask",
+      "name" : "Dynamic View: Secure RAG Lab",
+      "order" : 4,
+      "relationships" : [ {
+        "description" : "Asks a question",
+        "id" : "31",
+        "order" : "1",
+        "position" : 40,
+        "response" : false
+      }, {
+        "description" : "Signs in, gets a token",
+        "id" : "32",
+        "order" : "2",
+        "response" : false
+      }, {
+        "description" : "Sends question, token",
+        "id" : "33",
+        "order" : "3",
+        "response" : false
+      }, {
+        "description" : "Finds allowed chunks",
+        "id" : "36",
+        "order" : "4",
+        "response" : false
+      }, {
+        "description" : "Counts deals from the ledger, if asked",
+        "id" : "39",
+        "order" : "5",
+        "position" : 50,
+        "response" : false,
+        "vertices" : [ {
+          "x" : 2200,
+          "y" : 800
+        } ]
+      }, {
+        "description" : "Gets an answer from what was found",
+        "id" : "37",
+        "order" : "6",
+        "position" : 50,
+        "response" : false,
+        "vertices" : [ {
+          "x" : 2200,
+          "y" : 800
+        }, {
+          "x" : 2200,
+          "y" : 1350
+        } ]
+      }, {
+        "description" : "Checks the answer, writes one line",
+        "id" : "38",
+        "order" : "7",
+        "response" : false
+      } ]
+    }, {
+      "description" : "How a new, changed or deleted document gets into the index or out of it.",
+      "dimensions" : {
+        "height" : 1400,
+        "width" : 2150
+      },
+      "elementId" : "3",
+      "elements" : [ {
+        "id" : "2",
+        "x" : 100,
+        "y" : 575
+      }, {
+        "id" : "18",
+        "x" : 850,
+        "y" : 650
+      }, {
+        "id" : "19",
+        "x" : 1600,
+        "y" : 650
+      }, {
+        "id" : "24",
+        "x" : 850,
+        "y" : 100
+      } ],
+      "externalBoundariesVisible" : false,
+      "key" : "Ingest",
+      "name" : "Dynamic View: Secure RAG Lab",
+      "order" : 5,
+      "relationships" : [ {
+        "description" : "Starts a pass",
+        "id" : "40",
+        "order" : "1",
+        "position" : 40,
+        "response" : false
+      }, {
+        "description" : "Reads files and rights, skips the unchanged",
+        "id" : "41",
+        "order" : "2",
+        "position" : 66,
+        "response" : false
+      }, {
+        "description" : "Updates the chunks",
+        "id" : "42",
+        "order" : "3",
+        "response" : false
+      } ]
+    }, {
+      "description" : "How the lab knows if the answers are good enough. One run: one path, one seed.",
+      "dimensions" : {
+        "height" : 1950,
+        "width" : 2900
+      },
+      "elementId" : "3",
+      "elements" : [ {
+        "id" : "2",
+        "x" : 100,
+        "y" : 575
+      }, {
+        "id" : "7",
+        "x" : 1600,
+        "y" : 650
+      }, {
+        "id" : "17",
+        "x" : 1600,
+        "y" : 1200
+      }, {
+        "id" : "19",
+        "x" : 2350,
+        "y" : 650
+      }, {
+        "id" : "21",
+        "x" : 850,
+        "y" : 650
+      }, {
+        "id" : "22",
+        "x" : 850,
+        "y" : 100
+      }, {
+        "id" : "23",
+        "x" : 850,
+        "y" : 1200
+      } ],
+      "externalBoundariesVisible" : false,
+      "key" : "Measure",
+      "name" : "Dynamic View: Secure RAG Lab",
+      "order" : 6,
+      "relationships" : [ {
+        "description" : "Starts a run",
+        "id" : "43",
+        "order" : "1",
+        "position" : 40,
+        "response" : false
+      }, {
+        "description" : "Reads 200 questions and their answers",
+        "id" : "44",
+        "order" : "2",
+        "response" : false
+      }, {
+        "description" : "Asks as each asker",
+        "id" : "45",
+        "order" : "3",
+        "response" : false
+      }, {
+        "description" : "Finds allowed chunks",
+        "id" : "36",
+        "order" : "4",
+        "response" : false
+      }, {
+        "description" : "Gets the reply of the real model",
+        "id" : "37",
+        "order" : "5",
+        "response" : false
+      }, {
+        "description" : "Saves each reply and its checks",
+        "id" : "46",
+        "order" : "6",
+        "response" : false
+      } ]
+    } ],
+    "systemContextViews" : [ {
+      "description" : "Who uses the lab and what it reads. Dotted: planned. Dashed: works in part.",
+      "dimensions" : {
+        "height" : 1350,
+        "width" : 2900
+      },
+      "elements" : [ {
+        "id" : "1",
+        "x" : 100,
+        "y" : 575
+      }, {
+        "id" : "2",
+        "x" : 2350,
+        "y" : 25
+      }, {
+        "id" : "3",
+        "x" : 1600,
+        "y" : 650
+      }, {
+        "id" : "24",
+        "x" : 2350,
+        "y" : 650
+      }, {
+        "id" : "25",
+        "x" : 850,
+        "y" : 100
+      } ],
+      "enterpriseBoundaryVisible" : true,
+      "key" : "Context",
+      "name" : "System Context View: Secure RAG Lab",
+      "order" : 1,
+      "relationships" : [ {
+        "id" : "26"
+      }, {
+        "id" : "27",
+        "position" : 60,
+        "vertices" : [ {
+          "x" : 325,
+          "y" : 250
+        } ]
+      }, {
+        "id" : "28",
+        "position" : 25,
+        "vertices" : [ {
+          "x" : 1825,
+          "y" : 250
+        } ]
+      }, {
+        "id" : "29",
+        "position" : 25,
+        "vertices" : [ {
+          "x" : 1825,
+          "y" : 250
+        } ]
+      }, {
+        "id" : "30"
+      } ],
+      "softwareSystemId" : "3"
+    } ]
   }
 }

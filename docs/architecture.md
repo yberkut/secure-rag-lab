@@ -2,18 +2,26 @@
 
 These are C4 diagrams of the lab. They show the state on 2026-12-28.
 
-How to read the lines:
+How to read the colours:
 
-- solid: built and tested
-- dashed: works in part or is simplified
-- dotted: planned, not built
+- blue: a system (Secure RAG Lab itself)
+- sand: a container (a part that runs or a data store)
+- green: a component (a part of the code inside a container)
+- grey: a system outside the lab
+
+A frame around boxes has the colour of its level too. A blue frame is the system and a sand frame is a container opened up. The white frames in the last picture (number 7) are places where things run.
+
+How to read the state (the line and the strength of the colour):
+
+- solid line, full colour: built and tested
+- dashed line, pale colour: works in part or is simplified
+- dotted line, white box: planned, not built
+- dotted arrow: planned too
 
 How to read the shapes:
 
-- a figure with a round head: a person
+- a pink figure with a round head: a person
 - a cylinder: a data store
-- the sand-coloured box: the main one of the view
-- a grey box: a system outside the lab
 
 ## 1. System context
 
