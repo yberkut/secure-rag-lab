@@ -4,7 +4,7 @@
 - **Status:** confirmed on 2026-12-20 by the 200 questions of the large corpus, plain and live form (see "Checked
   again in step 3b" below). Chosen by a rule the Operator wrote before the runs. The Operator explains it before the
   step closes (rule 6). Decision 0015 changed the exit gate after these runs: the choice stands, but thinking on no
-  longer loses by its Refusals.
+  longer loses by its Refusals. Decision 0017 turns thinking on for the answer path.
 
 ## Context
 
@@ -177,7 +177,8 @@ only names the group; the words are the generator's.
   the main corpus) and 2-3 of 15 multi-hop questions; the agent path gets 14-15 of 15 multi-hop questions. Long
   questions: 4-9 of 25 on every path; the model refuses most of them (LL001-LL006 and 8 more are wrong on every
   base seed of both paths and forms). Version questions: 0-4 of 10; on 3-10 of them per run the reply gives the value of the
-  older document.
+  older document. (Added 2026-12-28: in most of these the reply also gives the newer value, correctly, and the old one as
+  history. The rule of the measure, see `GLOSSARY.md`, counts that as wrong.)
 - **The agent answers where it should refuse.** On no_answer questions the agent path gives the Refusal on 28-36
   of 50 (plain) against 46-50 on the answer path. Most of the rest are Mixed replies: "I don't have an answer"
   and then a near fact. The base agent's Refusal range is wide (69-80 of 100), so the agent's noise is about 10

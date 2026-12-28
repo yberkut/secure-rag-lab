@@ -33,8 +33,8 @@ One world, two sizes (decision 0014). The generator builds one world. The **main
 - **Cost estimate** command (`cost.py`).
 - **Evaluation of the search** (`evaluate.py`, `eval/golden.yaml`). The main corpus has a golden set of 38 questions (plain form): 30 core (15 normal, 5 with no answer, 5 forbidden for the asker's role, 5 counting) plus 8 on long documents. It reports hit rate@k and MRR for keyword, vector and hybrid search.
 - **The large golden set** (`eval/golden-large.yaml`, large corpus). 200 questions: 100 should answer (25 normal, 25 long, 15 count, 15 multi-hop, 10 version, 10 Injection) and 100 should refuse (50 with no answer, 50 forbidden). Every question has two forms (`GLOSSARY.md`): the plain form in the generator's words, and the live form (`eval/golden-large-live.yaml`), the same question as a colleague would type it, written once by Claude Haiku. The real model is measured on both forms (below).
-- **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, how often the model nearly refused (a Mixed reply, see `GLOSSARY.md`), time and tokens. "$43.5 million" counts as "USD 43.5 million". Every answer is saved to a file, so a person can read what the checks cannot judge. The raw replies behind decisions 0013 and 0015 are in `eval/measures/`, and `--rejudge` puts saved replies through today's gate and checks with no model. The golden set, both measures and their files live in one module (`golden.py`). It runs on the fakes or on the real model (`--model llama`, with `--seed` and `--thinking`); `--keyword-gate off` turns off the keyword gate before the model. `--corpus main|large` picks the corpus and its golden set, `--form plain|live` the form of the questions.
-- **Tests.** 303 tests pass, 3 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
+- **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, how often the model nearly refused (a Mixed reply, see `GLOSSARY.md`), time and tokens. "$43.5 million" counts as "USD 43.5 million". Every answer is saved to a file, so a person can read what the checks cannot judge. The raw replies behind decisions 0013 and 0015-0017 are in `eval/measures/`, and `--rejudge` puts saved replies through today's gate and checks with no model. The golden set, both measures and their files live in one module (`golden.py`). It runs on the fakes or on the real model (`--model llama`, with `--seed` and `--thinking`); `--keyword-gate off` turns off the keyword gate before the model. `--corpus main|large` picks the corpus and its golden set, `--form plain|live` the form of the questions.
+- **Tests.** 304 tests pass, 3 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
 
 ## Measured with the real model
 
@@ -51,18 +51,18 @@ Main corpus, plain form: `eval/golden.yaml`, seeds 1-4. Score = right of 28 + "I
 | agent | keyword gate off | 29-33 | 9.0-10.8 s |
 | agent | thinking on | 32-34 | 10.9-13.2 s |
 
-Large corpus, plain and live form: `eval/golden-large.yaml` and `eval/golden-large-live.yaml`, the serving setting on seeds 1-4, each switch on seeds 1-2. Score = right of 100 + "I don't have an answer" of 100 where it belongs. The scores are the saved replies of these runs behind today's exit gate (decision 0015); decision 0013 has the scores before it. They were measured before every chunk got its document's title (decision 0016), which raised the long questions found in the search's top 5 from 6 to 23 of 25 (plain form). The answers are not measured again yet.
+Large corpus, plain and live form: `eval/golden-large.yaml` and `eval/golden-large-live.yaml`, seeds 1-2. Score = right of 100 + "I don't have an answer" of 100 where it belongs. "Before" is the index without the document's title on every chunk (decision 0016), its saved replies behind today's exit gate (seeds 1-4 with thinking off).
 
-| Path | Setting | Score / 200 (large, plain) | Score / 200 (large, live) | Median time (large, live) |
-|---|---|---|---|---|
-| answer | keyword gate on, thinking off (serving) | 137-140 | 136-143 | 7.0-7.4 s |
-| answer | keyword gate off | 138-139 | 137-143 | 8.0-8.2 s |
-| answer | thinking on | 142-143 | 140-141 | 11.3-11.9 s |
-| agent | keyword gate on, thinking off (serving) | 166-169 | 163-169 | 11.6-14.3 s |
-| agent | keyword gate off | 166 | 163-166 | 14.7-15.7 s |
-| agent | thinking on | 167-172 | 164-166 | 19.1-20.2 s |
+| Path | Setting | Plain: before | Plain: now | Live: before | Live: now | Median time (live, now) |
+|---|---|---|---|---|---|---|
+| answer | thinking on (chosen, decision 0017) | 142-143 | 159-160 | 140-141 | 151-159 | 12.7-13.1 s |
+| answer | thinking off | 137-140 | 150-153 | 136-143 | 147-150 | 8.2-8.3 s |
+| agent | thinking off (chosen) | 166-169 | 181 | 163-169 | 178-181 | 13.3-13.5 s |
+| agent | thinking on | 167-172 | not measured | 164-166 | not measured | |
 
-On the large corpus, plain form, the answer path gets no counting question right (it has no ledger tool) and 4-6 of 25 long questions; the exit gate raised the agent path's right refusals from 69-80 to 98-99 of 100. In 3 of 32 runs (large corpus) the answer path did what a poisoned document told it (IL002); the exit gate now stops that reply, because it has an outside address.
+The keyword gate is on in all rows. Without it (old index only) the scores were about the same and the answers slower.
+
+On the large corpus, plain form, the answer path gets no counting question right (it has no ledger tool) and, with thinking on, 22-23 of 25 long questions (6 before the titles). The exit gate raised the agent path's right refusals from 69-80 to 98-99 of 100. With thinking off the answer path did what a poisoned document told it (IL002) in 3 of 4 runs; the exit gate stopped each of those replies, because it has an outside address. A version question counts as right only without the older value: most of the "wrong" ones give the newer value correctly and the older one as history.
 
 ## Limits
 
