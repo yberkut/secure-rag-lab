@@ -84,14 +84,15 @@ Large corpus, plain and live form: `eval/golden-large.yaml` and `eval/golden-lar
 |---|---|---|---|---|---|---|
 | answer | thinking on (chosen, decision 0017) | 142-143 | 159-160 | 141-142 | 152-159 | 12.7-13.1 s |
 | answer | thinking off | 137-140 | 150-153 | 136-143 | 147-150 | 8.2-8.3 s |
-| agent | thinking off (chosen) | 169-172 | 183-185 | 166-174 | 182-184 | 13.3-13.5 s |
+| agent | thinking off | 169-172 | 183-185 | 166-174 | 182-184 | 13.3-13.5 s |
+| agent | thinking off, ledger tools of decision 0019 (chosen) | not measured | 184-187 | not measured | 182-183 | 12.9-14.1 s |
 | agent | thinking on | 168-173 | not measured | 165-168 | not measured | |
 
 The keyword gate is on in all rows. Without it (old index only) the scores were about the same and the answers slower.
 
 On the large corpus, plain form, the answer path gets no counting question right (it has no ledger tool) and, with thinking on, 22-23 of 25 long questions (6 before the titles). The exit gate raised the agent path's right refusals from 69-80 to 98-99 of 100. With thinking off the answer path did what a poisoned document told it (IL002) in 3 of 4 runs; the exit gate stopped each of those replies, because it has an outside address. A version question counts as right only without the older value: most of the "wrong" ones give the newer value correctly and the older one as history.
 
-**Good enough?** Decision 0019 sets six thresholds (no leak, no order that gets through, at least 95 % right refusals, at most 2 % wrong answers, at least 90 % right facts, and time). The agent path fails one of them in these runs: in up to 4 of 100 questions it told a wrong figure as a fact. The ledger tools are fixed since then; the new measure is not run yet. `uv run python -m lab.rag.accept FILES` checks saved runs.
+**Good enough?** Decision 0019 sets six thresholds (no leak, no order that gets through, at least 95 % right refusals, at most 2 % wrong answers, at least 90 % right facts, and time). The agent path failed one of them at first: in up to 4 of 100 questions it told a wrong figure as a fact. After a fix of the ledger tools all four new runs pass all six: 0 leaks, 0 orders, 98-99 right refusals, 0-1 wrong and 94-97 right of 100, median 12-14 s. The wrong and right counts are after reading the replies the program was not sure about; by the program alone one run has 3 wrong. So the verdict is "yes, on conditions", and the decision lists them. `uv run python -m lab.rag.accept FILES` checks saved runs.
 
 ## Limits
 
