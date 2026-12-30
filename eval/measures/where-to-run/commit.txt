@@ -1,0 +1,1 @@
+cpu-plain-s1-agent: 2026-12-29, 10 questions, the model on the CPU only (the container without --gpus, -ngl 0; i7-12700H, 10 threads). Code: 02ed805.

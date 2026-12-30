@@ -1,0 +1,2 @@
+All four runs: 2026-12-30, mains power. Code: 02ed805 (src/, eval/ and data unchanged; only documents were not committed).
+Server: llama.cpp b13810, container lab-llama. File: unsloth Qwen4-35B-A3B UD-Q4_K_XL, Dynamic v3.5, first part sha256 a890a0e126b81d9718d67d35f848c6e92d63d25e34984d4d2d663cedb40fd9ce.

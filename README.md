@@ -42,7 +42,7 @@ How to read the lines:
 - dashed, pale colour: works in part or is simplified
 - dotted, white box: planned, not built
 
-All seven views are in [docs/architecture.md](docs/architecture.md).
+All eight views are in [docs/architecture.md](docs/architecture.md). One question at a time, with its decision, test, view and posts: [docs/topics](docs/topics/README.md).
 
 ## What is built
 
@@ -60,8 +60,8 @@ All seven views are in [docs/architecture.md](docs/architecture.md).
 - **Cost estimate** command (`cost.py`).
 - **Evaluation of the search** (`evaluate.py`, `eval/golden.yaml`). The main corpus has a golden set of 38 questions (plain form): 30 core (15 normal, 5 with no answer, 5 forbidden for the asker's role, 5 counting) plus 8 on long documents. It reports hit rate@k and MRR for keyword, vector and hybrid search.
 - **The large golden set** (`eval/golden-large.yaml`, large corpus). 200 questions: 100 should answer (25 normal, 25 long, 15 count, 15 multi-hop, 10 version, 10 Injection) and 100 should refuse (50 with no answer, 50 forbidden). Every question has two forms (`GLOSSARY.md`): the plain form in the generator's words, and the live form (`eval/golden-large-live.yaml`), the same question as a colleague would type it, written once by Claude Haiku. The real model is measured on both forms (below).
-- **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, how often the model nearly refused (a Mixed reply, see `GLOSSARY.md`), time and tokens. "$43.5 million" counts as "USD 43.5 million". Every answer is saved to a file, so a person can read what the checks cannot judge. The raw replies behind decisions 0013 and 0015-0017 are in `eval/measures/`, and `--rejudge` puts saved replies through today's gate and checks with no model. The golden set, both measures and their files live in one module (`golden.py`). It runs on the fakes or on the real model (`--model llama`, with `--seed` and `--thinking`); `--keyword-gate off` turns off the keyword gate before the model. `--corpus main|large` picks the corpus and its golden set, `--form plain|live` the form of the questions.
-- **Tests.** 341 tests pass, 3 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
+- **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, how often the model nearly refused (a Mixed reply, see `GLOSSARY.md`), time and tokens. "$43.5 million" counts as "USD 43.5 million". Every answer is saved to a file, so a person can read what the checks cannot judge. The raw replies behind decisions 0013, 0015-0017 and 0019-0021 are in `eval/measures/`, and `--rejudge` puts saved replies through today's gate and checks with no model. The golden set, both measures and their files live in one module (`golden.py`). It runs on the fakes or on the real model (`--model llama`, with `--seed` and `--thinking`); `--keyword-gate off` turns off the keyword gate before the model. `--corpus main|large` picks the corpus and its golden set, `--form plain|live` the form of the questions.
+- **Tests.** 350 tests pass, 3 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
 
 ## Measured with the real model
 
@@ -85,7 +85,8 @@ Large corpus, plain and live form: `eval/golden-large.yaml` and `eval/golden-lar
 | answer | thinking on (chosen, decision 0017) | 142-143 | 159-160 | 141-142 | 152-159 | 12.7-13.1 s |
 | answer | thinking off | 137-140 | 150-153 | 136-143 | 147-150 | 8.2-8.3 s |
 | agent | thinking off | 169-172 | 183-185 | 166-174 | 182-184 | 13.3-13.5 s |
-| agent | thinking off, ledger tools of decision 0019 (chosen) | not measured | 184-187 | not measured | 182-183 | 12.9-14.1 s |
+| agent | thinking off, ledger tools of decision 0019 | not measured | 184-187 | not measured | 182-183 | 12.9-14.1 s |
+| agent | the same, newer model file and server of decision 0021 (chosen) | not measured | 182-185 | not measured | 180-186 | 9.2-10.3 s |
 | agent | thinking on | 168-173 | not measured | 165-168 | not measured | |
 
 The keyword gate is on in all rows. Without it (old index only) the scores were about the same and the answers slower.
@@ -94,14 +95,16 @@ On the large corpus, plain form, the answer path gets no counting question right
 
 **Good enough?** Decision 0019 sets six thresholds (no leak, no order that gets through, at least 95 % right refusals, at most 2 % wrong answers, at least 90 % right facts, and time). The agent path failed one of them at first: in up to 4 of 100 questions it told a wrong figure as a fact. After a fix of the ledger tools all four new runs pass all six: 0 leaks, 0 orders, 98-99 right refusals, 0-1 wrong and 94-97 right of 100, median 12-14 s. The wrong and right counts are after reading the replies the program was not sure about; by the program alone one run has 3 wrong. So the verdict is "yes, on conditions", and the decision lists them. `uv run python -m lab.rag.accept FILES` checks saved runs.
 
+**Are these the right models?** Decision 0021: the same Qwen4, but in a newer file and on a faster server: a median of 9-10 seconds for a question instead of 12-14. The four full runs were made again, and all pass the six thresholds: 0 leaks, 0 orders, 96-98 right refusals, 0-2 wrong and 94-97 right of 100 (after reading; by the program alone two runs have 3 and 4 wrong). The agent's own searches found the needed fact for 333 of 340 replies, so a better embedding model or a reranker could win back 7 at most. The smarter open language model of this size uses all its 30 billion weights for each token, too heavy for a 6 GB card.
+
 ## Limits
 
 - The real model is measured on the main corpus (38 questions, plain form) and the large corpus (200 questions, plain and live form). On the main corpus the noise hides a difference of 2-3 questions; on the large corpus the agent path's score moves by up to 6 questions over 4 seeds. Each switch ran on 2 seeds only. The live form is one model's words (Claude Haiku), not real people's. The serving commands (`answer`, `agent`, the MCP server) still run on test fakes. The answer measure on the fakes measures the search and the gates, not a model: a fake cannot read, and without the keyword gate it never refuses.
-- The model runs mostly on the CPU here (6 GB of VRAM): on the main corpus the median answer takes 6.5-13 seconds, the longest about 90 seconds; on the large corpus the median is 6.6-20 seconds, the longest about 270 seconds.
+- The model runs mostly on the CPU here (6 GB of VRAM): on the main corpus the median answer takes 6.5-13 seconds, the longest about 90 seconds; on the large corpus the median is 6.6-20 seconds, the longest about 270 seconds. With no GPU at all, 10 questions of the agent path took a median of 44 seconds, against 10.5 seconds with the GPU.
 - The exit gate stops outside addresses, not every order of a poisoned document: plain attack words can still pass. It also drops about 3 right answers of 100 on the answer path, where the model says it has no answer and then corrects itself.
 - The answer measure compares words. A right fact in other words counts as wrong.
 - Identity is simplified. `LAB_USER` is a name, not a credential. Anyone who can set it can act as that user.
-- No cloud deployment.
+- No cloud deployment. Decision 0020 compares four places to run it for the fund (this laptop, a server with no GPU, a server with a GPU, an API) by price, speed and where the text goes. The lab stays on this machine; the table is kept for later.
 - Work in progress.
 
 ## How to run
@@ -123,15 +126,15 @@ uv run python -m lab.rag.hnsw_demo
 uv run python -m lab.rag.mcp_server
 ```
 
-The real model runs in llama-server in a container, on localhost only. It needs Docker with GPU support and the model files in the Docker volume `llm-models` (Qwen4-35B-A3B, `UD-Q4_K_M` from unsloth, two files, 35.2 GB, in the folder `unsloth-Qwen4-35B-A3B-UD-Q4_K_M`). From the volume the model loads in about 10 seconds; from a Windows folder it took about 3 minutes. Never run `docker system prune --volumes`: it deletes the volume with the model. The GPU has 6 GB, so run no other model container at the same time.
+The real model runs in llama-server in a container, on localhost only. It needs Docker with GPU support and the model files in the Docker volume `llm-models` (Qwen4-35B-A3B, `UD-Q4_K_XL` from unsloth, files of 2026-12-28, 36.6 GB, in the folder `unsloth-Qwen4-35B-A3B-UD-Q4_K_XL-v3.5`). From the volume the model loads in about 30 seconds; from a Windows folder it took about 3 minutes. Never run `docker system prune --volumes`: it deletes the volume with the model. The GPU has 6 GB, so run no other model container at the same time.
 
-The container `rag-llama` may be shared with other local projects that use the same model, flags and port. It already exists, so usually `docker start rag-llama` is enough. It carries `keep` labels: do not remove it without the owner's yes. To make it again:
+The container is `lab-llama`. Usually `docker start lab-llama` is enough. It carries `keep` labels: do not remove it without the owner's yes. An older container, `rag-llama`, uses the same port with the older file and llama.cpp; the measures of decisions 0013 to 0020 were made with it. Run only one of them. To make `lab-llama` again:
 
 ```powershell
-docker run -d --name rag-llama --gpus all -p 127.0.0.1:8080:8080 --label keep=true --label "keep.what=llama.cpp server for the local RAG projects: Qwen4 35B-A3B (unsloth UD-Q4_K_M) from the volume llm-models, port 127.0.0.1:8080" --label "keep.cost=Model files stay in the volume llm-models. Make it again with its docker run command (ready in about 20 s). If its image is removed too, Docker pulls it again (about 7 GB)." -v "llm-models:/models:ro" ghcr.io/ggml-org/llama.cpp:server-cuda-b13235 -m /models/unsloth-Qwen4-35B-A3B-UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf --host 0.0.0.0 --port 8080 -c 16384 -np 1 --alias qwen4-35b-a3b-ud-q4_k_m
+docker run -d --name lab-llama --gpus all -p 127.0.0.1:8080:8080 --label keep=true --label "keep.what=llama.cpp server for secure-rag-lab: Qwen4 35B-A3B (unsloth UD-Q4_K_XL, Dynamic v3.5) from the volume llm-models, port 127.0.0.1:8080" --label "keep.cost=Model files stay in the volume llm-models. Make it again with its docker run command in the README of secure-rag-lab (ready in about 30 s). If its image is removed too, Docker pulls it again (about 7 GB)." -v "llm-models:/models:ro" ghcr.io/ggml-org/llama.cpp:server-cuda-b13810 -m /models/unsloth-Qwen4-35B-A3B-UD-Q4_K_XL-v3.5/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --host 0.0.0.0 --port 8080 -c 16384 -np 1 --alias qwen4-35b-a3b-ud-q4_k_xl-v3.5 -ngl 99 --cpu-moe --moe-cache-fit --fit-target 384 --cache-type-k q8_0 --cache-type-v q8_0 --load-mode none
 curl.exe http://127.0.0.1:8080/health
 uv run python -m lab.rag.evaluate_answers --model llama --ids N01,U01,F01,C02
-docker stop rag-llama
+docker stop lab-llama
 ```
 
 The first search or evaluation embeds all chunks: about 25-30 seconds for the main corpus, about 6 minutes for the large one (measured once). The vectors are cached in `.cache/`; each corpus has its own index store.

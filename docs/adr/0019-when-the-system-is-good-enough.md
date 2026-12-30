@@ -2,7 +2,8 @@
 
 - **Stage:** step 6. **Date:** 2026-12-28.
 - **Status:** the thresholds are accepted by the Operator (2026-12-28). The verdict on the agent path: not yet on 2026-12-28,
-  **yes, on conditions** on 2026-12-29, after a new measure (accepted by the Operator).
+  **yes, on conditions** on 2026-12-29, after a new measure (accepted by the Operator). Measured again on 2026-12-30 with a newer model file and server: all four runs pass
+  (decision 0021).
 
 ## The thresholds
 
