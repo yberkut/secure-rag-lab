@@ -88,9 +88,10 @@ LAYOUTS = {
         {'profile': 'page', 'shift': (50, 50)},   # two boundaries (the system, the engine) in column 0 and row 0
     ),
     'Ingest': (
-        {'docs': (1, 0), 'maintainer': (0, 1, PERSON_DY), 'rag.ingest': (1, 1), 'rag.index': (2, 1)},
+        # A pass starts in two ways, both are step 1: the maintainer from the left, the Answer Engine from below.
+        {'docs': (1, 0), 'maintainer': (0, 1, PERSON_DY), 'rag.ingest': (1, 1), 'rag.index': (2, 1), 'rag.core': (1, 2)},
         {},
-        {1: 40, 2: 66},
+        {('maintainer', 'rag.ingest'): 40, 2: 66},
         None,
     ),
     'Measure': (

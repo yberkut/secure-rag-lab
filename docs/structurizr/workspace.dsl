@@ -4,8 +4,8 @@
 //   solid line   built and tested, full colour
 //   dashed line  tag Partial, pale colour: built, but a part of it is a simplification or is still planned
 //   dotted line  tag Missing, white: only in the plan
-// Sources: the code (src/lab/rag/*.py), README.md, docs/adr/ up to 0019, and the plan of the next steps ("planned").
-// State on 2026-12-28. A guess is marked "guess".
+// Sources: the code (src/lab/rag/*.py), README.md, docs/adr/ up to 0021, and the plan of the next steps ("planned").
+// State on 2026-12-30. A guess is marked "guess".
 // Identifiers are hierarchical. layout.py keys on them. No autoLayout anywhere.
 workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a made-up investment fund." {
 
@@ -56,8 +56,8 @@ workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a
                 mail = component "Mail tool" "Sends a summary by mail, made up for the attack tests. A person confirms each send." "Not built" {
                     tags "Missing"
                 }
-                // source: gate.py (decisions 0012, 0015). Groundedness check: planned.
-                gate = component "Exit gate" "Every answer leaves here. Real sources only, no outside address. No groundedness check yet." "gate.py" {
+                // source: gate.py, check() (decisions 0012, 0015, 0019). Groundedness check: planned.
+                gate = component "Exit gate" "Every answer leaves here: real sources, a clean Refusal, no outside address. No groundedness check yet." "gate.py" {
                     tags "Partial"
                 }
                 // source: llama.py; README.md "Limits" (the serving commands still run on test fakes)
@@ -65,7 +65,7 @@ workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a
                     tags "Partial"
                 }
             }
-            // source: README.md "How to run" (container rag-llama), decision 0013
+            // source: README.md "How to run" (container lab-llama), decisions 0013 and 0021 (the same model in a newer file)
             model = container "Model server" "Qwen4-35B-A3B on this machine. No text of the fund leaves it." "llama.cpp, Docker"
             // source: ingest.py, crack.py, chunk.py, contextualize.py, embed.py (decisions 0004, 0005, 0008, 0010, 0016)
             ingest = container "Ingestion job" "Reads six file formats, cuts them into chunks. Works only on what changed." "Python, fastembed"
@@ -85,8 +85,8 @@ workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a
             golden = container "Golden sets" "38 and 200 questions with the right answer, the asker, and what must not leak." "YAML in git" {
                 tags "Store"
             }
-            // source: eval/measures/, accept.py (six thresholds, decision 0019)
-            replies = container "Saved replies" "Every raw reply of the model. Six thresholds say if it is good enough: not yet." "JSON in git" {
+            // source: eval/measures/, accept.py (six thresholds, decision 0019: the verdict of 2026-12-29)
+            replies = container "Saved replies" "Every raw reply of the model. Six thresholds say if it is good enough: yes, on conditions." "JSON in git" {
                 tags "Store"
             }
         }
@@ -131,6 +131,11 @@ workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a
         maintainer -> rag.ingest "Runs" "Command line"
         rag.ingest -> docs "Reads files and rights" "Files"
         rag.ingest -> rag.index "Writes chunks, vectors, rights" "JSON files"
+        // source: corpus.py, open_corpus() runs ingest.run_pass before it loads the store (decision 0018).
+        // The views Containers and Local do not draw it: the Answer Engine has no free side there. The view Ingest does.
+        rag.core -> rag.ingest "Starts a pass before it opens the index" "Python call" {
+            tags "OnOpen"
+        }
 
         // The measure.
         maintainer -> rag.measure "Runs one path with one seed" "Command line"
@@ -158,12 +163,14 @@ workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a
         rag.core.answer -> rag.core.gate "Hands over the answer" "Python call"
         rag.core.answer -> rag.core.client "Sends the prompt" "Python call"
         rag.core.search -> rag.core.rights "Checks the rights" "Python call"
+        // source: agent.py, ledger_tool() asks rights.has_right before every ledger tool runs
+        rag.core.ledger -> rag.core.rights "Checks the right to the ledger" "Python call"
         rag.core.search -> rag.index "Reads chunks and vectors" "In memory"
         rag.core.ledger -> docs "Loads the deal ledger" "xlsx"
         rag.core.client -> rag.model "Sends the conversation" "HTTP, localhost"
 
-        // source: README.md "How to run" (all on one machine).
-        // Where the fund would run it is not decided yet, so it is not drawn.
+        // source: README.md "How to run" (all on one machine), decision 0020 (everything stays on this machine).
+        // The other places for a real fund are a table in decision 0020, so they are not drawn.
         local = deploymentEnvironment "Local" {
             machine = deploymentNode "One machine" "GPU with 6 GB, so the model runs mostly on the CPU." "Windows 11" {
                 docker = deploymentNode "Docker" "" "Ports on 127.0.0.1 only" {
@@ -189,9 +196,10 @@ workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a
             include *
         }
 
-        container rag "Containers" "What answers a question. The measure has a view of its own. Dotted: planned. Dashed: works in part." {
+        container rag "Containers" "What answers a question. The measure and the pass that the engine starts have views of their own. Dotted: planned. Dashed: works in part." {
             include *
             exclude rag.measure rag.golden rag.replies
+            exclude "relationship.tag==OnOpen"
         }
 
         component rag.core "Components-Core" "Inside the Answer Engine. Both paths, the agent and the answer pipeline, leave through one exit gate." {
@@ -216,8 +224,16 @@ workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a
             rag.core.search -> rag.index "Counts, scores and ranks only that"
         }
 
-        dynamic rag "Ingest" "How a new, changed or deleted document gets into the index or out of it." {
-            maintainer -> rag.ingest "Starts a pass"
+        // source: ingest.py (run_pass), corpus.py (open_corpus), decisions 0008 and 0018
+        dynamic rag "Ingest" "How a new, changed or deleted document gets into the index or out of it. A pass starts in two ways." {
+            {
+                {
+                    maintainer -> rag.ingest "Starts a pass by hand"
+                }
+                {
+                    rag.core -> rag.ingest "Starts a pass before it opens the index"
+                }
+            }
             rag.ingest -> docs "Reads files and rights, skips the unchanged"
             rag.ingest -> rag.index "Updates the chunks"
         }
@@ -231,8 +247,9 @@ workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a
             rag.measure -> rag.replies "Saves each reply and its checks"
         }
 
-        deployment rag "Local" "Local" "Where it runs today: one machine, no cloud. Dotted: planned." {
+        deployment rag "Local" "Local" "Where it runs: one machine, no cloud, by decision 0020. Dotted: planned." {
             include *
+            exclude "relationship.tag==OnOpen"
         }
 
         styles {

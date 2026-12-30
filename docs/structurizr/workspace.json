@@ -12,7 +12,7 @@
               {
                 "containerId": "5",
                 "environment": "Local",
-                "id": "64",
+                "id": "66",
                 "instanceId": 1,
                 "properties": {
                   "structurizr.dsl.identifier": "local.machine.docker.idpInst"
@@ -22,7 +22,7 @@
               {
                 "containerId": "4",
                 "environment": "Local",
-                "id": "65",
+                "id": "67",
                 "instanceId": 1,
                 "properties": {
                   "structurizr.dsl.identifier": "local.machine.docker.webchatInst"
@@ -30,18 +30,18 @@
                 "relationships": [
                   {
                     "description": "Signs in with",
-                    "destinationId": "64",
-                    "id": "66",
+                    "destinationId": "66",
+                    "id": "68",
                     "linkedRelationshipId": "32",
-                    "sourceId": "65",
+                    "sourceId": "67",
                     "technology": "OpenID Connect"
                   },
                   {
                     "description": "Sends question and token",
-                    "destinationId": "70",
-                    "id": "71",
+                    "destinationId": "72",
+                    "id": "73",
                     "linkedRelationshipId": "33",
-                    "sourceId": "65",
+                    "sourceId": "67",
                     "technology": "JSON/HTTPS"
                   }
                 ],
@@ -50,7 +50,7 @@
               {
                 "containerId": "17",
                 "environment": "Local",
-                "id": "67",
+                "id": "69",
                 "instanceId": 1,
                 "properties": {
                   "structurizr.dsl.identifier": "local.machine.docker.modelInst"
@@ -59,7 +59,7 @@
               }
             ],
             "environment": "Local",
-            "id": "63",
+            "id": "65",
             "instances": "1",
             "name": "Docker",
             "properties": {
@@ -73,7 +73,7 @@
               {
                 "containerId": "6",
                 "environment": "Local",
-                "id": "69",
+                "id": "71",
                 "instanceId": 1,
                 "properties": {
                   "structurizr.dsl.identifier": "local.machine.python.mcpInst"
@@ -81,10 +81,10 @@
                 "relationships": [
                   {
                     "description": "Asks one question",
-                    "destinationId": "70",
-                    "id": "73",
+                    "destinationId": "72",
+                    "id": "75",
                     "linkedRelationshipId": "35",
-                    "sourceId": "69",
+                    "sourceId": "71",
                     "technology": "Python call"
                   }
                 ],
@@ -93,7 +93,7 @@
               {
                 "containerId": "7",
                 "environment": "Local",
-                "id": "70",
+                "id": "72",
                 "instanceId": 1,
                 "properties": {
                   "structurizr.dsl.identifier": "local.machine.python.coreInst"
@@ -101,26 +101,34 @@
                 "relationships": [
                   {
                     "description": "Asks for a tool or an answer",
-                    "destinationId": "67",
-                    "id": "72",
+                    "destinationId": "69",
+                    "id": "74",
                     "linkedRelationshipId": "37",
-                    "sourceId": "70",
+                    "sourceId": "72",
                     "technology": "HTTP, localhost"
                   },
                   {
-                    "description": "Writes one line per request",
+                    "description": "Starts a pass before it opens the index",
                     "destinationId": "76",
                     "id": "77",
+                    "linkedRelationshipId": "43",
+                    "sourceId": "72",
+                    "technology": "Python call"
+                  },
+                  {
+                    "description": "Writes one line per request",
+                    "destinationId": "79",
+                    "id": "80",
                     "linkedRelationshipId": "38",
-                    "sourceId": "70",
+                    "sourceId": "72",
                     "technology": "JSON lines"
                   },
                   {
                     "description": "Searches as this user",
-                    "destinationId": "78",
-                    "id": "79",
+                    "destinationId": "81",
+                    "id": "82",
                     "linkedRelationshipId": "36",
-                    "sourceId": "70",
+                    "sourceId": "72",
                     "technology": "Python, in memory"
                   }
                 ],
@@ -129,7 +137,7 @@
               {
                 "containerId": "18",
                 "environment": "Local",
-                "id": "74",
+                "id": "76",
                 "instanceId": 1,
                 "properties": {
                   "structurizr.dsl.identifier": "local.machine.python.ingestInst"
@@ -137,10 +145,10 @@
                 "relationships": [
                   {
                     "description": "Writes chunks, vectors, rights",
-                    "destinationId": "78",
-                    "id": "80",
+                    "destinationId": "81",
+                    "id": "83",
                     "linkedRelationshipId": "42",
-                    "sourceId": "74",
+                    "sourceId": "76",
                     "technology": "JSON files"
                   }
                 ],
@@ -148,7 +156,7 @@
               }
             ],
             "environment": "Local",
-            "id": "68",
+            "id": "70",
             "instances": "1",
             "name": "Python environment",
             "properties": {
@@ -162,7 +170,7 @@
               {
                 "containerId": "20",
                 "environment": "Local",
-                "id": "76",
+                "id": "79",
                 "instanceId": 1,
                 "properties": {
                   "structurizr.dsl.identifier": "local.machine.cache.traceInst"
@@ -172,7 +180,7 @@
               {
                 "containerId": "19",
                 "environment": "Local",
-                "id": "78",
+                "id": "81",
                 "instanceId": 1,
                 "properties": {
                   "structurizr.dsl.identifier": "local.machine.cache.indexInst"
@@ -181,7 +189,7 @@
               }
             ],
             "environment": "Local",
-            "id": "75",
+            "id": "78",
             "instances": "1",
             "name": "Folder .cache",
             "properties": {
@@ -193,7 +201,7 @@
         ],
         "description": "GPU with 6 GB, so the model runs mostly on the CPU.",
         "environment": "Local",
-        "id": "62",
+        "id": "64",
         "instances": "1",
         "name": "One machine",
         "properties": {
@@ -266,7 +274,7 @@
           {
             "description": "Runs one path with one seed",
             "destinationId": "21",
-            "id": "43",
+            "id": "44",
             "sourceId": "2",
             "tags": "Relationship",
             "technology": "Command line"
@@ -306,7 +314,7 @@
               {
                 "description": "Sends question and token",
                 "destinationId": "8",
-                "id": "47",
+                "id": "48",
                 "sourceId": "4",
                 "tags": "Relationship,Missing",
                 "technology": "JSON/HTTPS"
@@ -346,7 +354,7 @@
               {
                 "description": "Asks one question",
                 "destinationId": "10",
-                "id": "49",
+                "id": "50",
                 "sourceId": "6",
                 "tags": "Relationship",
                 "technology": "Python call"
@@ -369,7 +377,7 @@
                   {
                     "description": "Passes question and user",
                     "destinationId": "9",
-                    "id": "48",
+                    "id": "49",
                     "sourceId": "8",
                     "tags": "Relationship,Missing",
                     "technology": "Python call"
@@ -390,7 +398,7 @@
                   {
                     "description": "Runs search_documents",
                     "destinationId": "11",
-                    "id": "50",
+                    "id": "51",
                     "sourceId": "9",
                     "tags": "Relationship",
                     "technology": "Python call"
@@ -398,7 +406,7 @@
                   {
                     "description": "Runs a counting tool",
                     "destinationId": "13",
-                    "id": "51",
+                    "id": "52",
                     "sourceId": "9",
                     "tags": "Relationship",
                     "technology": "Python call"
@@ -406,7 +414,7 @@
                   {
                     "description": "Asks to send a summary",
                     "destinationId": "14",
-                    "id": "52",
+                    "id": "53",
                     "sourceId": "9",
                     "tags": "Relationship,Missing",
                     "technology": "Python call"
@@ -414,7 +422,7 @@
                   {
                     "description": "Hands over the answer",
                     "destinationId": "15",
-                    "id": "53",
+                    "id": "54",
                     "sourceId": "9",
                     "tags": "Relationship",
                     "technology": "Python call"
@@ -422,7 +430,7 @@
                   {
                     "description": "Asks for the next step",
                     "destinationId": "16",
-                    "id": "54",
+                    "id": "55",
                     "sourceId": "9",
                     "tags": "Relationship",
                     "technology": "Python call"
@@ -443,7 +451,7 @@
                   {
                     "description": "Finds chunks for the user",
                     "destinationId": "11",
-                    "id": "55",
+                    "id": "56",
                     "sourceId": "10",
                     "tags": "Relationship",
                     "technology": "Python call"
@@ -451,7 +459,7 @@
                   {
                     "description": "Hands over the answer",
                     "destinationId": "15",
-                    "id": "56",
+                    "id": "57",
                     "sourceId": "10",
                     "tags": "Relationship",
                     "technology": "Python call"
@@ -459,7 +467,7 @@
                   {
                     "description": "Sends the prompt",
                     "destinationId": "16",
-                    "id": "57",
+                    "id": "58",
                     "sourceId": "10",
                     "tags": "Relationship",
                     "technology": "Python call"
@@ -480,7 +488,7 @@
                   {
                     "description": "Checks the rights",
                     "destinationId": "12",
-                    "id": "58",
+                    "id": "59",
                     "sourceId": "11",
                     "tags": "Relationship",
                     "technology": "Python call"
@@ -488,7 +496,7 @@
                   {
                     "description": "Reads chunks and vectors",
                     "destinationId": "19",
-                    "id": "59",
+                    "id": "61",
                     "sourceId": "11",
                     "tags": "Relationship",
                     "technology": "In memory"
@@ -518,9 +526,17 @@
                 },
                 "relationships": [
                   {
+                    "description": "Checks the right to the ledger",
+                    "destinationId": "12",
+                    "id": "60",
+                    "sourceId": "13",
+                    "tags": "Relationship",
+                    "technology": "Python call"
+                  },
+                  {
                     "description": "Loads the deal ledger",
                     "destinationId": "24",
-                    "id": "60",
+                    "id": "62",
                     "sourceId": "13",
                     "tags": "Relationship",
                     "technology": "xlsx"
@@ -541,7 +557,7 @@
                 "technology": "Not built"
               },
               {
-                "description": "Every answer leaves here. Real sources only, no outside address. No groundedness check yet.",
+                "description": "Every answer leaves here: real sources, a clean Refusal, no outside address. No groundedness check yet.",
                 "documentation": {},
                 "id": "15",
                 "name": "Exit gate",
@@ -563,7 +579,7 @@
                   {
                     "description": "Sends the conversation",
                     "destinationId": "17",
-                    "id": "61",
+                    "id": "63",
                     "sourceId": "16",
                     "tags": "Relationship",
                     "technology": "HTTP, localhost"
@@ -612,6 +628,14 @@
                 "sourceId": "7",
                 "tags": "Relationship",
                 "technology": "xlsx"
+              },
+              {
+                "description": "Starts a pass before it opens the index",
+                "destinationId": "18",
+                "id": "43",
+                "sourceId": "7",
+                "tags": "Relationship,OnOpen",
+                "technology": "Python call"
               }
             ],
             "tags": "Element,Container,Partial",
@@ -691,7 +715,7 @@
               {
                 "description": "Reads the questions",
                 "destinationId": "22",
-                "id": "44",
+                "id": "45",
                 "sourceId": "21",
                 "tags": "Relationship",
                 "technology": "YAML"
@@ -699,7 +723,7 @@
               {
                 "description": "Asks as each asker",
                 "destinationId": "7",
-                "id": "45",
+                "id": "46",
                 "sourceId": "21",
                 "tags": "Relationship",
                 "technology": "Python call"
@@ -707,7 +731,7 @@
               {
                 "description": "Saves every reply",
                 "destinationId": "23",
-                "id": "46",
+                "id": "47",
                 "sourceId": "21",
                 "tags": "Relationship",
                 "technology": "JSON"
@@ -728,7 +752,7 @@
             "technology": "YAML in git"
           },
           {
-            "description": "Every raw reply of the model. Six thresholds say if it is good enough: not yet.",
+            "description": "Every raw reply of the model. Six thresholds say if it is good enough: yes, on conditions.",
             "documentation": {},
             "id": "23",
             "name": "Saved replies",
@@ -878,26 +902,13 @@
         "order": 3,
         "relationships": [
           {
-            "id": "48",
+            "id": "49",
             "vertices": []
           },
           {
-            "id": "49",
+            "id": "50",
             "vertices": [],
             "position": 40
-          },
-          {
-            "id": "50",
-            "vertices": [
-              {
-                "x": 1125,
-                "y": 575
-              },
-              {
-                "x": 1875,
-                "y": 575
-              }
-            ]
           },
           {
             "id": "51",
@@ -907,7 +918,7 @@
                 "y": 575
               },
               {
-                "x": 375,
+                "x": 1875,
                 "y": 575
               }
             ]
@@ -917,6 +928,19 @@
             "vertices": [
               {
                 "x": 1125,
+                "y": 575
+              },
+              {
+                "x": 375,
+                "y": 575
+              }
+            ]
+          },
+          {
+            "id": "53",
+            "vertices": [
+              {
+                "x": 1125,
                 "y": 1125
               },
               {
@@ -926,11 +950,11 @@
             ]
           },
           {
-            "id": "53",
+            "id": "54",
             "vertices": []
           },
           {
-            "id": "54",
+            "id": "55",
             "vertices": [
               {
                 "x": 1125,
@@ -943,7 +967,7 @@
             ]
           },
           {
-            "id": "55",
+            "id": "56",
             "vertices": [
               {
                 "x": 2625,
@@ -954,13 +978,13 @@
                 "y": 575
               }
             ]
-          },
-          {
-            "id": "56",
-            "vertices": []
           },
           {
             "id": "57",
+            "vertices": []
+          },
+          {
+            "id": "58",
             "vertices": [
               {
                 "x": 2625,
@@ -971,17 +995,21 @@
                 "y": 1125
               }
             ]
-          },
-          {
-            "id": "58",
-            "vertices": []
           },
           {
             "id": "59",
             "vertices": []
           },
           {
+            "id": "60",
+            "vertices": []
+          },
+          {
             "id": "61",
+            "vertices": []
+          },
+          {
+            "id": "63",
             "vertices": []
           }
         ],
@@ -1218,7 +1246,7 @@
     },
     "containerViews": [
       {
-        "description": "What answers a question. The measure has a view of its own. Dotted: planned. Dashed: works in part.",
+        "description": "What answers a question. The measure and the pass that the engine starts have views of their own. Dotted: planned. Dashed: works in part.",
         "elements": [
           {
             "id": "1",
@@ -1406,65 +1434,65 @@
     ],
     "deploymentViews": [
       {
-        "description": "Where it runs today: one machine, no cloud. Dotted: planned.",
+        "description": "Where it runs: one machine, no cloud, by decision 0020. Dotted: planned.",
         "elements": [
           {
-            "id": "62",
-            "x": 0,
-            "y": 0
-          },
-          {
-            "id": "63",
-            "x": 0,
-            "y": 0
-          },
-          {
             "id": "64",
-            "x": 150,
-            "y": 150
+            "x": 0,
+            "y": 0
           },
           {
             "id": "65",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "66",
             "x": 150,
-            "y": 700
+            "y": 150
           },
           {
             "id": "67",
             "x": 150,
+            "y": 700
+          },
+          {
+            "id": "69",
+            "x": 150,
             "y": 1250
           },
           {
-            "id": "68",
+            "id": "70",
             "x": 0,
             "y": 0
           },
           {
-            "id": "69",
+            "id": "71",
             "x": 1650,
             "y": 150
           },
           {
-            "id": "70",
+            "id": "72",
             "x": 1650,
             "y": 700
           },
           {
-            "id": "74",
+            "id": "76",
             "x": 1650,
             "y": 1250
           },
           {
-            "id": "75",
+            "id": "78",
             "x": 0,
             "y": 0
           },
           {
-            "id": "76",
+            "id": "79",
             "x": 3150,
             "y": 150
           },
           {
-            "id": "78",
+            "id": "81",
             "x": 3150,
             "y": 1250
           }
@@ -1475,15 +1503,15 @@
         "order": 8,
         "relationships": [
           {
-            "id": "66",
+            "id": "68",
             "vertices": []
           },
           {
-            "id": "71",
+            "id": "73",
             "vertices": []
           },
           {
-            "id": "72",
+            "id": "74",
             "vertices": [
               {
                 "x": 1875,
@@ -1501,11 +1529,11 @@
             "position": 40
           },
           {
-            "id": "73",
+            "id": "75",
             "vertices": []
           },
           {
-            "id": "77",
+            "id": "80",
             "vertices": [
               {
                 "x": 2625,
@@ -1518,7 +1546,7 @@
             ]
           },
           {
-            "id": "79",
+            "id": "82",
             "vertices": [
               {
                 "x": 2625,
@@ -1531,7 +1559,7 @@
             ]
           },
           {
-            "id": "80",
+            "id": "83",
             "vertices": [
               {
                 "x": 2625,
@@ -1703,21 +1731,21 @@
         "relationships": [
           {
             "description": "Passes the question and the user",
-            "id": "55",
+            "id": "56",
             "order": "1",
             "response": false,
             "vertices": []
           },
           {
             "description": "Asks what this user may see",
-            "id": "58",
+            "id": "59",
             "order": "2",
             "response": false,
             "vertices": []
           },
           {
             "description": "Counts, scores and ranks only that",
-            "id": "59",
+            "id": "61",
             "order": "3",
             "response": false,
             "vertices": [],
@@ -1730,13 +1758,18 @@
         }
       },
       {
-        "description": "How a new, changed or deleted document gets into the index or out of it.",
+        "description": "How a new, changed or deleted document gets into the index or out of it. A pass starts in two ways.",
         "elementId": "3",
         "elements": [
           {
             "id": "2",
             "x": 100,
             "y": 575
+          },
+          {
+            "id": "7",
+            "x": 850,
+            "y": 1200
           },
           {
             "id": "18",
@@ -1760,12 +1793,19 @@
         "order": 6,
         "relationships": [
           {
-            "description": "Starts a pass",
+            "description": "Starts a pass by hand",
             "id": "40",
             "order": "1",
             "response": false,
             "vertices": [],
             "position": 40
+          },
+          {
+            "description": "Starts a pass before it opens the index",
+            "id": "43",
+            "order": "1",
+            "response": false,
+            "vertices": []
           },
           {
             "description": "Reads files and rights, skips the unchanged",
@@ -1785,7 +1825,7 @@
         ],
         "dimensions": {
           "width": 2150,
-          "height": 1400
+          "height": 1950
         }
       },
       {
@@ -1835,7 +1875,7 @@
         "relationships": [
           {
             "description": "Starts a run",
-            "id": "43",
+            "id": "44",
             "order": "1",
             "response": false,
             "vertices": [],
@@ -1843,14 +1883,14 @@
           },
           {
             "description": "Reads 200 questions and their answers",
-            "id": "44",
+            "id": "45",
             "order": "2",
             "response": false,
             "vertices": []
           },
           {
             "description": "Asks as each asker",
-            "id": "45",
+            "id": "46",
             "order": "3",
             "response": false,
             "vertices": []
@@ -1871,7 +1911,7 @@
           },
           {
             "description": "Saves each reply and its checks",
-            "id": "46",
+            "id": "47",
             "order": "6",
             "response": false,
             "vertices": []

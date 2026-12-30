@@ -1,6 +1,6 @@
 # Architecture
 
-These are C4 diagrams of the lab. They show the state on 2026-12-29.
+These are C4 diagrams of the lab. They show the state on 2026-12-30.
 
 How to read the colours:
 
@@ -33,13 +33,13 @@ Look at who uses the lab and what it reads. The employee's two ways in, a web ch
 
 ![Containers of Secure RAG Lab: Web chat, Identity provider, MCP server, Answer Engine, Model server, Ingestion job, Search index and Trace log](images/c2-containers.png)
 
-This is what answers a question. The Web chat and the Identity provider are not built. The measure has a view of its own (number 6).
+This is what answers a question. The Web chat and the Identity provider are not built. The measure has a view of its own (number 6). One line is not drawn here: the Answer Engine starts an ingestion pass before it opens the index. Picture number 5 shows it.
 
 ## 3. Inside the Answer Engine
 
 ![Components of the Answer Engine: Agent loop, Answer pipeline, Hybrid search, Rights, Ledger tools, Exit gate and Model client, with the planned HTTP API and Mail tool](images/c3-answer-engine.png)
 
-Both paths, the Agent loop and the Answer pipeline, leave through one Exit gate. The HTTP API and the Mail tool are not built. There is no groundedness check yet, the groups come from the test data and the commands still use a test fake instead of the real model.
+Both paths, the Agent loop and the Answer pipeline, leave through one Exit gate. The gate lets an answer out only with real sources. A reply that holds the words of the Refusal becomes the Refusal alone, and a reply with an outside address does not pass ([decision 0015](adr/0015-the-exit-gate-makes-the-refusal-steady.md)). The Ledger tools ask Rights before they read the ledger. The HTTP API and the Mail tool are not built. There is no groundedness check yet, the groups come from the test data and the commands still use a test fake instead of the real model.
 
 ## 4. How a question is answered
 
@@ -49,21 +49,21 @@ Steps 1 to 3 are planned. At step 4 the Answer Engine finds only the chunks this
 
 ## 5. How a document gets into the index
 
-![Dynamic view Ingest: the Maintainer starts a pass, the Ingestion job reads the Fund documents and updates the Search index](images/flow-ingest.png)
+![Dynamic view Ingest: the Maintainer or the Answer Engine starts a pass, the Ingestion job reads the Fund documents and updates the Search index](images/flow-ingest.png)
 
-This is how a new, changed or deleted document gets into the index or out of it. Unchanged files are skipped. The Search index is JSON files today and a database is planned.
+This is how a new, changed or deleted document gets into the index or out of it. A pass starts in two ways, and both are step 1: the Maintainer runs it by hand, or the Answer Engine starts one before it opens the index ([decision 0018](adr/0018-the-search-takes-the-user-and-the-corpus-opens-one-way.md)). Unchanged files are skipped. The Search index is JSON files today and a database is planned.
 
 ## 6. How the answers are measured
 
 ![Dynamic view Measure: the Maintainer starts a run, the Answer measure reads the Golden sets, asks the Answer Engine as each asker and saves the Saved replies](images/flow-measure.png)
 
-One run is one path with one seed. The measure does not run on each change yet. Six thresholds say if the answers are good enough. In the last full measure the agent path did not meet one of them.
+One run is one path with one seed. The measure does not run on each change yet. Six thresholds say if the answers are good enough. In the measure of [decision 0019](adr/0019-when-the-system-is-good-enough.md) the agent path met all six in each of its four runs. The verdict is yes, on conditions.
 
 ## 7. Where it runs today
 
 ![Deployment view Local: one machine with Docker, a Python environment and the folder .cache](images/deployment-local.png)
 
-It all runs on one machine, with no cloud. The Web chat and the Identity provider are dotted because they are not built. The GPU has 6 GB, so the model runs mostly on the CPU.
+It all runs on one machine, with no cloud. [Decision 0020](adr/0020-where-to-run-it.md) keeps it there, and compares four places where a real fund could run it. The Web chat and the Identity provider are dotted because they are not built. The GPU has 6 GB, so the model runs mostly on the CPU.
 
 ## 8. How the rights filter the search
 
