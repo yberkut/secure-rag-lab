@@ -1,6 +1,6 @@
 # Architecture
 
-These are C4 diagrams of the lab. They show the state on 2026-12-28.
+These are C4 diagrams of the lab. They show the state on 2026-12-29.
 
 How to read the colours:
 
@@ -9,7 +9,7 @@ How to read the colours:
 - green: a component (a part of the code inside a container)
 - grey: a system outside the lab
 
-A frame around boxes has the colour of its level too. A blue frame is the system and a sand frame is a container opened up. The white frames in the last picture (number 7) are places where things run.
+A frame around boxes has the colour of its level too. A blue frame is the system and a sand frame is a container opened up. The white frames in picture number 7 are places where things run.
 
 How to read the state (the line and the strength of the colour):
 
@@ -64,6 +64,12 @@ One run is one path with one seed. The measure does not run on each change yet. 
 ![Deployment view Local: one machine with Docker, a Python environment and the folder .cache](images/deployment-local.png)
 
 It all runs on one machine, with no cloud. The Web chat and the Identity provider are dotted because they are not built. The GPU has 6 GB, so the model runs mostly on the CPU.
+
+## 8. How the rights filter the search
+
+![Dynamic view FilteredSearch: the Answer pipeline passes the question and the user to Hybrid search, which asks Rights what this user may see and then counts, scores and ranks only that in the Search index](images/flow-filtered-search.png)
+
+The rights come before the ranking. A hidden chunk gets no score and no place, and it is not in the count of words that BM25 uses. The reason is in [decision 0006](adr/0006-permission-filter-inside-the-search.md).
 
 ## Source
 

@@ -209,6 +209,13 @@ workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a
             rag.core -> rag.trace "Checks the answer, writes one line"
         }
 
+        // source: search.py (visible_to, relevant), bm25.py (search), decisions 0006 and 0018
+        dynamic rag.core "FilteredSearch" "Rights first. A hidden chunk gets no score, no place and is not counted. Dashed: works in part." {
+            rag.core.answer -> rag.core.search "Passes the question and the user"
+            rag.core.search -> rag.core.rights "Asks what this user may see"
+            rag.core.search -> rag.index "Counts, scores and ranks only that"
+        }
+
         dynamic rag "Ingest" "How a new, changed or deleted document gets into the index or out of it." {
             maintainer -> rag.ingest "Starts a pass"
             rag.ingest -> docs "Reads files and rights, skips the unchanged"

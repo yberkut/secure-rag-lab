@@ -78,6 +78,15 @@ LAYOUTS = {
         {1: 40, 5: 50, 6: 50},
         None,
     ),
+    'FilteredSearch': (
+        # Two columns and high, not wide: this picture also goes into a post, and a phone shows it small.
+        # Top to bottom: 1 the question, 2 the rights at the right, 3 the index.
+        {'rag.core.answer': (0, 0), 'rag.core.search': (0, 1), 'rag.core.rights': (1, 1), 'rag.index': (0, 2)},
+        {},
+        {3: 80},
+        None,
+        {'profile': 'page', 'shift': (50, 50)},   # two boundaries (the system, the engine) in column 0 and row 0
+    ),
     'Ingest': (
         {'docs': (1, 0), 'maintainer': (0, 1, PERSON_DY), 'rag.ingest': (1, 1), 'rag.index': (2, 1)},
         {},

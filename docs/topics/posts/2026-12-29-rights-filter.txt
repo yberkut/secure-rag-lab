@@ -1,0 +1,18 @@
+Kim, a new analyst, asks my search for Mara Lindqvist's salary. She must not see it.
+No secret text came back. Her results still hinted at a secret document.
+
+My RAG learning project uses made-up data. An AI coding agent writes the code and I make the decisions.
+
+For this question, keyword search:
+- post-filter (top 5, then drop the forbidden): 0 of 5 left
+- pre-filter (hide them first): 5 of 5 allowed
+
+Still not enough. BM25 weighs a word by how rare it is across all pieces, hidden ones too. So a secret document changed the scores of her own documents. A test caught it. This leak has been known since at least 2005.
+
+Asked why the scores change without that document, I guessed its pieces were still in the index. Wrong. It was the count.
+
+So now, as the picture shows, forbidden pieces are hidden before counting and ranking. That avoids distorted results at the least and a leak at the most.
+
+If you run search in production, what made you post-filter on purpose?
+
+https://github.com/yberkut/secure-rag-lab/blob/main/docs/topics/rights-filter.md
