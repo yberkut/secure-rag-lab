@@ -14,7 +14,7 @@ One world, two sizes (decision 0014). The generator builds one world. The **main
 
 - An AI coding agent writes the code.
 - I design the system, set the requirements, make each decision and check the result.
-- Each step ends with a short decision record in `docs/adr/`: two options, the choice, why, and what is lost. There are 19 records now.
+- Each step ends with a short decision record in `docs/adr/`: two options, the choice, why, and what is lost. There are 21 records now.
 - The rule of the project: first build a part by hand in its simplest form, then compare it with a ready tool. Measure first, then tune.
 
 ## Architecture
@@ -54,7 +54,7 @@ All eight views are in [docs/architecture.md](docs/architecture.md). One questio
 - **Answer step** (`answer.py`). The checks are in code around the model. Every cited chunk must be one the user may see and one that was retrieved. If not, the answer is replaced with "I don't have an answer".
 - **One exit gate** (`gate.py`). The answer step, the agent loop and the LangGraph loop all pass the same check before the text reaches the user: every citation must be in the evidence that this request really found. A reply that says "I don't have an answer" and then more becomes only those words, a reply of citations only is no answer, and a reply with a web or mail address outside the fund's domain is replaced too (decision 0015). The same "nothing relevant" threshold sits in the search, so every path refuses the same questions. One trace line per request on every path.
 - **Agent loop** (`agent.py`), written by hand. At most 5 steps. The model only picks a tool. Narrow tools run fixed SQL over the deal ledger (sqlite in memory) for counting questions. The tools are bound to one user before the loop starts. Each tool carries a description and a JSON Schema of its arguments (`agent.Tool`); a real model reads exactly these words.
-- **Real local model** (`llama.py`). Adapters for llama-server (llama.cpp) behind the same two interfaces as the fakes: `LlamaModel` for the answer step and `LlamaAgentModel` for the agent loop, with tool calls in the OpenAI chat format. The model is Qwen4-35B-A3B (`UD-Q4_K_M`) in a container on this machine. The adapter takes a localhost address only and ignores any proxy. Thinking is a switch, the seed is fixed, and the server's own token counts are kept. Every answer still leaves through the one exit gate.
+- **Real local model** (`llama.py`). Adapters for llama-server (llama.cpp) behind the same two interfaces as the fakes: `LlamaModel` for the answer step and `LlamaAgentModel` for the agent loop, with tool calls in the OpenAI chat format. The model is Qwen4-35B-A3B (`UD-Q4_K_XL`) in a container on this machine. The adapter takes a localhost address only and ignores any proxy. Thinking is a switch, the seed is fixed, and the server's own token counts are kept. Every answer still leaves through the one exit gate.
 - **MCP server** (`mcp_server.py`) with one tool, `search_documents`. It calls the same answer function as the command line. The user comes from the `LAB_USER` environment variable over stdio, and the server fails closed without it. There is also a small MCP client (`mcp_client.py`).
 - **LangChain and LangGraph** versions (`lc.py`, `lc_graph.py`) next to the hand-built ones, for comparison.
 - **Cost estimate** command (`cost.py`).
