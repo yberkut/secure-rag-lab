@@ -4,7 +4,7 @@
 //   solid line   built and tested, full colour
 //   dashed line  tag Partial, pale colour: built, but a part of it is a simplification or is still planned
 //   dotted line  tag Missing, white: only in the plan
-// Sources: the code (src/lab/rag/*.py), README.md, docs/adr/ up to 0022, and the plan of the next steps ("planned").
+// Sources: the code (src/lab/rag/*.py), README.md, docs/adr/ up to 0023, and the plan of the next steps ("planned").
 // State on 2026-12-30. A guess is marked "guess".
 // Identifiers are hierarchical. layout.py keys on them. No autoLayout anywhere.
 workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a made-up investment fund." {
@@ -56,7 +56,7 @@ workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a
                 mail = component "Mail tool" "Sends a summary by mail, made up for the attack tests. A person confirms each send." "Not built" {
                     tags "Missing"
                 }
-                // source: gate.py, check() (decisions 0012, 0015, 0019). Groundedness check: planned.
+                // source: gate.py, check() (decisions 0012, 0015, 0019, 0023). Groundedness check: planned.
                 gate = component "Exit gate" "Every answer leaves here: real sources, a clean Refusal, no outside address. No groundedness check yet." "gate.py" {
                     tags "Partial"
                 }

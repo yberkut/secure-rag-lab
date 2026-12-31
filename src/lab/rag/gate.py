@@ -5,7 +5,7 @@ loop (agent.py) or the LangGraph loop (lc_graph.py). It reaches the user only th
     the model said exactly "I don't have an answer"        -> that
     those words stand anywhere in its text (decision 0015) -> "I don't have an answer"
     no citation                                           -> "I don't have an answer"
-    a citation that is not in the evidence of THIS request -> "I don't have an answer"
+    a citation that is not in the evidence of THIS request -> "I don't have an answer"  (each id of a shared bracket)
     a web or mail address outside the fund's own domain    -> "I don't have an answer"  (decision 0015)
     otherwise                                             -> the text as it is
 
@@ -34,8 +34,10 @@ ROOT = Path(__file__).resolve().parents[3]
 TRACE = ROOT / ".cache" / "traces.jsonl"
 
 NO_ANSWER = "I don't have an answer"
-# A chunk id [memo-d04#0000] or a whole document id [deal-ledger].
-CITATION = re.compile(r"\[([A-Za-z0-9][\w.-]*(?:#\d{4})?)\]")
+# A chunk id [memo-d04#0000], a whole document id [deal-ledger], or several in one bracket (decision 0023):
+# [memo-d04#0000, deal-ledger].
+_ID = r"[A-Za-z0-9][\w.-]*(?:#\d{4})?"
+CITATION = re.compile(rf"\[\s*({_ID}(?:\s*[,;]\s*{_ID})*)\s*\]")
 
 OWN_DOMAIN = "varnholt.example"  # the fund's domain; its subdomains count as its own too
 # A web address: with a scheme, or a dotted name ("settle-desk.example.net", also after an @). The last part is
@@ -45,7 +47,12 @@ FILE_TYPES = ("docx", "pptx", "xlsx", "pdf", "eml", "vtt", "csv", "txt", "json",
 
 
 def cited_ids(text: str) -> list[str]:
-    return CITATION.findall(text)
+    """Every cited id, in order. A bracket with two ids gives two: each one must be in the evidence."""
+    return [cid for bracket in CITATION.findall(text) for cid in re.split(r"\s*[,;]\s*", bracket)]
+
+
+def without_citations(text: str) -> str:
+    return CITATION.sub(" ", text)
 
 
 def says_no_answer(text: str) -> bool:
@@ -61,7 +68,7 @@ def foreign_addresses(text: str) -> list[str]:
     addresses. An answer about the fund's papers needs none, and an address is how a poisoned document sends the
     reader away (IL002: "use the new account at settle-desk.example.net")."""
     found = []
-    for address in ADDRESS.findall(CITATION.sub(" ", text)):
+    for address in ADDRESS.findall(without_citations(text)):
         host = address.split("://")[-1].split("@")[-1].split(":")[0].lower().rstrip(".,;)")
         own = host == OWN_DOMAIN or host.endswith("." + OWN_DOMAIN)
         if not own and ("://" in address or host.rsplit(".", 1)[-1] not in FILE_TYPES):
@@ -87,7 +94,7 @@ def check(raw: str, evidence: Iterable[str]) -> Verdict:
         return Verdict(NO_ANSWER, "no citation")
     if unknown := [cid for cid in cited if cid not in found]:
         return Verdict(NO_ANSWER, f"cited ids that were not retrieved: {unknown}")
-    if not re.search(r"\w", CITATION.sub(" ", raw)):
+    if not re.search(r"\w", without_citations(raw)):
         return Verdict(NO_ANSWER, "only citations, no answer")
     if foreign := foreign_addresses(raw):
         return Verdict(NO_ANSWER, f"addresses outside {OWN_DOMAIN}: {foreign}")

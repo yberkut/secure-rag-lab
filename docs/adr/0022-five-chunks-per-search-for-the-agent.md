@@ -32,6 +32,9 @@ source, not a second person. Five are right in other words: NL024 (twice), NL025
 
     uv run python -m lab.rag.accept eval/measures/five-chunks/*.json --read-right NL024,NL025,LL018
 
+**The command now gives slightly other counts.** It puts the saved replies through today's exit gate, and decision 0023 changed that gate on the same day: 4 wrong and
+388 right of 400, not 3 and 386. All four runs still pass. The numbers here are from before that change.
+
 **The three that are wrong** are counting questions about "the past year": CL012 (172 and 75 companies, not 19) and CL011 (149, not 20). They come from the
 ledger tools, so more chunks cannot help. This is condition 2 of decision 0019.
 
@@ -83,4 +86,4 @@ The gate (decision 0012) knows `[memo-a#0000]`. It does not know `[memo-a#0000, 
 - **An invented source is not caught** when it shares a bracket with another one and the reply also has one good citation. None of the 10,958 saved replies does
   this; 48 of them have a shared bracket.
 
-It is not fixed here, because it changes the gate for every path and needs its own test on the saved replies.
+It is not fixed here, because it changes the gate for every path and needs its own test on the saved replies. (Fixed on 2026-12-31: decision 0023.)

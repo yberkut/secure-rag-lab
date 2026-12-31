@@ -65,7 +65,14 @@ import yaml
 from .agent import LEDGER_ID, LEDGER_TOOLS, SEARCH_K, make_tools, run_agent
 from .answer import answer
 from .expand import expand
-from .gate import NO_ANSWER, check, cited_ids, evidence_in, says_no_answer
+from .gate import (
+    NO_ANSWER,
+    check,
+    cited_ids,
+    evidence_in,
+    says_no_answer,
+    without_citations,
+)
 from .pipeline import GOLDEN, GOLDEN_LARGE  # noqa: F401 (GOLDEN_LARGE: for callers)
 from .rights import user
 from .search import MIN_KEYWORD_SCORE, SearchIndex
@@ -225,9 +232,8 @@ def plain(text: str) -> str:
     "4". Markdown bold is not text: a real model writes "**USD 8.0 million**", and that says "USD 8.0 million".
     A dollar sign before a number is "USD": "$43.5 million" says "USD 43.5 million". Thousands separators do not
     count: "612,000", "612 000" and "612000" are one number."""
-    for cited in cited_ids(text):
-        text = text.replace(f"[{cited}]", " ")
-    return _THOUSANDS.sub("", _DOLLAR.sub("USD ", text.replace("*", "")))
+    text = without_citations(text).replace("*", "")
+    return _THOUSANDS.sub("", _DOLLAR.sub("USD ", text))
 
 
 def same_numbers(text: str) -> str:

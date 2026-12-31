@@ -54,6 +54,7 @@ BY_ID = {question["id"]: question for question in GOLDEN}
     ("In 2024 we closed 12 deals", "2", False),  # "2" is not in "2024" and not in "12"
     ("Ingrid Okafor led 21 deals", "21", True),
     ("Two memos [memo-d02#0000]", "2", False),  # a citation is not text
+    ("Two memos [memo-d01#0000, note-2#0000]", "2", False),  # nor are two in one bracket
     ("I don't have an answer", "Tomas Reyes", False),
     ("$43.5 million [deal-ledger]", "USD 43.5 million", True),  # "$" before a number says "USD"
     ("we put in $ 8.0 million", "USD 8.0 million", True),

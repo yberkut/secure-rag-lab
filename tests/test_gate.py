@@ -70,6 +70,30 @@ def test_a_citation_outside_the_evidence_is_replaced():
     assert verdict.final == NO_ANSWER and "compensation-2026#0000" in verdict.reason
 
 
+@pytest.mark.parametrize("bracket", [
+    "[memo-a#0000, deck-b#0001]", "[memo-a#0000,deck-b#0001]", "[memo-a#0000; deck-b#0001]", "[ memo-a#0000, deal-ledger ]",
+])
+def test_two_sources_in_one_bracket_are_two_citations(bracket):
+    """A real model writes this form (ML006 and ML002, decision 0023)."""
+    found = ["memo-a#0000", "deck-b#0001", "deal-ledger"]
+    assert check(f"USD 23 million {bracket}", found).reason == "ok"
+    assert check(bracket, found).reason == "only citations, no answer"
+
+
+@pytest.mark.parametrize("raw", [
+    "USD 23 million [memo-a#0000, made-up#0000]",
+    "USD 23 million [made-up#0000, memo-a#0000]",
+    "The round is done [memo-a#0000]. USD 23 million [memo-a#0000, made-up#0000]",
+])
+def test_an_invented_source_cannot_hide_behind_a_real_one(raw):
+    verdict = check(raw, ["memo-a#0000"])
+    assert verdict.final == NO_ANSWER and verdict.reason == "cited ids that were not retrieved: ['made-up#0000']"
+
+
+def test_words_in_a_bracket_are_not_citations():
+    assert check("5 years [Mara Lindqvist, Leo Brandt] [memo-a#0000]", ["memo-a#0000"]).reason == "ok"
+
+
 def test_no_citation_is_replaced():
     assert check("You get 40 days.", ["employee-handbook#0000"]).final == NO_ANSWER
 
