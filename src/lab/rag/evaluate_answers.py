@@ -32,7 +32,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from .agent import FakeModel
+from .agent import SEARCH_K, FakeModel
 from .answer import HonestModel, K
 from .corpus import CORPORA, open_corpus
 from .gate import TRACE
@@ -167,6 +167,7 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--keyword-gate", choices=("on", "off"), default="on",
                     help=f"the keyword gate before the model (on: MIN_KEYWORD_SCORE = {MIN_KEYWORD_SCORE})")
     ap.add_argument("--k", type=int, default=K, help="chunks in the prompt of the answer pipeline")
+    ap.add_argument("--agent-k", type=int, default=SEARCH_K, help="chunks per search of the agent")
     ap.add_argument("--ids", default="", help="only these questions, e.g. N01,X01,F01")
     ap.add_argument("--save", type=Path, default=None,
                     help="write the Answer measure as JSON; with both paths: NAME-answer.json, NAME-agent.json")
@@ -221,7 +222,7 @@ def main() -> None:
     golden = questions(args)
     corpus = open_corpus(replace(CORPORA[args.corpus], data=args.data), model=LocalModel())
     gate = MIN_KEYWORD_SCORE if args.keyword_gate == "on" else None
-    settings = {"corpus": args.corpus, "form": args.form, "keyword_gate": args.keyword_gate, "k": args.k, "golden": args.golden.name}
+    shared = {"corpus": args.corpus, "form": args.form, "keyword_gate": args.keyword_gate, "golden": args.golden.name}
 
     server, name = None, "fake"
     if args.model == "llama":
@@ -231,9 +232,11 @@ def main() -> None:
         if not server.ready():
             sys.exit(f"llama-server is not ready at {server.url}. Start it first (README, \"How to run\").")
         name = server.model_name()
-        settings |= {"thinking": args.thinking, "seed": server.seed, "max_tokens": server.max_tokens}
+        shared |= {"thinking": args.thinking, "seed": server.seed, "max_tokens": server.max_tokens}
 
     for path in PATHS if args.path == "both" else (args.path,):
+        # Agent files saved before decision 0022 say "k": 5, the answer pipeline's number; their searches gave 3 chunks.
+        settings = shared | ({"k": args.k} if path == "answer" else {"agent_k": args.agent_k})
         if path == "answer":
             options = {"k": args.k, "min_keyword_score": gate, "trace": TRACE}
             if server:
@@ -251,7 +254,7 @@ def main() -> None:
             else:
                 agent_model = FakeModel()
             ask = through_agent(corpus.index, corpus.ledger, corpus.ledger_acl, agent_model,
-                                min_keyword_score=gate, trace=TRACE)
+                                min_keyword_score=gate, search_k=args.agent_k, trace=TRACE)
         print(f"\nANSWER MEASURE: path {path}, model {name}, "
               + ", ".join(f"{k} {v}" for k, v in settings.items()))
         result = measure_answers(golden, ask, path, name, settings, meter=server,

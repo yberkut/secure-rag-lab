@@ -7,6 +7,7 @@ from fake_index import fake_vector_index
 
 from lab.rag.agent import (
     LEDGER_ID,
+    SEARCH_K,
     FakeModel,
     Final,
     Ledger,
@@ -66,6 +67,18 @@ def test_other_questions_go_to_the_document_search(index, ledger, data_dir):
                                 tools_for("kim", index, ledger, data_dir), FakeModel(), log=lambda line: None)
     assert messages[1]["tool_call"]["name"] == "search_documents"
     assert "27 days" in final
+
+
+def test_the_search_tool_gives_k_chunks_and_tells_the_model_that_number(index, ledger, data_dir):
+    question = "How many days of paid time off do I get per year?"
+    kim = user("kim")
+    for k in (1, 4):
+        search = make_tools(kim, index, ledger, ledger_acl(data_dir), search_k=k)["search_documents"]
+        found = search(question=question)
+        assert found["evidence"] == index.relevant(question, kim, k) == [c["id"] for c in found["chunks"]]
+        assert len(found["evidence"]) == k and f"the top {k} chunks" in search.description
+    served = make_tools(kim, index, ledger, ledger_acl(data_dir))["search_documents"]
+    assert len(served(question=question)["evidence"]) == SEARCH_K
 
 
 class StubbornModel:

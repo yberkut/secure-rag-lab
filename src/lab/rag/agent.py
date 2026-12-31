@@ -45,6 +45,7 @@ from .search import MIN_KEYWORD_SCORE, SearchIndex
 
 LEDGER_ID = "deal-ledger"  # the document id of the ledger in manifest.jsonl
 MAX_STEPS = 5
+SEARCH_K = 5  # chunks that one search_documents call gives the model (decision 0022; 3 before)
 
 
 # ---------- the ledger in SQL ----------
@@ -161,12 +162,13 @@ _SECTOR = {"type": "string", "enum": list(SECTORS), "description": "Only deals i
 
 
 def make_tools(who: User, index: SearchIndex, ledger: Ledger, ledger_acl: dict,
-               min_keyword_score: float | None = MIN_KEYWORD_SCORE) -> dict[str, Tool]:
+               min_keyword_score: float | None = MIN_KEYWORD_SCORE, search_k: int = SEARCH_K) -> dict[str, Tool]:
     """The tools the model may call, made for ONE user. Each one checks that user's rights.
-    `min_keyword_score`: the keyword gate of search_documents (None: off; SearchIndex.relevant)."""
+    `min_keyword_score`: the keyword gate of search_documents (None: off; SearchIndex.relevant).
+    `search_k`: chunks per search; the tool's description tells the model the same number."""
 
     def search_documents(question: str) -> dict:
-        ids = index.relevant(question, who, 3, min_keyword_score)
+        ids = index.relevant(question, who, search_k, min_keyword_score)
         return {"chunks": [{"id": cid, "title": index.chunks[cid].title, "text": index.chunks[cid].text}
                            for cid in ids],
                 "evidence": ids}
@@ -182,7 +184,7 @@ def make_tools(who: User, index: SearchIndex, ledger: Ledger, ledger_acl: dict,
     described = [
         Tool("search_documents",
              "Search the fund's documents: investment memos, board decks, LP reports, policies, emails, call "
-             "transcripts, research. Returns the top 3 chunks of text, or none when nothing is relevant. The "
+             f"transcripts, research. Returns the top {search_k} chunks of text, or none when nothing is relevant. The "
              "chunk ids in \"evidence\" are what the final answer may cite.",
              _schema(question={"type": "string", "description": "What to look for, in English."}),
              search_documents),

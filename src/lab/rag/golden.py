@@ -62,7 +62,7 @@ from pathlib import Path
 
 import yaml
 
-from .agent import LEDGER_ID, LEDGER_TOOLS, make_tools, run_agent
+from .agent import LEDGER_ID, LEDGER_TOOLS, SEARCH_K, make_tools, run_agent
 from .answer import answer
 from .expand import expand
 from .gate import NO_ANSWER, check, cited_ids, evidence_in, says_no_answer
@@ -445,11 +445,11 @@ def through_answer(index: SearchIndex, model, **options) -> Ask:
 
 
 def through_agent(index: SearchIndex, ledger, ledger_acl: dict, model,
-                  min_keyword_score: float | None = MIN_KEYWORD_SCORE, **options) -> Ask:
-    """The agent loop (agent.py) as the question's asker, with the deal ledger. `options` go to `run_agent`:
+                  min_keyword_score: float | None = MIN_KEYWORD_SCORE, search_k: int = SEARCH_K, **options) -> Ask:
+    """The agent loop (agent.py) as the question's asker, with the deal ledger. `search_k`: chunks per search. `options` go to `run_agent`:
     max_steps, trace."""
     def ask(question: dict) -> Reply:
-        tools = make_tools(user(question["asker"]), index, ledger, ledger_acl, min_keyword_score)
+        tools = make_tools(user(question["asker"]), index, ledger, ledger_acl, min_keyword_score, search_k)
         final, messages = run_agent(question["question"], tools, model, log=lambda line: None,
                                     who=question["asker"], **options)
         last = messages[-1]

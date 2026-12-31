@@ -4,7 +4,7 @@
 //   solid line   built and tested, full colour
 //   dashed line  tag Partial, pale colour: built, but a part of it is a simplification or is still planned
 //   dotted line  tag Missing, white: only in the plan
-// Sources: the code (src/lab/rag/*.py), README.md, docs/adr/ up to 0021, and the plan of the next steps ("planned").
+// Sources: the code (src/lab/rag/*.py), README.md, docs/adr/ up to 0022, and the plan of the next steps ("planned").
 // State on 2026-12-30. A guess is marked "guess".
 // Identifiers are hierarchical. layout.py keys on them. No autoLayout anywhere.
 workspace "Secure RAG Lab" "A permission-aware assistant over the documents of a made-up investment fund." {

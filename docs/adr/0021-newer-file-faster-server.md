@@ -121,7 +121,7 @@ The new server is its own container, `lab-llama`. The old one, `rag-llama`, stay
 
 ## What to try next
 
-**5 chunks per search for the agent,** not 3. It needs the four runs again.
+**5 chunks per search for the agent,** not 3. It needs the four runs again. (Done on 2026-12-31: decision 0022.)
 
 ## Sources
 

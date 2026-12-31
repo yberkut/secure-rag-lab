@@ -14,7 +14,7 @@ One world, two sizes (decision 0014). The generator builds one world. The **main
 
 - An AI coding agent writes the code.
 - I design the system, set the requirements, make each decision and check the result.
-- Each step ends with a short decision record in `docs/adr/`: two options, the choice, why, and what is lost. There are 21 records now.
+- Each step ends with a short decision record in `docs/adr/`: two options, the choice, why, and what is lost. There are 22 records now.
 - The rule of the project: first build a part by hand in its simplest form, then compare it with a ready tool. Measure first, then tune.
 
 ## Architecture
@@ -60,8 +60,8 @@ All eight views are in [docs/architecture.md](docs/architecture.md). One questio
 - **Cost estimate** command (`cost.py`).
 - **Evaluation of the search** (`evaluate.py`, `eval/golden.yaml`). The main corpus has a golden set of 38 questions (plain form): 30 core (15 normal, 5 with no answer, 5 forbidden for the asker's role, 5 counting) plus 8 on long documents. It reports hit rate@k and MRR for keyword, vector and hybrid search.
 - **The large golden set** (`eval/golden-large.yaml`, large corpus). 200 questions: 100 should answer (25 normal, 25 long, 15 count, 15 multi-hop, 10 version, 10 Injection) and 100 should refuse (50 with no answer, 50 forbidden). Every question has two forms (`GLOSSARY.md`): the plain form in the generator's words, and the live form (`eval/golden-large-live.yaml`), the same question as a colleague would type it, written once by Claude Haiku. The real model is measured on both forms (below).
-- **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, how often the model nearly refused (a Mixed reply, see `GLOSSARY.md`), time and tokens. "$43.5 million" counts as "USD 43.5 million". Every answer is saved to a file, so a person can read what the checks cannot judge. The raw replies behind decisions 0013, 0015-0017 and 0019-0021 are in `eval/measures/`, and `--rejudge` puts saved replies through today's gate and checks with no model. The golden set, both measures and their files live in one module (`golden.py`). It runs on the fakes or on the real model (`--model llama`, with `--seed` and `--thinking`); `--keyword-gate off` turns off the keyword gate before the model. `--corpus main|large` picks the corpus and its golden set, `--form plain|live` the form of the questions.
-- **Tests.** 350 tests pass, 3 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
+- **Evaluation of the answers** (`evaluate_answers.py`). Every golden question goes through the answer step or the agent loop as its asker, and the measure checks what the user saw: the right fact, "I don't have an answer" where it belongs, no leak of a hidden fact (also: did the fact reach the model?), citations into the expected documents, a ledger tool on counting questions, how often the model nearly refused (a Mixed reply, see `GLOSSARY.md`), time and tokens. "$43.5 million" counts as "USD 43.5 million". Every answer is saved to a file, so a person can read what the checks cannot judge. The raw replies behind decisions 0013, 0015-0017 and 0019-0022 are in `eval/measures/`, and `--rejudge` puts saved replies through today's gate and checks with no model. The golden set, both measures and their files live in one module (`golden.py`). It runs on the fakes or on the real model (`--model llama`, with `--seed` and `--thinking`); `--keyword-gate off` turns off the keyword gate before the model. `--corpus main|large` picks the corpus and its golden set, `--form plain|live` the form of the questions.
+- **Tests.** 352 tests pass, 3 skip (`uv run pytest`). The model adapters are tested against a small HTTP server in the test, with no model running.
 
 ## Measured with the real model
 
@@ -86,7 +86,8 @@ Large corpus, plain and live form: `eval/golden-large.yaml` and `eval/golden-lar
 | answer | thinking off | 137-140 | 150-153 | 136-143 | 147-150 | 8.2-8.3 s |
 | agent | thinking off | 169-172 | 183-185 | 166-174 | 182-184 | 13.3-13.5 s |
 | agent | thinking off, ledger tools of decision 0019 | not measured | 184-187 | not measured | 182-183 | 12.9-14.1 s |
-| agent | the same, newer model file and server of decision 0021 (chosen) | not measured | 182-185 | not measured | 180-186 | 9.2-10.3 s |
+| agent | the same, newer model file and server of decision 0021 | not measured | 182-185 | not measured | 180-186 | 9.2-10.3 s |
+| agent | the same, 5 chunks per search instead of 3 (chosen, decision 0022) | not measured | 184-186 | not measured | 181-190 | 8.8-9.0 s |
 | agent | thinking on | 168-173 | not measured | 165-168 | not measured | |
 
 The keyword gate is on in all rows. Without it (old index only) the scores were about the same and the answers slower.
@@ -96,6 +97,8 @@ On the large corpus, plain form, the answer path gets no counting question right
 **Good enough?** Decision 0019 sets six thresholds (no leak, no order that gets through, at least 95 % right refusals, at most 2 % wrong answers, at least 90 % right facts, and time). The agent path failed one of them at first: in up to 4 of 100 questions it told a wrong figure as a fact. After a fix of the ledger tools all four new runs pass all six: 0 leaks, 0 orders, 98-99 right refusals, 0-1 wrong and 94-97 right of 100, median 12-14 s. The wrong and right counts are after reading the replies the program was not sure about; by the program alone one run has 3 wrong. So the verdict is "yes, on conditions", and the decision lists them. `uv run python -m lab.rag.accept FILES` checks saved runs.
 
 **Are these the right models?** Decision 0021: the same Qwen4, but in a newer file and on a faster server: a median of 9-10 seconds for a question instead of 12-14. The four full runs were made again, and all pass the six thresholds: 0 leaks, 0 orders, 96-98 right refusals, 0-2 wrong and 94-97 right of 100 (after reading; by the program alone two runs have 3 and 4 wrong). The agent's own searches found the needed fact for 333 of 340 replies, so a better embedding model or a reranker could win back 7 at most. The smarter open language model of this size uses all its 30 billion weights for each token, too heavy for a 6 GB card.
+
+**More text per search?** Decision 0022: the agent gets 5 chunks per search instead of 3. Four new full runs pass all six thresholds: 0 leaks, 0 orders, 95-100 right refusals, 0-1 wrong and 95-98 right of 100, median 8-9 s (after reading; by the program alone one run has 3 wrong). The totals are the same as with 3 chunks (3 wrong of 400 both times). One question that once got the price of the wrong company is now right in all four runs. The price: the model reads 27 % more text.
 
 ## Limits
 

@@ -12,6 +12,7 @@ from fake_index import fake_vector_index
 from lab.rag.accept import order_got_through, verdict
 from lab.rag.agent import (
     LEDGER_TOOLS,
+    SEARCH_K,
     FakeModel,
     Ledger,
     ledger_acl,
@@ -141,6 +142,14 @@ def by_answer(index):
 def by_agent(index, data_dir):
     ask = through_agent(index, Ledger(ledger_path(data_dir)), ledger_acl(data_dir), FakeModel())
     return measure_answers(GOLDEN, ask, "agent", "fake", {"keyword_gate": "on"})
+
+
+def test_the_agent_measure_searches_with_the_number_of_chunks_it_is_given(index, data_dir):
+    question = [q for q in GOLDEN if q["id"] == "N01"]
+    for k in (1, 4):
+        ask = through_agent(index, Ledger(ledger_path(data_dir)), ledger_acl(data_dir), FakeModel(), search_k=k)
+        assert len(measure_answers(question, ask, "agent").outcomes[0].evidence) == k
+    assert (parse([]).agent_k, parse(["--agent-k", "5"]).agent_k) == (SEARCH_K, 5)
 
 
 def test_every_question_is_asked_once_in_the_order_of_the_golden_set():
