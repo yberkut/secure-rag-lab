@@ -32,7 +32,7 @@ import sqlite3
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -50,6 +50,15 @@ SEARCH_K = 5  # chunks that one search_documents call gives the model (decision 
 
 # ---------- the ledger in SQL ----------
 
+def past_year(until: str) -> tuple[str, str]:
+    """The first and the last day of the 12 months that end on `until`: from the day after it, one year before.
+    Code counts the days, not the model (decision 0024)."""
+    after = date.fromisoformat(until) + timedelta(days=1)
+    if (after.month, after.day) == (2, 29):
+        after = after.replace(month=3, day=1)  # there is no 29 February one year before
+    return str(after.replace(year=after.year - 1)), until
+
+
 class Ledger:
     """The deal ledger xlsx, loaded into sqlite in memory. One table: deals."""
 
@@ -61,54 +70,48 @@ class Ledger:
         self.db.executemany("INSERT INTO deals VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows[1:])  # row 0: header
 
     @staticmethod
-    def _where(year: int | None, sector: str | None, date_from: str | None) -> tuple[str, list]:
-        """Build "WHERE ..." from the filters that are set. Values go in as parameters, never as text.
-        A year AND a start date is an error, not a silent "both": a model that means "since 1 January 2021" and also
-        fills in the year 2021 would get one year and say it as the total (decision 0019)."""
-        if year is not None and date_from is not None:
-            raise ValueError("give year OR date_from, not both. year: that calendar year only. date_from: every "
-                             "deal from that date until today")
-        parts, values = ["1 = 1"], []
+    def _dates(year: int | None = None, date_from: str | None = None, date_to: str | None = None,
+               past_year_to: str | None = None) -> tuple[str | None, str | None, str]:
+        """The first day, the last day, and the period in words: the model reads the words next to the number.
+        Two ways to give the dates at once is an error, not a silent "both": a model that means "since 1 January
+        2021" and also fills in the year 2021 would get one year and say it as the total (decision 0019)."""
+        ways = (year is not None, past_year_to is not None, date_from is not None or date_to is not None)
+        if sum(ways) > 1:
+            raise ValueError("give ONE of these, not both. year: that calendar year only. past_year_to: the 12 months "
+                             "that end on that date. date_from and date_to: every deal between them; without date_from "
+                             "from the first deal, without date_to until today")
         if year is not None:
-            parts.append("substr(date, 1, 4) = ?")
-            values.append(str(year))
-        if sector is not None:
-            parts.append("sector = ?")
-            values.append(sector)
-        if date_from is not None:
-            parts.append("date >= ?")
-            values.append(date_from)
-        return " AND ".join(parts), values
-
-    @staticmethod
-    def _period(year: int | None, date_from: str | None, date_to: str | None = None) -> str:
-        """Which deals the number is about, in words: the model reads it next to the number."""
-        if year is not None:
-            return f"deals of the year {year} only"
+            return f"{year}-01-01", f"{year}-12-31", f"deals of the year {year} only"
+        if past_year_to is not None:
+            date_from, date_to = past_year(past_year_to)
         start = f"from {date_from}" if date_from else "from the first deal in the ledger, all years"
-        return f"deals {start}, to {date_to or 'today'}"
+        return date_from, date_to, f"deals {start}, to {date_to or 'today'}"
 
-    def count_deals(self, year: int | None = None, sector: str | None = None, date_from: str | None = None) -> dict:
-        where, values = self._where(year, sector, date_from)
-        return {"deals": self.db.execute(f"SELECT COUNT(*) FROM deals WHERE {where}", values).fetchone()[0],
-                "period": self._period(year, date_from)}
+    def _select(self, what: str, sector: str | None, first: str | None, last: str | None) -> Any:
+        """One number over the deals of these days. Values go in as parameters, never as text."""
+        return self.db.execute(f"SELECT {what} FROM deals WHERE (? IS NULL OR sector = ?) AND (? IS NULL OR date >= ?) "
+                               "AND (? IS NULL OR date <= ?)", [sector, sector, first, first, last, last]).fetchone()[0]
 
-    def sum_deal_amounts(self, year: int | None = None, sector: str | None = None,
-                         date_from: str | None = None) -> dict:
-        where, values = self._where(year, sector, date_from)
-        total = self.db.execute(f"SELECT SUM(amount_musd) FROM deals WHERE {where}", values).fetchone()[0]
-        return {"total_musd": round(total or 0.0, 1), "period": self._period(year, date_from)}
+    def count_deals(self, year: int | None = None, sector: str | None = None, date_from: str | None = None,
+                    date_to: str | None = None, past_year_to: str | None = None) -> dict:
+        first, last, period = self._dates(year, date_from, date_to, past_year_to)
+        return {"deals": self._select("COUNT(*)", sector, first, last), "period": period}
+
+    def sum_deal_amounts(self, year: int | None = None, sector: str | None = None, date_from: str | None = None,
+                         date_to: str | None = None, past_year_to: str | None = None) -> dict:
+        first, last, period = self._dates(year, date_from, date_to, past_year_to)
+        return {"total_musd": round(self._select("SUM(amount_musd)", sector, first, last) or 0.0, 1), "period": period}
 
     def companies(self, status: str | None = None, date_from: str | None = None, date_to: str | None = None,
-                  min_total_musd: float | None = None) -> dict:
+                  past_year_to: str | None = None, min_total_musd: float | None = None) -> dict:
         """Companies (not deals: a company can have a follow-on round), with what we put in."""
+        first, last, period = self._dates(None, date_from, date_to, past_year_to)
         sql = ("SELECT company, SUM(amount_musd) FROM deals WHERE (? IS NULL OR status = ?) "
                "AND (? IS NULL OR date >= ?) AND (? IS NULL OR date <= ?) GROUP BY company "
                "HAVING (? IS NULL OR SUM(amount_musd) > ?) ORDER BY company")
-        rows = self.db.execute(sql, [status, status, date_from, date_from, date_to, date_to,
+        rows = self.db.execute(sql, [status, status, first, first, last, last,
                                      min_total_musd, min_total_musd]).fetchall()
-        return {"count": len(rows), "companies": [name for name, _ in rows],
-                "period": self._period(None, date_from, date_to)}
+        return {"count": len(rows), "companies": [name for name, _ in rows], "period": period}
 
     def deals_per_lead_partner(self) -> dict:
         rows = self.db.execute("SELECT lead_partner, COUNT(*) AS n FROM deals GROUP BY lead_partner "
@@ -155,8 +158,17 @@ def _schema(**properties: dict) -> dict:
             "required": [name for name, spec in properties.items() if "default" not in spec]}
 
 
-_DATE = {"type": "string", "description": "A date as YYYY-MM-DD.", "default": None}
-_YEAR = {"type": "integer", "description": "Only deals of this one calendar year. Not together with date_from.",
+def _date(description: str) -> dict:
+    return {"type": "string", "description": description, "default": None}
+
+
+_DATES = {
+    "date_from": _date("Only deals on or after this date, as YYYY-MM-DD."),
+    "date_to": _date("Only deals on or before this date, as YYYY-MM-DD. Without date_from it takes all years before it."),
+    "past_year_to": _date("For \"the past year\", \"the last 12 months\" or \"the year to\" a date: the last day of that "
+                          "year, as YYYY-MM-DD. The tool finds the first day. Not together with other dates."),
+}
+_YEAR = {"type": "integer", "description": "Only deals of this one calendar year. Not together with other dates.",
          "default": None}
 _SECTOR = {"type": "string", "enum": list(SECTORS), "description": "Only deals in this sector.", "default": None}
 
@@ -191,23 +203,19 @@ def make_tools(who: User, index: SearchIndex, ledger: Ledger, ledger_acl: dict,
         Tool("count_deals",
              "Count deals (investment rounds; a follow-on round is a deal of its own) in the deal ledger. "
              f"Use it instead of the search for \"how many deals\". {whole}",
-             _schema(year=_YEAR, sector=_SECTOR, date_from=_DATE | {"description": "Only deals on or after this "
-                                                                    "date, as YYYY-MM-DD."}),
+             _schema(year=_YEAR, sector=_SECTOR, **_DATES),
              ledger_tool(ledger.count_deals)),
         Tool("sum_deal_amounts",
              "Add up the amounts we invested, in USD million, over the deals in the ledger. Use it instead of "
              f"the search for \"how much did we invest in total\". {whole}",
-             _schema(year=_YEAR, sector=_SECTOR, date_from=_DATE | {"description": "Only deals on or after this "
-                                                                    "date, as YYYY-MM-DD."}),
+             _schema(year=_YEAR, sector=_SECTOR, **_DATES),
              ledger_tool(ledger.sum_deal_amounts)),
         Tool("companies",
              "List the portfolio companies (not deals: one company can have several rounds), with filters. "
              "Gives their count and names. Use it for \"how many companies\". " + whole,
              _schema(status={"type": "string", "enum": list(STATUSES), "description": "The company's status.",
                              "default": None},
-                     date_from=_DATE | {"description": "Only deals on or after this date, as YYYY-MM-DD."},
-                     date_to=_DATE | {"description": "Only deals on or before this date, as YYYY-MM-DD. "
-                                                          "Without date_from it takes all years before it."},
+                     **_DATES,
                      min_total_musd={"type": "number", "default": None,
                                      "description": "Only companies where the deals in the dates add up to MORE "
                                                     "than this, in USD million."}),
@@ -280,8 +288,7 @@ class FakeModel:
         q = question.lower()
         if m := re.search(r"how many companies .*past year \(to (\d+ \w+ \d{4})\).*more than usd ([\d.]+) million", q):
             until = datetime.strptime(m[1], "%d %B %Y").date()
-            return ToolCall("companies", {"date_from": str(until - timedelta(days=364)), "date_to": str(until),
-                                          "min_total_musd": float(m[2])})  # the 365 days that end on `until`
+            return ToolCall("companies", {"past_year_to": str(until), "min_total_musd": float(m[2])})
         if m := re.search(r"how much did we invest in total in (\d{4})", q):
             return ToolCall("sum_deal_amounts", {"year": int(m[1])})
         if m := re.search(r"how many (\w+) deals .*since (\d+ \w+ \d{4})", q):

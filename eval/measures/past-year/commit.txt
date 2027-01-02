@@ -1,0 +1,4 @@
+All four runs: 2026-12-31, mains power. Code: ce5760e plus the ledger tools of decision 0024 (committed after the runs with no other change in src/).
+Server: llama.cpp b13810, container lab-llama. File: unsloth Qwen4-35B-A3B UD-Q4_K_XL, Dynamic v3.5, first part sha256 a890a0e126b81d9718d67d35f848c6e92d63d25e34984d4d2d663cedb40fd9ce.
+The other containers of this machine were stopped.
+new-questions.txt: the short test with questions that are not in the golden set.

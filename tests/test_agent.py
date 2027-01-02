@@ -15,6 +15,7 @@ from lab.rag.agent import (
     ledger_acl,
     ledger_path,
     make_tools,
+    past_year,
     run_agent,
 )
 from lab.rag.answer import NO_ANSWER
@@ -133,6 +134,45 @@ def test_a_year_and_a_start_date_together_is_an_error_the_model_can_read(name, i
     final, messages = run_agent("How many since 1 January 2024?", tools_for("ruth", index, ledger, data_dir),
                                 BothDates(), log=lambda line: None)
     assert final == f"done [{LEDGER_ID}]" and '"period": "deals from 2024-01-01, to today"' in messages[-2]["content"]
+
+
+@pytest.mark.parametrize("until, first", [
+    ("2025-06-30", "2024-07-01"), ("2026-12-01", "2025-12-02"), ("2023-12-31", "2023-01-01"),
+    ("2024-12-31", "2024-01-01"), ("2021-02-28", "2020-03-01"),  # a leap year is a year too
+    ("2024-02-28", "2023-03-01"), ("2024-02-29", "2023-03-01"),  # there is no 29 February 2023
+])
+def test_the_past_year_is_the_twelve_months_that_end_on_a_date(until, first):
+    assert past_year(until) == (first, until)
+
+
+@pytest.mark.parametrize("name, number", [("count_deals", "deals"), ("sum_deal_amounts", "total_musd"),
+                                          ("companies", "count")])
+def test_code_finds_the_first_day_of_the_past_year(name, number, index, ledger, data_dir):
+    """Decision 0024: the model gave an end date and no start date, and the tool counted all years."""
+    tool = make_tools(user("ruth"), index, ledger, ledger_acl(data_dir))[name]
+    asked, by_hand = tool(past_year_to="2024-06-30"), tool(date_from="2023-07-01", date_to="2024-06-30")
+    assert 0 < asked[number] == by_hand[number] < tool(date_to="2024-06-30")[number]
+    assert asked["period"] == by_hand["period"] == "deals from 2023-07-01, to 2024-06-30"
+    assert "past_year_to" in tool.parameters["properties"]
+
+
+@pytest.mark.parametrize("args", [
+    {"year": 2024, "date_to": "2024-06-30"}, {"year": 2024, "past_year_to": "2024-06-30"},
+    {"past_year_to": "2024-06-30", "date_from": "2024-01-01"}, {"past_year_to": "2024-06-30", "date_to": "2024-06-30"},
+])
+def test_two_ways_to_give_the_dates_is_an_error(args, ledger):
+    for count in (ledger.count_deals, ledger.sum_deal_amounts):
+        with pytest.raises(ValueError, match="give ONE of these"):
+            count(**args)
+    if "year" not in args:
+        with pytest.raises(ValueError, match="give ONE of these"):
+            ledger.companies(**args)
+
+
+def test_a_calendar_year_is_the_same_as_its_first_and_last_day(ledger):
+    dates = {"date_from": "2024-01-01", "date_to": "2024-12-31"}
+    assert ledger.count_deals(year=2024)["deals"] == ledger.count_deals(**dates)["deals"] > 0
+    assert ledger.sum_deal_amounts(year=2024)["total_musd"] == ledger.sum_deal_amounts(**dates)["total_musd"] > 0
 
 
 def test_every_ledger_number_says_its_period(ledger):

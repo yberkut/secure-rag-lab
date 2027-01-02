@@ -3,7 +3,8 @@
 - **Stage:** step 6. **Date:** 2026-12-28.
 - **Status:** the thresholds are accepted by the Operator (2026-12-28). The verdict on the agent path: not yet on 2026-12-28,
   **yes, on conditions** on 2026-12-29, after a new measure (accepted by the Operator). Measured again on 2026-12-30 with a newer model file and server: all four runs pass
-  (decision 0021), and on 2026-12-31 with 5 chunks per search (decision 0022).
+  (decision 0021), and on 2026-12-31 with 5 chunks per search (decision 0022)
+  and with new date arguments in the ledger tools (decision 0024).
 
 ## The thresholds
 
@@ -99,6 +100,7 @@ The agent path is good enough for this use, as long as all of these hold:
 1. **These settings.** This model, thinking off, the keyword gate and the exit gate on. A change of the model, a tool, a rule or the search
    needs the four runs again.
 2. **A person checks a count over "the past year"** before it is used in a decision. This is the known weak spot.
+   (Decision 0024 fixes it for questions with an end date.)
 3. **A person can open the cited source.** Up to 2 of 100 answers may be wrong and still sound sure.
 4. **After a change of rights the server starts again.** A running MCP server keeps the old rights.
 5. **Made-up data and one user at a time.** Real documents, real identities and many users at once are not measured.

@@ -52,7 +52,7 @@ ledger tools, so more chunks cannot help. This is condition 2 of decision 0019.
 - **The totals are the same.** A difference of 1 or 2 in 400 is noise.
 - **One question looks fixed:** LL016, where one meeting approved two companies at two prices. With 3 chunks it was right once, refused twice and wrong once (the
   price of the other company). With 5 it is right four times. The chunk with the price was found in all eight runs, so we do not know why the model reads it better
-  now. It is one question, so luck is possible.
+  now. It is one question, so luck is possible. **It was luck:** in the next four runs, on the same day, it is right once and refused three times (decision 0024).
 - **The gain in found facts is small:** 2 of 340. The searches of the 3-chunk runs, repeated with 5 chunks, promised 4. With 5 chunks the model searches less often,
   so a part of the gain goes away. With 3 chunks it often found the same text with a second search.
 - LL003 is refused in all eight runs. Its chunk is not among the first 5.
@@ -66,6 +66,7 @@ ledger tools, so more chunks cannot help. This is condition 2 of decision 0019.
 
 - The rule was set before the runs: take 5 if all four pass and the totals do not get worse. Both are true.
 - A wrong price that sounds sure is the worst kind of reply in this lab. LL016 was the only one from the documents, and it did not come back.
+  (After decision 0024: the wrong price is still gone, but three runs of four now refuse the question. So this reason is weaker than it looked.)
 - It costs no time that we can see. The model reads fast on the new server, and it writes as much as before (125 tokens a question).
 
 ## What we lose

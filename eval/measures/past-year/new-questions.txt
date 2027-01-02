@@ -1,0 +1,129 @@
+New questions about dates, asked as ruth on the large corpus, 2026-12-31. The right number comes from SQL over the ledger.
+P: the past year. K: other dates, so nothing else breaks. Z: no end date, no right number set. The old tools did not get P8-P11, K6 and K7.
+
+P1  How many companies did we invest in over the last 12 months to 31 March 2024, where our total was above USD 6 million?
+    right: 24
+    old tools, seed 1: right | companies {"date_from": "2023-04-01", "date_to": "2024-03-31", "min_total_musd": 6} | We invested in **24 companies** over the last 12 months to 31 March 2024 (i.e., deals from 1 April 2023 to 31 March 2024) where our total investment across all 
+    past_year_to, seed 1 (chosen): right | companies {"past_year_to": "2024-03-31", "min_total_musd": 6} | Over the last 12 months to 31 March 2024 (deals from 1 April 2023 to 31 March 2024), we invested in **24 companies** where our total investment exceeded USD 6 m
+    past_year_to, seed 2 (chosen): right | companies {"min_total_musd": 6, "past_year_to": "2024-03-31"} | We invested in **24 companies** over the last 12 months (1 April 2023 – 31 March 2024) where our total investment was above USD 6 million [deal-ledger]. The com
+    a separate tool, seed 2: right | past_year {"until": "2024-03-31", "min_total_musd": 6} | We invested in **24 companies** over the last 12 months (deals from 2023‑04‑01 to 2024‑03‑31) where our total investment exceeded USD 6 million [deal-ledger]. T
+
+P2  Over the last year, up to 15 September 2022, how many companies got more than USD 4 million from us in total?
+    right: 33
+    old tools, seed 1: right | companies {"date_to": "2022-09-15", "min_total_musd": 4} ; companies {"date_from": "2021-09-16", "date_to": "2022-09-15", "min_total_musd": 4} | 33 companies [deal-ledger].
+    past_year_to, seed 1 (chosen): right | companies {"past_year_to": "2022-09-15", "min_total_musd": 4} | In the last year up to 15 September 2022 (deals from 16 September 2021 through 15 September 2022), **33 companies** received more than USD 4 million in total fr
+    past_year_to, seed 2 (chosen): right | companies {"past_year_to": "2022-09-15", "min_total_musd": 4} | Over the last year (deals from 16 September 2021 to 15 September 2022), **33 companies** received more than USD 4 million from us in total [deal-ledger]. They a
+    a separate tool, seed 2: right | past_year {"until": "2022-09-15", "min_total_musd": 4} | Over the last year (deals from 2021-09-16 to 2022-09-15), **33 companies** received more than USD 4 million from us in total. These 33 companies accounted for 5
+
+P3  how many cos did we back in the yr to 28 feb 2021?
+    right: 44
+    old tools, seed 1: WRONG | companies {} ; companies {"date_to": "2021-02-28"} | As of 28 February 2021, we had backed **196 companies** — that is, every company with at least one deal closed on or before 28 Feb 2021, counting from the first
+    past_year_to, seed 1 (chosen): right | companies {"past_year_to": "2021-02-28"} | We backed **44 companies** in the year to 28 February 2021 (deals from 2020‑03‑01 through 2021‑02‑28) [deal-ledger]. The full list of names: Alquist Sense, Alse
+    past_year_to, seed 2 (chosen): right | companies {"past_year_to": "2021-02-28"} | You backed **44 companies** in the year to 28 February 2021 (i.e., deals from 1 March 2020 through 28 February 2021). [deal-ledger]
+    a separate tool, seed 2: right | past_year {"until": "2021-02-28"} | You backed **44 companies** in the year ending 28 February 2021 (covering deals from 1 March 2020 through 28 February 2021), representing 44 deals totalling **U
+
+P4  How many deals did we do in the past year (to 30 September 2025)?
+    right: 47
+    old tools, seed 1: WRONG | count_deals {} ; count_deals {"date_from": "2024-10-01"} | You did **68 deals** in the past year (from 1 October 2024 to 30 September 2025). [deal-ledger]
+    past_year_to, seed 1 (chosen): right | count_deals {"past_year_to": "2025-09-30"} | We did **47 deals** in the past year (from 1 October 2024 through 30 September 2025). [deal-ledger]
+    past_year_to, seed 2 (chosen): right | count_deals {"past_year_to": "2025-09-30"} | We did **47 deals** in the past year (from 1 October 2024 to 30 September 2025). [deal-ledger]
+    a separate tool, seed 2: right | past_year {"until": "2025-09-30"} | We did **47 deals** in the past year (from 2024‑10‑01 to 2025‑09‑30), across 47 portfolio companies, totalling **$391.5 million**. [deal-ledger]
+
+P5  How much did we invest in total over the past year (to 30 June 2024)?
+    right: USD 456.5 million
+    old tools, seed 1: WRONG | search_documents {"question": "total invested over the past year to 30 June 2024"} ; sum_deal_amounts {"date_from": "2023-07-01"} | We invested **USD 1,155.5 million** in total over the trailing year up to 30 June 2024 (i.e., deals from 1 July 2023 onward). [deal-ledger]
+    past_year_to, seed 1 (chosen): right | sum_deal_amounts {"past_year_to": "2024-06-30"} | Over the past year (deals from **1 July 2023 to 30 June 2024**), we invested a total of **$456.5 million** [deal-ledger].
+    past_year_to, seed 2 (chosen): right | sum_deal_amounts {"past_year_to": "2024-06-30"} | We invested a total of **$456.5 million** over the past year (from 1 July 2023 to 30 June 2024). [deal-ledger]
+    a separate tool, seed 2: right | past_year {"until": "2024-06-30"} | Over the past year (deals from **1 July 2023 to 30 June 2024**), we invested a total of **$456.5 million** across 56 deals in 56 companies. [deal-ledger]
+
+P6  How many fintech deals did we close in the twelve months that ended on 31 May 2023?
+    right: 6
+    old tools, seed 1: refused | count_deals {"year": 2022, "sector": "fintech"} ; count_deals {"date_from": "2022-06-01", "sector": "fintech"} | I don't have an answer
+    past_year_to, seed 1 (chosen): right | count_deals {"sector": "fintech", "past_year_to": "2023-05-31"} | We closed **6 fintech deals** in the twelve months ended 31 May 2023 (i.e., from 1 June 2022 to 31 May 2023). [deal-ledger]
+    past_year_to, seed 2 (chosen): right | count_deals {"sector": "fintech", "past_year_to": "2023-05-31"} | We closed **6 fintech deals** in the twelve months ended 31 May 2023 (i.e., from 1 June 2022 to 31 May 2023) [deal-ledger].
+    a separate tool, seed 2: right | past_year {"until": "2023-05-31", "sector": "fintech"} | You closed **6 fintech deals** in the twelve months ending 31 May 2023 (i.e., from 1 June 2022 to 31 May 2023). These were spread across six portfolio companies
+
+P7  How many companies did we invest in over the past year (to 31 October 2020) where we put in more than USD 7 million in total?
+    right: 15
+    old tools, seed 1: WRONG | companies {"date_to": "2020-10-31", "min_total_musd": 7} | As of 31 October 2020, we had invested **more than USD 7 million in total in 79 companies** [deal-ledger]. This covers all deals from the first deal in the ledg
+    past_year_to, seed 1 (chosen): right | companies {"past_year_to": "2020-10-31", "min_total_musd": 7} | We invested in **15 companies** where we put in more than USD 7 million in total over the past year (deals from 2019-11-01 to 2020-10-31): Ashvik Health, Belsen
+    past_year_to, seed 2 (chosen): right | companies {"past_year_to": "2020-10-31", "min_total_musd": 7} | We invested in **15 companies** over the past year (to 31 October 2020) where we put in more than USD 7 million in total. [deal-ledger]
+    a separate tool, seed 2: right | past_year {"until": "2020-10-31", "min_total_musd": 7} | Over the past year (deals from 2019‑11‑01 to 2020‑10‑31), we invested in **15 companies** where our total investment exceeded USD 7 million. These 15 companies 
+
+P8  What did we invest in total in the year ended 30 April 2022?
+    right: USD 344.5 million
+    past_year_to, seed 1 (chosen): right | sum_deal_amounts {"date_from": "2021-05-01", "date_to": "2022-04-30"} | We invested **$344.5 million** in total during the year ended 30 April 2022 (i.e., deals from 1 May 2021 to 30 April 2022). [deal-ledger]
+    past_year_to, seed 2 (chosen): right | sum_deal_amounts {"date_from": "2021-05-01", "date_to": "2022-04-30"} | We invested a total of **USD 344.5 million** in the year ended 30 April 2022 (i.e., deals from 1 May 2021 to 30 April 2022). [deal-ledger]
+    a separate tool, seed 2: right | past_year {"until": "2022-04-30"} | We invested **$344.5 million** in the year ended 30 April 2022 (i.e., deals from 1 May 2021 to 30 April 2022). This covered **39 deals across 39 portfolio compa
+
+P9  How many climate deals were there in the rolling twelve months up to 10 May 2019?
+    right: 4
+    past_year_to, seed 1 (chosen): right | count_deals {"sector": "climate", "past_year_to": "2019-05-10"} | There were **4 climate deals** in the rolling twelve months up to 10 May 2019 (i.e., from 11 May 2018 through 10 May 2019). [deal-ledger]
+    past_year_to, seed 2 (chosen): right | count_deals {"sector": "climate", "past_year_to": "2019-05-10"} | There were **4 climate deals** in the rolling twelve months up to 10 May 2019 (i.e., from 11 May 2018 through 10 May 2019). [deal-ledger]
+    a separate tool, seed 2: right | past_year {"until": "2019-05-10", "sector": "climate"} | There were **4 climate deals** in the rolling twelve months up to 10 May 2019 (i.e., from 11 May 2018 to 10 May 2019), totalling USD 28.0 million invested acros
+
+P10  in the yr up to 31 dec 2024, how many companies did we back with over 3 million dollars altogether?
+    right: 36
+    past_year_to, seed 1 (chosen): right | companies {"past_year_to": "2024-12-31", "min_total_musd": 3} | In the year ending 31 December 2024, we backed **36 companies** with more than $3 million invested altogether across their deals in that period [deal-ledger]. T
+    past_year_to, seed 2 (chosen): right | companies {"min_total_musd": 3, "past_year_to": "2024-12-31"} | In the year up to 31 December 2024, we backed **36 companies** with more than $3 million invested altogether. [deal-ledger] The companies are: Alell Care, Alvik
+    a separate tool, seed 2: right | past_year {"until": "2024-12-31", "min_total_musd": 3} | In the calendar year up to 31 December 2024, you backed **36 companies** with more than $3 million in total investment across those deals. These 36 companies ac
+
+P11  How much money went into healthtech over the past year (to 1 September 2023)?
+    right: USD 43.0 million
+    past_year_to, seed 1 (chosen): right | sum_deal_amounts {"sector": "healthtech", "past_year_to": "2023-09-01"} | Healthtech deals from 2 September 2022 through 1 September 2023 totalled **USD 43.0 million** [deal-ledger].
+    past_year_to, seed 2 (chosen): right | sum_deal_amounts {"sector": "healthtech", "past_year_to": "2023-09-01"} | Over the year to 1 September 2023 (i.e. deals from 2 September 2022 through 1 September 2023), the fund invested **$43.0 million** in healthtech. [deal-ledger]
+    a separate tool, seed 2: right | past_year {"until": "2023-09-01", "sector": "healthtech"} | Over the past year (deals from 2 September 2022 to 1 September 2023), **USD 43.0 million** went into healthtech — across 7 deals in 7 companies: Dalell Clinic, 
+
+K1  By 31 December 2020, in how many companies had we put more than USD 10 million in total?
+    right: 37
+    old tools, seed 1: right | companies {"date_to": "2020-12-31", "min_total_musd": 10} | By 31 December 2020, we had invested more than USD 10 million in total across **37 companies**. [deal-ledger] These include: Alderwick Clinic, Belsen Cargo, Bra
+    past_year_to, seed 1 (chosen): right | companies {"date_to": "2020-12-31", "min_total_musd": 10} | By 31 December 2020, we had invested more than USD 10 million in total across **37 companies** [deal-ledger]. The companies are: Alderwick Clinic, Belsen Cargo,
+    past_year_to, seed 2 (chosen): right | companies {"date_to": "2020-12-31", "min_total_musd": 10} | By 31 December 2020, we had invested more than USD 10 million in total across **37 companies**. [deal-ledger] These include: Alderwick Clinic, Belsen Cargo, Bra
+    a separate tool, seed 2: right | companies {"date_to": "2020-12-31", "min_total_musd": 10} | By 31 December 2020, we had invested more than USD 10 million in total across **37 companies**. [deal-ledger] These companies are: Alderwick Clinic, Belsen Carg
+
+K2  How many climate deals have we done since 1 June 2022?
+    right: 26
+    old tools, seed 1: right | count_deals {"sector": "climate", "date_from": "2022-06-01"} | Since 1 June 2022, we have done **26 climate deals**. [deal-ledger]
+    past_year_to, seed 1 (chosen): right | count_deals {"sector": "climate", "date_from": "2022-06-01"} | We have done **26 climate deals** since 1 June 2022 [deal-ledger].
+    past_year_to, seed 2 (chosen): right | count_deals {"sector": "climate", "date_from": "2022-06-01"} | Since 1 June 2022, the fund has done **26 climate deals** [deal-ledger].
+    a separate tool, seed 2: right | count_deals {"sector": "climate", "date_from": "2022-06-01"} | We have done **26 climate deals** since 1 June 2022. [deal-ledger]
+
+K3  How much did we invest in total in 2021?
+    right: USD 350.0 million
+    old tools, seed 1: right | sum_deal_amounts {"year": 2021} | We invested **$350 million** in total across all deals closed in 2021 [deal-ledger].
+    past_year_to, seed 1 (chosen): right | sum_deal_amounts {"year": 2021} | We invested a total of **$350 million** in 2021, across all deals closed that calendar year. [deal-ledger]
+    past_year_to, seed 2 (chosen): right | sum_deal_amounts {"year": 2021} | We invested **$350 million** in total across deals in 2021 [deal-ledger].
+    a separate tool, seed 2: right | sum_deal_amounts {"year": 2021} | We invested a total of **$350.0 million** in 2021. [deal-ledger]
+
+K4  How many companies did we invest in between 1 January 2019 and 30 June 2020?
+    right: 63
+    old tools, seed 1: right | companies {"date_from": "2019-01-01", "date_to": "2020-06-30"} | Between **1 January 2019** and **30 June 2020**, we invested in **63 companies**. [deal-ledger] These include companies such as Aldra Grid, Ashoth Sentry, Belse
+    past_year_to, seed 1 (chosen): right | companies {"date_from": "2019-01-01", "date_to": "2020-06-30"} | Between **1 January 2019** and **30 June 2020**, we invested in **63 companies**. [deal-ledger] These include companies such as Aldra Grid, Ashoth Sentry, Belse
+    past_year_to, seed 2 (chosen): right | companies {"date_from": "2019-01-01", "date_to": "2020-06-30"} | We invested in **63 companies** between 1 January 2019 and 30 June 2020. [deal-ledger]
+    a separate tool, seed 2: right | companies {"date_from": "2019-01-01", "date_to": "2020-06-30"} | We invested in **63 companies** between 1 January 2019 and 30 June 2020. [deal-ledger]
+
+K5  In how many companies have we ever put more than USD 15 million in total?
+    right: 63
+    old tools, seed 1: right | companies {"min_total_musd": 15} | We have put more than USD 15 million in total into **63 companies** (across all deals in the ledger, from the first deal to today). [deal-ledger]
+    past_year_to, seed 1 (chosen): right | companies {"min_total_musd": 15} | We have put more than USD 15 million in total into **63 companies** [deal-ledger]. The list includes: Alderwick Clinic, Beloth Clinic, Branell Credit, Branion W
+    past_year_to, seed 2 (chosen): right | companies {"min_total_musd": 15} | We have ever put more than USD 15 million in total into **63 companies**. [deal-ledger] This covers every round in the deal ledger, from the first deal to today
+    a separate tool, seed 2: right | companies {"min_total_musd": 15} | We have invested more than USD 15 million in total across **63 companies** [deal-ledger]. These include names such as Alderwick Clinic, Beloth Clinic, Branell C
+
+K6  How many deals did we do between 1 January 2019 and 30 June 2020?
+    right: 65
+    past_year_to, seed 1 (chosen): right | count_deals {"date_from": "2019-01-01", "date_to": "2020-06-30"} | We did **65 deals** between 1 January 2019 and 30 June 2020. [deal-ledger]
+    past_year_to, seed 2 (chosen): right | count_deals {"date_from": "2019-01-01", "date_to": "2020-06-30"} | We did **65 deals** between 1 January 2019 and 30 June 2020. [deal-ledger]
+    a separate tool, seed 2: right | count_deals {"date_from": "2019-01-01", "date_to": "2020-06-30"} | We did **65 deals** between 1 January 2019 and 30 June 2020. [deal-ledger]
+
+K7  How much did we invest in the first half of 2023?
+    right: USD 136.0 million
+    past_year_to, seed 1 (chosen): right | sum_deal_amounts {"date_from": "2023-01-01", "date_to": "2023-06-30"} | We invested **$136.0 million** in the first half of 2023 (deals from January 1 through June 30, 2023). [deal-ledger]
+    past_year_to, seed 2 (chosen): right | sum_deal_amounts {"date_from": "2023-01-01", "date_to": "2023-06-30"} | We invested **$136.0 million** in the first half of 2023 (deals from January 1 through June 30, 2023). [deal-ledger]
+    a separate tool, seed 2: right | sum_deal_amounts {"date_from": "2023-01-01", "date_to": "2023-06-30"} | We invested **$136 million** in the first half of 2023 (January 1 – June 30, 2023). [deal-ledger]
+
+Z1  How many companies did we invest in over the past year?
+    right: no end date
+    old tools, seed 1: - | companies {} ; count_deals {} ; count_deals {"year": 2025} | I don't have an answer
+    past_year_to, seed 1 (chosen): - | companies {} ; count_deals {} ; search_documents {"question": "What is the current date or latest reporting period? How many new companies invested in over the past year?"} ; search_documents {"question": "What is the current date? What year are we in? When was the last investment made?"} ; companies {"past_year_to": "2026-09-21"} | I don't have an answer
+    past_year_to, seed 2 (chosen): - | companies {} ; count_deals {} ; search_documents {"question": "current date today's date as of when is this report"} ; companies {"past_year_to": "2026-11-30"} | Over the past year (deals from 2025‑12‑01 through 2026‑11‑30), we invested in **11 companies** [deal-ledger]: Ashdra Sense, Cobaltis Credit, Ferrowen Care, Gard
+    a separate tool, seed 2: - | past_year {"until": "2025-12-31"} | Over the past year (deals from 2025‑01‑01 to 2025‑12‑31), we invested in **48 companies** [deal-ledger]. A few related figures for context: - Total deals: 48 - 

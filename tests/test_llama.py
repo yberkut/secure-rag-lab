@@ -188,7 +188,7 @@ def test_the_model_gets_every_tool_with_its_description_and_parameters(llama, to
     assert all(tool["type"] == "function" and tool["function"]["description"] for tool in body["tools"])
     assert sent["search_documents"]["parameters"]["required"] == ["question"]
     assert sent["sum_deal_amounts"]["parameters"]["properties"]["year"] == {
-        "type": "integer", "description": "Only deals of this one calendar year. Not together with date_from."}  # no "default": null is sent
+        "type": "integer", "description": "Only deals of this one calendar year. Not together with other dates."}  # no "default": null is sent
     assert sent["count_deals"]["parameters"]["required"] == []  # every filter is optional
     assert "fintech" in sent["count_deals"]["parameters"]["properties"]["sector"]["enum"]
     assert sent["deals_per_lead_partner"]["parameters"] == {"type": "object", "properties": {}, "required": []}
